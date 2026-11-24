@@ -25,6 +25,8 @@ require_once __DIR__ . '/../services/mailer.php';
 require_once __DIR__ . '/../services/lockout.php';
 require_once __DIR__ . '/../services/validators.php';
 require_once __DIR__ . '/../services/crypto.php';
+require_once __DIR__ . '/../services/questions.php';
+require_once __DIR__ . '/../services/answers.php';
 require_once __DIR__ . '/../core/db.php';
 
 secure_session_start();
@@ -94,6 +96,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $zip_code       = trim($_POST['zip_code']       ?? '');
     $year_level     = trim($_POST['year_level']     ?? '');
 
+    // Handpicked security questions + answers (handbook §5, "the user picks 3
+    // different questions from the bank")
+    $security_questions = [];
+    $security_answers   = [];
+    foreach (['a', 'b', 'c'] as $slot) {
+        $qIdx = (int) ($_POST["security_question_{$slot}"] ?? 0);
+        $security_questions[$slot] = $qIdx;
+        $security_answers[$slot]   = trim((string)($_POST["security_answer_{$slot}"] ?? ''));
+    }
+
     // Sanitise role to allowed values
     if (!in_array($role, ['student', 'faculty_staff'], true)) {
         $role = 'student';
@@ -139,6 +151,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
         $r = validate_zip_code($zip_code);
         foreach ($r['errors'] as $e) { $field_errors['zip_code'][] = $e; }
+
+        // ── STEP 0q: Handbook security questions (§5) ──────────────────────
+        $qIdxs = array_map('intval', $security_questions);
+        if (count($qIdxs) !== 3 || in_array(0, $qIdxs, true) || count(array_unique($qIdxs)) !== 3
+            || array_filter($qIdxs, fn($i) => !validate_question_index($i))) {
+            $field_errors['security_questions'] = ['Please choose three different security questions from the bank.'];
+        }
+        foreach (['a', 'b', 'c'] as $slot) {
+            $r = validate_security_answer($security_answers[$slot]);
+            foreach ($r['errors'] as $e) {
+                $field_errors["security_answer_{$slot}"][] = $e;
+            }
+        }
 
         // Composite display name, assembled server-side from the 4 parts
         $full_name = trim($first_name . ' ' . $middle_name . ' ' . $family_name);
@@ -278,6 +303,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
                     $newUserId = (int) $pdo->lastInsertId();
                     $pdo->commit();
+
+                    // Store handbook security answers (§5), keyed by question index
+                    $answersByIndex = [];
+                    foreach ($security_questions as $slot => $qIdx) {
+                        if (validate_question_index($qIdx) && !empty($security_answers[$slot])) {
+                            $answersByIndex[$qIdx] = $security_answers[$slot];
+                        }
+                    }
+                    if (count($answersByIndex) === 3) {
+                        set_security_answers($pdo, $newUserId, $answersByIndex);
+                    }
 
                     // Log privacy consent and registration events
                     log_event($pdo, 'privacy_consent_granted', 'user', $newUserId, $email_lower, [

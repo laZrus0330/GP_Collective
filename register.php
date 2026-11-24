@@ -285,6 +285,35 @@ function regFieldError(string $field): string
                                     <?= regFieldError('zip_code') ?>
                                 </div>
 
+                                <!-- Handwritten Review: Three security questions (§5) -->
+                                <div class="form-section-label">Security Questions</div>
+                                <?php $bank = get_question_bank(); $sq = is_array($security_questions ?? null) ? $security_questions : ['a'=>0,'b'=>0,'c'=>0]; ?>
+                                <div class="form-group" style="margin-top:0.75rem;">
+                                    <label class="form-label" for="reg-security-questions"><i data-lucide="lock"></i> Choose three different questions from the bank <span style="color:#DC2626;">*</span></label>
+                                    <div style="display:grid;gap:0.65rem;">
+                                        <?php foreach (['a','b','c'] as $slot): ?>
+                                        <div class="form-group" style="margin-top:0.4rem;">
+                                            <label class="form-label" for="reg-security-q-<?= $slot ?>"><i data-lucide="help-circle"></i> Question <?= strtoupper($slot) ?> <span style="color:#DC2626;">*</span></label>
+                                            <select name="security_question_<?= $slot ?>" id="reg-security-q-<?= $slot ?>" class="form-control" required onchange="checkDistinctQuestions()">
+                                                <option value="0">-- Select question --</option>
+                                                <?php foreach ($bank as $idx => $q): ?>
+                                                <option value="<?= (int)$idx ?>" <?= ($sq[$slot] ?? 0) === (int)$idx ? 'selected' : '' ?>>[<?= $idx ?>] <?= htmlspecialchars($q) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                            <span class="field-error-msg" id="reg-security-q-<?= $slot ?>-error" style="display:none;"></span>
+                                        </div>
+                                        <div class="form-group" style="margin-top:0.4rem;">
+                                            <label class="form-label" for="reg-security-answer-<?= $slot ?>"><i data-lucide="message-square-lock"></i> Your Answer</label>
+                                            <input type="text" name="security_answer_<?= $slot ?>" id="reg-security-answer-<?= $slot ?>" class="form-control" placeholder="Answer" maxlength="50"
+                                                   value="<?= htmlspecialchars((string)($security_answers[$slot] ?? '')) ?>">
+                                            <?= regFieldError("security_answer_{$slot}") ?>
+                                        </div>
+                                        <?php endforeach; ?>
+                                        <span id="reg-security-questions-error" class="field-error-msg" style="display:none;"></span>
+                                    </div>
+                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.35rem;">Answers are stored encrypted and shown only to you.</small>
+                                </div>
+
                             </div><!-- /fields-student -->
 
                             <!-- ── FACULTY / STAFF FIELDS ── -->
