@@ -54,16 +54,15 @@ try {
     );
     echo "Done. ({$results['purged_login_attempts']} records removed)\n";
 
-    // ── Task 3: Retain Security Events (Prune > 90 days retention) ───────────
-    $retentionDays = 90;
-    echo "[3/5] Cleaning security events older than {$retentionDays} days... ";
-    $stmt = $pdo->prepare(
-        "DELETE FROM security_events 
-         WHERE created_at < (CURRENT_TIMESTAMP - INTERVAL ? DAY)"
-    );
-    $stmt->execute([$retentionDays]);
-    $results['purged_old_events'] = (int) $stmt->rowCount();
-    echo "Done. ({$results['purged_old_events']} records pruned)\n";
+    // ── Task 3: Retain Security Events (append-only; no deletes) ────────────
+    // Self-test requirement: nothing may edit or delete rows on the log table.
+    echo "[3/5] Checking security event retention (append-only, no deletes)... ";
+    $olderThan90d = (int) $pdo->query(
+        "SELECT COUNT(*) FROM security_events 
+         WHERE created_at < (CURRENT_TIMESTAMP - INTERVAL 90 DAY)"
+    )->fetchColumn();
+    $results['purged_old_events'] = 0; // intentionally 0: the activity log is retained, never pruned
+    echo "Skipped. ({$olderThan90d} rows older than 90 days retained for audit)\n";
 
     // ── Task 4: Auto-expire Stale Pending Registrations (> 7 days unverified) ─
     echo "[4/5] Archiving unverified pending student registrations (> 7 days)... ";
