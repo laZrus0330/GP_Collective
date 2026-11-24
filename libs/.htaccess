@@ -1,0 +1,4 @@
+# Deny direct browser access to bundled third-party libraries (PHPMailer).
+Order allow,deny
+Deny from all
+Options -Indexes

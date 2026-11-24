@@ -1,0 +1,5 @@
+# Deny direct browser access to CLI maintenance scripts.
+# monitor.php additionally self-guards against non-CLI execution.
+Order allow,deny
+Deny from all
+Options -Indexes

@@ -1,0 +1,19 @@
+# Environment variables & secrets
+.env
+.env.local
+*.log
+*.zip
+
+# Server / IDE files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# User uploads in development
+uploads/products/*
+!uploads/products/.htaccess
+
+# Dependency directories
+node_modules/
+vendor/

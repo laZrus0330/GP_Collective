@@ -1,0 +1,3 @@
+# Deny direct browser access to mail log directory
+Deny from all
+

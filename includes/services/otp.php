@@ -1,0 +1,255 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * includes/services/otp.php — GP Collective OTP Generation, Hashing & Verification Engine
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Provides secure handling of One-Time Passwords using PHP PDO:
+ *   - Cryptographic generation of 6-digit codes
+ *   - Bcrypt hashing before database persistence
+ *   - Automatic invalidation of stale/prior codes
+ *   - Rate limiting and 60-second resend cooldown tracking
+ *   - Masking of school email addresses for safe UI display
+ */
+
+require_once __DIR__ . '/../../config/security_config.php';
+require_once __DIR__ . '/../core/security.php';
+
+/**
+ * Mask an email address for privacy-safe display in the UI.
+ * Example: 'juan.delacruz@carsu.edu.ph' → 'j***@carsu.edu.ph'
+ *
+ * @param string $email
+ * @return string
+ */
+function mask_email(string $email): string
+{
+    $parts = explode('@', trim($email));
+    if (count($parts) !== 2) {
+        return '***@***.edu.ph';
+    }
+
+    $name   = $parts[0];
+    $domain = $parts[1];
+
+    if (strlen($name) <= 1) {
+        $maskedName = '*';
+    } elseif (strlen($name) === 2) {
+        $maskedName = substr($name, 0, 1) . '*';
+    } else {
+        $maskedName = substr($name, 0, 1) . '***' . substr($name, -1);
+    }
+
+    return $maskedName . '@' . $domain;
+}
+
+/**
+ * Calculate the remaining resend cooldown time in seconds for an email & purpose.
+ *
+ * @param PDO    $pdo     Active database connection
+ * @param string $email   Recipient email
+ * @param string $purpose Purpose e.g. 'registration', 'login', 'password_reset'
+ * @return int Seconds remaining before next resend is allowed (0 if ready)
+ */
+function get_resend_cooldown_remaining(PDO $pdo, string $email, string $purpose): int
+{
+    $emailClean = strtolower(trim($email));
+    $sql = 'SELECT created_at FROM otps
+            WHERE email = ? AND purpose = ?
+            ORDER BY id DESC LIMIT 1';
+
+    try {
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([$emailClean, $purpose]);
+        $row = $stmt->fetch();
+
+        if (!$row || empty($row['created_at'])) {
+            return 0;
+        }
+
+        $createdAt = strtotime($row['created_at']);
+        $elapsed   = time() - $createdAt;
+        $cooldown  = defined('OTP_RESEND_COOLDOWN_SECONDS') ? OTP_RESEND_COOLDOWN_SECONDS : 60;
+
+        return max(0, $cooldown - $elapsed);
+    } catch (PDOException $e) {
+        error_log('[GP Collective] get_resend_cooldown_remaining error: ' . $e->getMessage());
+        return 0;
+    }
+}
+
+/**
+ * Check whether a new OTP may be requested for the given email and purpose.
+ *
+ * @param PDO    $pdo
+ * @param string $email
+ * @param string $purpose
+ * @return bool
+ */
+function can_resend_otp(PDO $pdo, string $email, string $purpose): bool
+{
+    return get_resend_cooldown_remaining($pdo, $email, $purpose) <= 0;
+}
+
+/**
+ * Generate a new 6-digit numeric OTP, invalidate previous codes, and persist hashed.
+ *
+ * @param PDO      $pdo      Active database connection
+ * @param string   $email    Recipient email address
+ * @param string   $purpose  'registration' | 'login' | 'password_reset' | 'admin_login'
+ * @param int|null $userId   Refers to users.id (optional)
+ * @param int|null $adminId  Refers to admins.id (optional)
+ * @return string Plaintext 6-digit OTP code to dispatch to the recipient
+ */
+function generate_otp(
+    PDO    $pdo,
+    string $email,
+    string $purpose,
+    ?int   $userId  = null,
+    ?int   $adminId = null
+): string {
+    $emailLower = strtolower(trim($email));
+
+    try {
+        // 1. Invalidate any unconsumed OTPs for this email and purpose
+        $invalSql = 'UPDATE otps
+                     SET used_at = CURRENT_TIMESTAMP
+                     WHERE email = ? AND purpose = ? AND used_at IS NULL';
+        $invalStmt = $pdo->prepare($invalSql);
+        $invalStmt->execute([$emailLower, $purpose]);
+
+        // 2. Generate cryptographically strong 6-digit numeric code
+        $otpLength = defined('OTP_LENGTH') ? OTP_LENGTH : 6;
+        $rawCode   = sprintf('%0' . $otpLength . 'd', random_int(0, (10 ** $otpLength) - 1));
+        $codeHash  = password_hash($rawCode, PASSWORD_DEFAULT);
+
+        // 3. Calculate expiration timestamp
+        $ttlMinutes = defined('OTP_TTL_MINUTES') ? OTP_TTL_MINUTES : 10;
+        $expiresAt  = date('Y-m-d H:i:s', time() + ($ttlMinutes * 60));
+
+        // 4. Persist hashed OTP to database
+        $insertSql = 'INSERT INTO otps (user_id, admin_id, email, purpose, code_hash, expires_at, attempt_count, created_at)
+                      VALUES (?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)';
+        $insertStmt = $pdo->prepare($insertSql);
+        $insertStmt->execute([$userId, $adminId, $emailLower, $purpose, $codeHash, $expiresAt]);
+
+        return $rawCode;
+    } catch (PDOException $e) {
+        error_log('[GP Collective] Failed to generate/insert OTP: ' . $e->getMessage());
+        return '';
+    }
+}
+
+/**
+ * Verify a submitted OTP code against active unexpired database records.
+ *
+ * @param PDO    $pdo           Active database connection
+ * @param string $email         Recipient email address
+ * @param string $purpose       'registration' | 'login' | 'password_reset' | 'admin_login'
+ * @param string $submittedCode 6-digit code entered by user
+ * @return array{success: bool, error: ?string, user_id: ?int, admin_id: ?int, otp_id: ?int}
+ */
+function verify_otp(PDO $pdo, string $email, string $purpose, string $submittedCode): array
+{
+    $emailLower = strtolower(trim($email));
+    $cleanCode  = trim($submittedCode);
+
+    if (empty($cleanCode)) {
+        return [
+            'success'  => false,
+            'error'    => 'Please enter your 6-digit verification code.',
+            'user_id'  => null,
+            'admin_id' => null,
+            'otp_id'   => null,
+        ];
+    }
+
+    try {
+        // Query the most recent active unused OTP
+        $sql = 'SELECT id, user_id, admin_id, code_hash, expires_at, attempt_count, used_at
+                FROM otps
+                WHERE email = ? AND purpose = ? AND used_at IS NULL
+                ORDER BY id DESC LIMIT 1';
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([$emailLower, $purpose]);
+        $otp = $stmt->fetch();
+
+        if (!$otp) {
+            return [
+                'success'  => false,
+                'error'    => 'No active verification code found. Please request a new code.',
+                'user_id'  => null,
+                'admin_id' => null,
+                'otp_id'   => null,
+            ];
+        }
+
+        $otpId       = (int) $otp['id'];
+        $maxAttempts = defined('OTP_MAX_ATTEMPTS') ? OTP_MAX_ATTEMPTS : 5;
+        $expiresAt   = strtotime($otp['expires_at']);
+
+        // Check if expired
+        if (time() > $expiresAt) {
+            return [
+                'success'  => false,
+                'error'    => 'This verification code has expired. Please request a new one.',
+                'user_id'  => (int) ($otp['user_id'] ?? 0) ?: null,
+                'admin_id' => (int) ($otp['admin_id'] ?? 0) ?: null,
+                'otp_id'   => $otpId,
+            ];
+        }
+
+        // Check attempt threshold
+        if ((int) $otp['attempt_count'] >= $maxAttempts) {
+            // Mark code as invalidated due to excessive attempts
+            $invStmt = $pdo->prepare('UPDATE otps SET used_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $invStmt->execute([$otpId]);
+
+            return [
+                'success'  => false,
+                'error'    => 'Too many incorrect attempts. For security, this code has been deactivated. Please request a new code.',
+                'user_id'  => (int) ($otp['user_id'] ?? 0) ?: null,
+                'admin_id' => (int) ($otp['admin_id'] ?? 0) ?: null,
+                'otp_id'   => $otpId,
+            ];
+        }
+
+        // Verify cryptographic hash
+        if (!password_verify($cleanCode, $otp['code_hash'])) {
+            // Increment attempt counter
+            $incStmt = $pdo->prepare('UPDATE otps SET attempt_count = attempt_count + 1 WHERE id = ?');
+            $incStmt->execute([$otpId]);
+            $remaining = $maxAttempts - ((int)$otp['attempt_count'] + 1);
+
+            return [
+                'success'  => false,
+                'error'    => 'Incorrect verification code. ' . ($remaining > 0 ? "You have {$remaining} attempt(s) remaining." : 'Please request a new code.'),
+                'user_id'  => (int) ($otp['user_id'] ?? 0) ?: null,
+                'admin_id' => (int) ($otp['admin_id'] ?? 0) ?: null,
+                'otp_id'   => $otpId,
+            ];
+        }
+
+        // Success: Mark OTP as consumed
+        $usedStmt = $pdo->prepare('UPDATE otps SET used_at = CURRENT_TIMESTAMP WHERE id = ?');
+        $usedStmt->execute([$otpId]);
+
+        return [
+            'success'  => true,
+            'error'    => null,
+            'user_id'  => (int) ($otp['user_id'] ?? 0) ?: null,
+            'admin_id' => (int) ($otp['admin_id'] ?? 0) ?: null,
+            'otp_id'   => $otpId,
+        ];
+    } catch (PDOException $e) {
+        error_log('[GP Collective] verify_otp error: ' . $e->getMessage());
+        return [
+            'success'  => false,
+            'error'    => 'Database error while verifying code. Please try again later.',
+            'user_id'  => null,
+            'admin_id' => null,
+            'otp_id'   => null,
+        ];
+    }
+}

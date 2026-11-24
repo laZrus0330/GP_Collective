@@ -1,0 +1,4 @@
+# Documentation is for developers, not for public consumption over HTTP.
+Order allow,deny
+Deny from all
+Options -Indexes

@@ -1,0 +1,7 @@
+# Deny all direct browser access to admin application internals
+# (auth_guard, functions, handlers, views). Loaded via require/include only.
+Order allow,deny
+Deny from all
+
+# No directory listing as a second layer
+Options -Indexes

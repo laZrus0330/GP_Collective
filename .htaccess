@@ -1,0 +1,15 @@
+# ============================================================================
+# GP Collective — Web-exposed surface guard (root)
+# This is the ONLY layer of the project reachable by the web. Everything
+# carrying code or data has its own deny-all .htaccess (includes/, libs/,
+# scripts/, docs/, config/, database/, uploads/mail_logs/).
+# ============================================================================
+
+# Prevent directory listing anywhere under the app
+Options -Indexes
+
+# Block dotfiles (.env, .env.example, .gitignore, .git, .impeccable, ...)
+<FilesMatch "^\.">
+    Order allow,deny
+    Deny from all
+</FilesMatch>

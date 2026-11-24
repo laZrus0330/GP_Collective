@@ -1,0 +1,9 @@
+# Block PHP execution in the uploads directory.
+# Images are served as static files only.
+<FilesMatch "\.php$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Prevent directory listing
+Options -Indexes

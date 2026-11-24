@@ -1,0 +1,7 @@
+# Deny all direct browser access to application internals (core, services,
+# handlers, guards). These files are only loaded through require/include.
+Order allow,deny
+Deny from all
+
+# No directory listing as a second layer
+Options -Indexes

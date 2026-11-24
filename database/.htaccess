@@ -1,0 +1,3 @@
+# Deny direct browser access to SQL files, migrations, and schema dumps.
+Order deny,allow
+Deny from all
