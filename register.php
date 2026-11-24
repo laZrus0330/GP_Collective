@@ -1,5 +1,20 @@
 <?php require_once __DIR__ . '/includes/handlers/register.inc.php'; ?>
 
+<?php
+// Handrail helper: renders the handbook §4.10 per-field error under each field.
+function regFieldError(string $field): string
+{
+    global $field_errors;
+    if (empty($field_errors[$field])) { return ''; }
+    $ids = ['first_name','middle_name','family_name','name_ext','username','birthdate','purok','barangay','municipality','province','country','zip_code','contact_number'];
+    $html = '';
+    foreach ($field_errors[$field] as $msg) {
+        $html .= '<div class="field-error-msg"><i data-lucide="alert-circle" style="color:var(--danger-color,#DC2626)"></i><span>' . htmlspecialchars($msg) . '</span></div>';
+    }
+    return $html;
+}
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -76,18 +91,60 @@
                             <div class="role-fields-pane" id="fields-student">
                                 <div class="form-section-label">Personal Information</div>
 
-                                <!-- Full Name -->
+                                <!-- First Name -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-full-name-s"><i data-lucide="user"></i> Full Name</label>
+                                    <label class="form-label" for="reg-first-name"><i data-lucide="user"></i> First Name <span style="color:#DC2626;">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="full_name" id="reg-full-name-s" class="form-control"
-                                            placeholder="e.g. Juan Dela Cruz"
-                                            value="<?php echo htmlspecialchars($full_name); ?>">
+                                        <input type="text" name="first_name" id="reg-first-name" class="form-control"
+                                            placeholder="Juan" maxlength="50" required
+                                            value="<?php echo htmlspecialchars($first_name); ?>">
                                     </div>
-                                    <div class="field-error-msg" id="reg-full-name-s-error">
-                                        <i data-lucide="alert-circle"></i>
-                                        <span>Please enter your full name.</span>
+                                    <?= regFieldError('first_name') ?>
+                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.25rem;">Letters only, 2–50 chars, Title Case</small>
+                                </div>
+
+                                <!-- Middle Name (optional) -->
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-middle-name"><i data-lucide="user-2"></i> Middle Name <span style="color:var(--text-secondary);">optional</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="middle_name" id="reg-middle-name" class="form-control"
+                                            placeholder="Del" maxlength="50"
+                                            value="<?php echo htmlspecialchars($middle_name); ?>">
                                     </div>
+                                    <?= regFieldError('middle_name') ?>
+                                </div>
+
+                                <!-- Family Name -->
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-family-name"><i data-lucide="user-round"></i> Family Name <span style="color:#DC2626;">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="family_name" id="reg-family-name" class="form-control"
+                                            placeholder="Dela Cruz" maxlength="50" required
+                                            value="<?php echo htmlspecialchars($family_name); ?>">
+                                    </div>
+                                    <?= regFieldError('family_name') ?>
+                                </div>
+
+                                <!-- Name Extension -->
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-name-ext"><i data-lucide="pencil-line"></i> Name Extension <span style="color:var(--text-secondary);">optional</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="name_ext" id="reg-name-ext" class="form-control"
+                                            placeholder="Jr., Sr., I, II, III, IX, X — saved verbatim" maxlength="10"
+                                            value="<?php echo htmlspecialchars($name_ext); ?>">
+                                    </div>
+                                    <?= regFieldError('name_ext') ?>
+                                </div>
+
+                                <!-- Birthdate -->
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-birthdate"><i data-lucide="calendar-calendar"></i> Birthdate <span style="color:#DC2626;">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="date" name="birthdate" id="reg-birthdate" class="form-control"
+                                            required value="<?php echo htmlspecialchars($birthdate); ?>">
+                                    </div>
+                                    <div class="field-error-msg" id="reg-age-error" style="display:none;"><i data-lucide="alert-circle"></i><span id="reg-age-error-text"></span></div>
+                                    <?= regFieldError('birthdate') ?>
                                 </div>
 
                                 <!-- Student ID -->
@@ -135,6 +192,97 @@
                                             <option value="BSN"   <?php echo ($role==='student' && $course==='BSN')   ? 'selected':''; ?>>BSN — Nursing</option>
                                         </select>
                                     </div>
+                                </div>
+
+                                <!-- Username -->
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-username"><i data-lucide="user-check"></i> Username <span style="color:#DC2626;">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="username" id="reg-username" class="form-control"
+                                            placeholder="6–20 characters, starts with a letter" maxlength="20" required
+                                            value="<?php echo htmlspecialchars($username); ?>"
+                                            onblur="checkUsernameAvailability()">
+                                    </div>
+                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.25rem;">Letters and digits only; check availability while you type</small>
+                                    <span id="username-status" class="username-status"></span>
+                                    <?= regFieldError('username') ?>
+                                </div>
+
+                                <!-- Year Level -->
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-year-level"><i data-lucide="milestone"></i> Year Level <span style="color:#DC2626;">*</span></label>
+                                    <div class="input-wrapper">
+                                        <select name="year_level" id="reg-year-level" class="form-control" required>
+                                            <option value="">-- Select your year level --</option>
+                                            <option value="1" <?php echo ($role==='student' && $year_level==='1') ? 'selected':''; ?>>1st Year</option>
+                                            <option value="2" <?php echo ($role==='student' && $year_level==='2') ? 'selected':''; ?>>2nd Year</option>
+                                            <option value="3" <?php echo ($role==='student' && $year_level==='3') ? 'selected':''; ?>>3rd Year</option>
+                                            <option value="4" <?php echo ($role==='student' && $year_level==='4') ? 'selected':''; ?>>4th Year</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Contact Number -->
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-contact-number"><i data-lucide="phone"></i> Contact Number <span style="color:#DC2626;">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="contact_number" id="reg-contact-number" class="form-control"
+                                            placeholder="0912-345-6789" maxlength="15" required
+                                            value="<?php echo htmlspecialchars($contact_number); ?>">
+                                    </div>
+                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.25rem;">Stored encrypted at rest (protection 13) and shown only to you.</small>
+                                    <?= regFieldError('contact_number') ?>
+                                </div>
+
+                                <!-- ── Address (handbook §4.7) ── -->
+                                <div class="form-section-label">Address</div>
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-purok"><i data-lucide="home"></i> Purok / Street <span style="color:#DC2626;">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="purok" id="reg-purok" class="form-control" placeholder="Phase 1 Street 7" required
+                                            value="<?php echo htmlspecialchars($purok); ?>">
+                                    </div>
+                                    <?= regFieldError('purok') ?>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-barangay"><i data-lucide="map"></i> Barangay <span style="color:#DC2626;">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="barangay" id="reg-barangay" class="form-control" placeholder="Sanakit" required
+                                            value="<?php echo htmlspecialchars($barangay); ?>">
+                                    </div>
+                                    <?= regFieldError('barangay') ?>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-municipality"><i data-lucide="building-2"></i> Municipality / City <span style="color:#DC2626;">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="municipality" id="reg-municipality" class="form-control" placeholder="Cabadbaran" required
+                                            value="<?php echo htmlspecialchars($municipality); ?>">
+                                    </div>
+                                    <?= regFieldError('municipality') ?>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-province"><i data-lucide="map-pin"></i> Province <span style="color:#DC2626;">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="province" id="reg-province" class="form-control" placeholder="Agusan Del Sur" required
+                                            value="<?php echo htmlspecialchars($province); ?>">
+                                    </div>
+                                    <?= regFieldError('province') ?>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-country"><i data-lucide="globe"></i> Country <span style="color:#DC2626;">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="country" id="reg-country" class="form-control" placeholder="Philippines" required
+                                            value="<?php echo htmlspecialchars($country); ?>">
+                                    </div>
+                                    <?= regFieldError('country') ?>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-zip"><i data-lucide="zip"></i> ZIP Code <span style="color:#DC2626;">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="zip_code" id="reg-zip" class="form-control" placeholder="9000" maxlength="4" required
+                                            value="<?php echo htmlspecialchars($zip_code); ?>">
+                                    </div>
+                                    <?= regFieldError('zip_code') ?>
                                 </div>
 
                             </div><!-- /fields-student -->

@@ -15,6 +15,7 @@ declare(strict_types=1);
  *   $course        (string)
  *   $department    (string)
  *   $role          (string)  — 'student' or 'faculty_staff'
+ *   $field_errors  (array)   — handbook §4.5–4.7 field → string[] (rendered under each field)
  */
 
 require_once __DIR__ . '/../core/security.php';
@@ -23,6 +24,7 @@ require_once __DIR__ . '/../services/otp.php';
 require_once __DIR__ . '/../services/mailer.php';
 require_once __DIR__ . '/../services/lockout.php';
 require_once __DIR__ . '/../services/validators.php';
+require_once __DIR__ . '/../services/crypto.php';
 require_once __DIR__ . '/../core/db.php';
 
 secure_session_start();
@@ -36,6 +38,23 @@ $email         = '';
 $course        = '';
 $department    = '';
 $role          = 'student'; // default
+
+// ── Handbook fields (handbook §4.1–4.9) ────────────────────────────────────
+$first_name     = '';
+$middle_name    = '';
+$family_name    = '';
+$name_ext       = '';
+$birthdate      = '';
+$username       = '';
+$contact_number = '';
+$purok          = '';
+$barangay       = '';
+$municipality   = '';
+$province       = '';
+$country        = '';
+$zip_code       = '';
+$year_level     = '';
+$field_errors   = []; // handbook §4.10: field-keyed errors rendered under their own inputs
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     // ── 1. Honeypot Anti-Bot Filter ──────────────────────────────────────────
@@ -59,6 +78,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $department       = trim($_POST['department']       ?? '');
     $privacy_consent  = !empty($_POST['privacy_consent']);
 
+    // ── Reads: handbook §4.1–4.9 fields ─────────────────────────────────────
+    $first_name     = trim($_POST['first_name']     ?? '');
+    $middle_name    = trim($_POST['middle_name']    ?? '');
+    $family_name    = trim($_POST['family_name']    ?? '');
+    $name_ext       = trim($_POST['name_ext']       ?? '');
+    $birthdate      = trim($_POST['birthdate']      ?? '');
+    $username       = trim($_POST['username']       ?? '');
+    $contact_number = trim($_POST['contact_number'] ?? '');
+    $purok          = trim($_POST['purok']          ?? '');
+    $barangay       = trim($_POST['barangay']       ?? '');
+    $municipality   = trim($_POST['municipality']   ?? '');
+    $province       = trim($_POST['province']       ?? '');
+    $country        = trim($_POST['country']        ?? '');
+    $zip_code       = trim($_POST['zip_code']       ?? '');
+    $year_level     = trim($_POST['year_level']     ?? '');
+
     // Sanitise role to allowed values
     if (!in_array($role, ['student', 'faculty_staff'], true)) {
         $role = 'student';
@@ -68,8 +103,55 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $department_value = ($role === 'faculty_staff' && !empty($department)) ? $department : null;
 
     if (empty($error_message)) {
+        // ── STEP 0: Handbook validations (handbook §4.5–4.7) ───────────────
+        $name_checks = [
+            'first_name'  => ['First Name',     $first_name,  true],
+            'middle_name' => ['Middle Name',    $middle_name, false],
+            'family_name' => ['Family Name',    $family_name, true],
+        ];
+        foreach ($name_checks as $field => $spec) {
+            $r = validate_name_part((string) $spec[1], $spec[0], (bool) $spec[2]);
+            foreach ($r['errors'] as $e) { $field_errors[$field][] = $e; }
+        }
+        $r = validate_name_extension($name_ext);
+        foreach ($r['errors'] as $e) { $field_errors['name_ext'][] = $e; }
+
+        $r = validate_username($username);
+        foreach ($r['errors'] as $e) { $field_errors['username'][] = $e; }
+
+        $r = validate_birthdate($birthdate);
+        foreach ($r['errors'] as $e) { $field_errors['birthdate'][] = $e; }
+
+        foreach ([
+            'purok'       => ['Purok / Street',          $purok,       true],
+            'barangay'    => ['Barangay',                $barangay,    true],
+            'municipality'=> ['Municipality / City',     $municipality,true],
+            'province'    => ['Province',                $province,    true],
+            'country'     => ['Country',                 $country,     true],
+            'zip_code'    => ['ZIP Code',                $zip_code,    true],
+        ] as $field => $spec) {
+            $r = validate_address_field((string) $spec[1], $spec[0], true, !str_starts_with($spec[0], 'Purok'));
+            foreach ($r['errors'] as $e) { $field_errors[$field][] = $e; }
+        }
+
+        $r = validate_contact_number($contact_number);
+        foreach ($r['errors'] as $e) { $field_errors['contact_number'][] = $e; }
+
+        $r = validate_zip_code($zip_code);
+        foreach ($r['errors'] as $e) { $field_errors['zip_code'][] = $e; }
+
+        // Composite display name, assembled server-side from the 4 parts
+        $full_name = trim($first_name . ' ' . $middle_name . ' ' . $family_name);
+        $age = $birthdate !== '' ? calculate_age($birthdate) : false;
+        if ($age === false) {
+            $age = null;
+        }
+
+        if (!empty($field_errors)) {
+            $error_message = 'Please check the highlighted fields for errors.';
+        }
         // ── STEP 1: Required fields ──────────────────────────────────────────
-        if (empty($full_name) || empty($id_number) || empty($email) || empty($password) || empty($confirm_password)) {
+        elseif (empty($full_name) || empty($id_number) || empty($email) || empty($password) || empty($confirm_password)) {
             $error_message = "All required fields must be filled in.";
         }
         // ── STEP 2: Data Privacy Act Consent Check ───────────────────────────
@@ -80,9 +162,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         elseif (!verify_captcha(trim($_POST['captcha'] ?? ''))) {
             $error_message = "Security CAPTCHA verification incorrect. Please try again with the new characters shown.";
         }
-        // ── STEP 3: ID format validation (role-aware) ────────────────────────
-        elseif ($role === 'student' && !preg_match('/^(\d{4}-\d{4}|\d{3}-\d{5})$/', $id_number)) {
-            $error_message = "Invalid Student ID format. Use 0000-0000 (e.g. 2021-0281) or 000-00000 (e.g. 021-00281).";
+        // ── STEP 3: ID format validation (handbook: students are xxxx-xxxx) ──
+        elseif ($role === 'student' && !preg_match('/^\d{4}-\d{4}$/', $id_number)) {
+            $error_message = "Invalid Student ID format. Use 0000-0000 (e.g. 2021-0281).";
         }
         elseif ($role === 'faculty_staff' && !preg_match('/^[A-Za-z0-9\-]{3,20}$/', $id_number)) {
             $error_message = "Invalid Employee ID format. Use letters, numbers, or hyphens (3–20 characters).";
@@ -123,6 +205,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     }
                 }
 
+                // ── STEP 7c: Username uniqueness (handbook §4.9) ─────────────
+                if (empty($error_message) && $username !== '' && !username_is_available($pdo, $username)) {
+                    $error_message = "Username '{$username}' is already registered.";
+                }
+
                 // ── STEP 8: Insert new user with DPA consent metadata ─────────
                 if (empty($error_message)) {
                     $hash = password_hash($password, PASSWORD_DEFAULT);
@@ -130,10 +217,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $ip   = client_ip();
                     $ver  = defined('PRIVACY_POLICY_VERSION') ? PRIVACY_POLICY_VERSION : 'v1.0-2026';
 
+                    // Encrypt contact number at rest (handbook protection 13,
+                    // AES-256-GCM via crypto.php). Never displayed back.
+                    $phoneNorm = normalize_phone($contact_number);
+                    $phoneBlob = ['ciphertext' => null, 'iv' => null, 'tag' => null];
+                    $phoneBindex = '';
+                    if ($phoneNorm !== false) {
+                        try {
+                            $phoneBlob = encrypt_sensitive_data($phoneNorm);
+                            $phoneBindex = phone_blind_index($phoneNorm);
+                        } catch (RuntimeException $e) {
+                            error_log('[GP Collective] encrypt contact number failed: ' . $e->getMessage());
+                        }
+                    }
+
                     $insertSql = "INSERT INTO users
-                                    (id_number, student_id, full_name, email, password, campus, role, course, department, status, privacy_consent_at, privacy_consent_ip, privacy_consent_version, dpa_consent, dpa_consent_timestamp, dpa_consent_ip)
+                                    (id_number, student_id, full_name, email, password, campus, role, course, department, status, privacy_consent_at, privacy_consent_ip, privacy_consent_version, dpa_consent, dpa_consent_timestamp, dpa_consent_ip,
+                                     first_name, middle_name, family_name, name_ext, birthdate, age, purok, barangay, municipality, province, country, zip_code, year_level, username, phone_encrypted, phone_iv, phone_tag, phone_bindex)
                                  VALUES
-                                    (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, 1, ?, ?)";
+                                    (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, 1, ?, ?,
+                                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
                     $pdo->beginTransaction();
                     $stmt = $pdo->prepare($insertSql);
@@ -151,7 +254,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         $ip,
                         $ver,
                         $now,
-                        $ip
+                        $ip,
+                        // Handbook fields (§4.5–4.9)
+                        $first_name,
+                        $middle_name,
+                        $family_name,
+                        $name_ext,
+                        $birthdate,
+                        $age,
+                        $purok,
+                        $barangay,
+                        $municipality,
+                        $province,
+                        $country,
+                        $zip_code,
+                        $year_level,
+                        $username,
+                        $phoneBlob['ciphertext'],
+                        $phoneBlob['iv'],
+                        $phoneBlob['tag'],
+                        $phoneBindex
                     ]);
 
                     $newUserId = (int) $pdo->lastInsertId();

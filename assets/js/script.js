@@ -277,6 +277,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // ── Username availability (handbook §4.9 — check while typing) ─────────
+    const usernameInput  = document.getElementById('reg-username');
+    const usernameStatus = document.getElementById('username-status');
+    let _usernameTimer = null;
+
+    function checkUsernameAvailability(input) {
+        const el = input || usernameInput;
+        const status = usernameStatus;
+        if (!el || !status) return;
+        const value = (el.value || '').trim();
+        if (value.length < 6) { status.textContent = ''; return; }
+        status.textContent = 'Checking…';
+        if (_usernameTimer) clearTimeout(_usernameTimer);
+        _usernameTimer = setTimeout(() => {
+            fetch('ajax/check_username.php?username=' + encodeURIComponent(value))
+                .then(r => r.json())
+                .then(data => {
+                    status.textContent = data.message || '';
+                    status.style.color = data.available ? '#166534' : '#DC2626';
+                })
+                .catch(() => { status.textContent = ''; });
+        }, 400);
+    }
+    if (usernameInput) { usernameInput.addEventListener('blur', () => checkUsernameAvailability()); }
+
     // ── Clear field errors on input for Login ──────────────────────────────
     const loginEmail = document.getElementById('login-email');
     const loginPassword = document.getElementById('login-password');
