@@ -133,10 +133,10 @@ if (!defined('OTP_LENGTH')) {
     define('OTP_LENGTH', 6);
 }
 if (!defined('OTP_TTL_MINUTES')) {
-    define('OTP_TTL_MINUTES', 10);
+    define('OTP_TTL_MINUTES', 5); // course value (handbook: 5 minutes)
 }
 if (!defined('OTP_MAX_ATTEMPTS')) {
-    define('OTP_MAX_ATTEMPTS', 5);
+    define('OTP_MAX_ATTEMPTS', 3); // course value (handbook: 3 wrong tries)
 }
 if (!defined('OTP_RESEND_COOLDOWN_SECONDS')) {
     define('OTP_RESEND_COOLDOWN_SECONDS', 60);
@@ -144,7 +144,10 @@ if (!defined('OTP_RESEND_COOLDOWN_SECONDS')) {
 
 // ── 4. Password Policy & Reset Limits ────────────────────────────────────────
 if (!defined('PASSWORD_MIN_LENGTH')) {
-    define('PASSWORD_MIN_LENGTH', 10);
+    define('PASSWORD_MIN_LENGTH', 8); // course value (handbook: min 8)
+}
+if (!defined('PASSWORD_MAX_LENGTH')) {
+    define('PASSWORD_MAX_LENGTH', 64); // handbook: maximum 64 characters
 }
 if (!defined('PASSWORD_RESET_MAX_PER_HOUR')) {
     define('PASSWORD_RESET_MAX_PER_HOUR', 3);
@@ -196,7 +199,7 @@ if (!defined('DEFAULT_CAPTCHA_THRESHOLD_ADMINS')) {
 }
 
 if (!defined('DEFAULT_SESSION_TIMEOUT_USERS')) {
-    define('DEFAULT_SESSION_TIMEOUT_USERS', '30'); // minutes
+    define('DEFAULT_SESSION_TIMEOUT_USERS', '15'); // minutes (course value: idle 15)
 }
 if (!defined('DEFAULT_SESSION_TIMEOUT_ADMINS')) {
     define('DEFAULT_SESSION_TIMEOUT_ADMINS', '15'); // minutes

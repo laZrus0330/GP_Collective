@@ -5,7 +5,7 @@ declare(strict_types=1);
  * includes/services/validators.php — GP Collective Shared Validation & Password Policy
  * ─────────────────────────────────────────────────────────────────────────────
  * Enforces standardized CSU identity and password security standards:
- *   - Minimum 10 characters
+ *   - Minimum 8 characters (course value), maximum 64 characters
  *   - At least 1 uppercase letter (A-Z)
  *   - At least 1 lowercase letter (a-z)
  *   - At least 1 numeric digit (0-9)
