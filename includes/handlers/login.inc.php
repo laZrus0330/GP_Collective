@@ -19,6 +19,7 @@ require_once __DIR__ . '/../core/flash.php';
 require_once __DIR__ . '/../services/otp.php';
 require_once __DIR__ . '/../services/mailer.php';
 require_once __DIR__ . '/../services/lockout.php';
+require_once __DIR__ . '/../services/alerts.php';
 require_once __DIR__ . '/../core/db.php';
 
 secure_session_start();
@@ -47,6 +48,10 @@ if (isset($_GET['reason']) && $_GET['reason'] === 'timeout') {
 // Determine if CAPTCHA is triggered for this session or IP
 $show_captcha = is_captcha_required($pdo, 'user', '');
 
+// IP block check (handbook §5: block an IP after 10 failures in 10 minutes)
+$ipBlocked       = is_ip_blocked_login($pdo, 'user');
+$ipBlockedMsg    = "Your network has been blocked from signing in due to repeated failures. Please try again later.";
+
 // ── POST: Process Login Form ──────────────────────────────────────────────────
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     // 1. Honeypot check
@@ -70,10 +75,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     elseif (empty($email) || empty($password)) {
         $error_message = "Please enter both your school email (or Student/Employee ID) and password.";
     }
-    // 4. IP Hourly Throttle Check
-    elseif (is_ip_throttled($pdo, 'user')) {
-        $error_message = "Too many failed login attempts from your network. Please try again later.";
-        log_event($pdo, 'ip_throttled_login', 'user', null, $email, ['ip' => client_ip()], 'warning');
+    // 4. IP Block Check (handbook §5)
+    elseif ($ipBlocked['blocked']) {
+        $error_message = $ipBlockedMsg;
+        log_event($pdo, 'IP_BLOCKED', 'user', null, $email, ['retry_after' => $ipBlocked['retry_after'], 'ip' => client_ip()], 'warning');
     } else {
         // 5. Account Lockout Check
         $lockout = is_account_locked($pdo, 'user', $email);
@@ -150,6 +155,30 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $matchedUserId = $user ? (int)$user['id'] : null;
                     record_login_attempt($pdo, 'user', $email, $matchedUserId, false);
                     log_event($pdo, 'login_failed', 'user', $matchedUserId, $email, ['ip' => client_ip()]);
+
+                    // ── Lockout tiers + alerts (handbook §8.3, §9) ──────────
+                    $tierStatus = get_lockout_status($pdo, 'user', $email);
+                    if ($tierStatus['tier'] > 0) {
+                        log_event($pdo, 'LOCKOUT_TIER_' . $tierStatus['tier'], 'user', $matchedUserId, $email, [
+                            'tier'        => $tierStatus['tier'],
+                            'failures'    => $tierStatus['failures'],
+                            'retry_after' => $tierStatus['retry_after'],
+                        ]);
+                        if (!tier_alert_recently_sent($pdo, $matchedUserId ?? 0, $tierStatus['tier'])) {
+                            send_lockout_alert($pdo, [
+                                'id'        => $matchedUserId,
+                                'email'     => $email,
+                                'full_name' => $user['full_name'] ?? null,
+                            ], $tierStatus['tier'], (int)($tierStatus['failures'] ?? 0));
+                        }
+                    }
+
+                    // ── IP block (handbook §5): 10 failures / 10 min → 10 min ─
+                    $ipFailCount = count_ip_failures_10m($pdo, 'user');
+                    if ($ipFailCount >= 10) {
+                        insert_ip_block($pdo, 'user');
+                        log_event($pdo, 'IP_BLOCKED', 'user', null, $email, ['failures' => $ipFailCount, 'ip' => client_ip()], 'warning');
+                    }
 
                     $show_captcha = is_captcha_required($pdo, 'user', $email);
                     $error_message = "Invalid email/ID or password.";

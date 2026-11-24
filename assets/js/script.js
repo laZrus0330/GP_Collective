@@ -302,6 +302,34 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (usernameInput) { usernameInput.addEventListener('blur', () => checkUsernameAvailability()); }
 
+    // ── Lockout countdown (handbook §8.3): visible timer, disabled buttons ──
+    let _lockoutLeft = 0;
+    let _lockoutTimer = null;
+    function initLockout() {
+        const locked = (window.lockoutLocked === true);
+        const retry  = (window.lockoutRetry || 0);
+        const countdown = document.getElementById('lockout-countdown');
+        const timerText = document.getElementById('lockout-timer-text');
+        const submit    = document.getElementById('login-submit');
+        const register  = document.getElementById('register-link');
+        const upd = () => {
+            if (_lockoutLeft <= 0) {
+                if (countdown) countdown.style.display = 'none';
+                if (submit) submit.disabled = false;
+                if (register) register.classList.remove('disabled');
+                return;
+            }
+            if (countdown) countdown.style.display = 'block';
+            if (timerText) timerText.textContent = 'Try again in ' + Math.ceil(_lockoutLeft) + 's';
+            if (submit) submit.disabled = true;
+            if (register) register.classList.add('disabled');
+            _lockoutTimer = setTimeout(() => { _lockoutLeft--; upd(); }, 1000);
+        };
+        _lockoutLeft = locked ? retry : 0;
+        upd();
+    }
+    if (document.getElementById('login-form')) initLockout();
+
     // ── Three different security questions (handbook §5) ────────────────────
     function checkDistinctQuestions() {
         const picks = [];

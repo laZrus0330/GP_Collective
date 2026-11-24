@@ -79,76 +79,161 @@ function record_login_attempt(
 }
 
 /**
- * Check whether an account identifier is currently locked out.
- *
- * @param PDO    $pdo
- * @param string $actorType  'user' | 'admin'
- * @param string $identifier Email, Student ID, or Admin Username
- * @return array{locked: bool, reason: ?string, retry_after: int}
+ * Consecutive failed attempts for an identifier (handbook §8.3: "A
+ * successful log-in resets the failure counter"). Rows are counted from
+ * the newest backwards, stopping at the first success.
  */
-function is_account_locked(PDO $pdo, string $actorType, string $identifier): array
+function consecutive_failures_for_identifier(PDO $pdo, string $actorType, string $identifier): int
 {
-    $notLocked = ['locked' => false, 'reason' => null, 'retry_after' => 0];
-
-    // Check if lockout is enabled for this actor type
-    $enabledSetting = get_security_setting($pdo, "lockout_enabled_{$actorType}s", '1');
-    if ($enabledSetting === '0') {
-        return $notLocked;
-    }
-
     $identClean = strtolower(trim($identifier));
     if (empty($identClean)) {
-        return $notLocked;
+        return 0;
     }
-
-    // Read dynamic thresholds
-    $maxAttempts = (int) get_security_setting(
-        $pdo,
-        "lockout_max_attempts_{$actorType}s",
-        $actorType === 'admin' ? '4' : '5'
-    );
-    $windowMinutes = (int) get_security_setting($pdo, "lockout_window_{$actorType}s", '15');
-    $durationMinutes = (int) get_security_setting(
-        $pdo,
-        "lockout_duration_{$actorType}s",
-        $actorType === 'admin' ? '30' : '15'
-    );
-
-    // Count failures within the counting window
-    $sql = 'SELECT COUNT(*) as fail_count, MAX(attempted_at) as last_fail
-            FROM login_attempts
-            WHERE actor_type = ?
-              AND identifier_attempted = ?
-              AND success = 0
-              AND attempted_at >= (CURRENT_TIMESTAMP - INTERVAL ' . (int)$windowMinutes . ' MINUTE)';
-
+    $sql = 'SELECT success FROM login_attempts
+            WHERE actor_type = ? AND identifier_attempted = ?
+            ORDER BY attempted_at DESC, id DESC LIMIT 50';
     try {
         $stmt = $pdo->prepare($sql);
         $stmt->execute([$actorType, $identClean]);
-        $row = $stmt->fetch();
-
-        if (!$row || (int) $row['fail_count'] < $maxAttempts || empty($row['last_fail'])) {
-            return $notLocked;
+        $count = 0;
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            if ((int)($row['success'] ?? 0) === 1) { break; }
+            $count++;
         }
+        return $count;
+    } catch (PDOException $e) {
+        error_log('[GP Collective] consecutive_failures error: ' . $e->getMessage());
+        return 0;
+    }
+}
 
-        $lastFailTime = strtotime((string)$row['last_fail']);
-        $lockExpires  = $lastFailTime + ($durationMinutes * 60);
-        $now          = time();
+/**
+ * Lockout tier per the advisor values (handbook §8.3):
+ *   3 failures → 15 s, 6 → 30 s, 9 → 60 s. Returns 0 when not locked.
+ */
+function lockout_tier(int $failures): int
+{
+    if ($failures >= 9) return 3;
+    if ($failures >= 6) return 2;
+    if ($failures >= 3) return 1;
+    return 0;
+}
 
-        if ($now < $lockExpires) {
-            $retryAfter = $lockExpires - $now;
-            $retryMinutes = max(1, (int) ceil($retryAfter / 60));
+/** Tier durations in seconds. */
+function lockout_tier_seconds(int $tier): int
+{
+    return match ($tier) { 1 => 15, 2 => 30, 3 => 60, default => 0 };
+}
+
+/** Full lockout evaluation (handbook §8.3). */
+function get_lockout_status(PDO $pdo, string $actorType, string $identifier): array
+{
+    $failures = consecutive_failures_for_identifier($pdo, $actorType, $identifier);
+    $tier = lockout_tier($failures);
+
+    $notLocked = ['locked' => false, 'tier' => 0, 'reason' => null, 'retry_after' => 0, 'failures' => $failures, 'last_failure' => null];
+    if ($tier === 0) { return $notLocked; }
+
+    try {
+        $sql = 'SELECT attempted_at FROM login_attempts WHERE actor_type = ? AND identifier_attempted = ? AND success = 0 ORDER BY attempted_at DESC LIMIT 1';
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([$actorType, strtolower(trim($identifier))]);
+        $lastFail = $stmt->fetchColumn();
+        if ($lastFail === false) { return $notLocked; }
+
+        $retryAfter = lockout_tier_seconds($tier) - (time() - strtotime($lastFail));
+        if ($retryAfter > 0) {
             return [
                 'locked'      => true,
-                'reason'      => "Too many failed login attempts. For your security, access is temporarily locked. Please try again in {$retryMinutes} minute(s).",
+                'tier'        => $tier,
+                'reason'      => "Account temporarily locked (tier {$tier}). Please try again in " . (($retryAfter <= 10) ? "{$retryAfter}s" : sprintf('%d s', $retryAfter)) . '.',
                 'retry_after' => $retryAfter,
+                'failures'    => $failures,
+                'last_failure'=> $lastFail,
             ];
         }
     } catch (PDOException $e) {
         error_log('[GP Collective] Lockout evaluation error: ' . $e->getMessage());
     }
-
     return $notLocked;
+}
+
+/**
+ * Back-compat wrapper (existing callers in login.php / admin portal).
+ */
+function is_account_locked(PDO $pdo, string $actorType, string $identifier): array
+{
+    return get_lockout_status($pdo, $actorType, $identifier);
+}
+
+/**
+ * Count failed attempts from the current IP in the last 10 minutes
+ * (any account) — handbook §5 (IP block threshold: 10).
+ */
+function count_ip_failures_10m(PDO $pdo, string $actorType = 'user'): int
+{
+    $ip = client_ip();
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM login_attempts
+             WHERE actor_type = ? AND ip_address = ? AND success = 0
+               AND attempted_at >= (CURRENT_TIMESTAMP - INTERVAL 10 MINUTE)'
+        );
+        $stmt->execute([$actorType, $ip]);
+        return (int) $stmt->fetchColumn();
+    } catch (PDOException $e) {
+        error_log('[GP Collective] count_ip_failures_10m error: ' . $e->getMessage());
+        return 0;
+    }
+}
+
+/**
+ * Check whether the current IP is blocked (handbook §5).
+ * @return array{blocked: bool, retry_after: int}
+ */
+function is_ip_blocked_login(PDO $pdo, string $actorType = 'user'): array
+{
+    $ip = client_ip();
+    try {
+        $stmt = $pdo->prepare('SELECT id, expires_at FROM ip_blocks WHERE ip_address = ? ORDER BY id DESC LIMIT 1');
+        $stmt->execute([$ip]);
+        $row = $stmt->fetch();
+        if (!$row) { return ['blocked' => false, 'retry_after' => 0]; }
+        $expires = strtotime((string)($row['expires_at'] ?? ''));
+        if ($expires === false || $expires <= time()) {
+            // Block expired — leave row for audit; future inserts may renew it.
+            return ['blocked' => false, 'retry_after' => 0];
+        }
+        return ['blocked' => true, 'retry_after' => (int)($expires - time())];
+    } catch (PDOException $e) {
+        error_log('[GP Collective] is_ip_blocked_login error: ' . $e->getMessage());
+        return ['blocked' => false, 'retry_after' => 0];
+    }
+}
+
+/**
+ * Record an IP block in the ip_blocks table (handbook §5).
+ * @return bool True when a new active block row was written.
+ */
+function insert_ip_block(PDO $pdo, string $actorType = 'user', int $blockMinutes = 10, string $reason = ''): bool
+{
+    $ip = client_ip();
+    try {
+        // Ignore if this IP is already blocked
+        $chk = $pdo->prepare('SELECT id FROM ip_blocks WHERE ip_address = ? AND expires_at > NOW() LIMIT 1');
+        $chk->execute([$ip]);
+        if ($chk->fetch()) { return false; }
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO ip_blocks (actor_type, ip_address, blocked_at, expires_at, reason)
+             VALUES (?, ?, CURRENT_TIMESTAMP, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ? MINUTE), ?)'
+        );
+        $stmt->execute([$actorType, $ip, $blockMinutes, $reason !== '' ? $reason : "10 failures in 10 minutes"]);
+        return (int)$stmt->rowCount() > 0;
+    } catch (PDOException $e) {
+        error_log('[GP Collective] insert_ip_block error: ' . $e->getMessage());
+        return false;
+    }
 }
 
 /**

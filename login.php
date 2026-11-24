@@ -1,5 +1,13 @@
 <?php require_once __DIR__ . '/includes/handlers/login.inc.php'; ?>
 
+<?php
+// Handrail helpers for the handbook (§8.2–8.3):
+$lockoutInfo = (!empty($email) && class_exists('PDO'))
+    ? get_lockout_status($pdo, 'user', $email)
+    : ['locked' => false, 'tier' => 0, 'retry_after' => 0, 'failures' => 0, 'reason' => null, 'last_failure' => null];
+$forgotFailures = (!empty($email)) ? consecutive_failures_for_identifier($pdo, 'user', $email) : 0;
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -89,8 +97,8 @@
                             <i data-lucide="alert-circle"></i>
                             <span>Please enter your password.</span>
                         </div>
-                        <div style="text-align:right;margin-top:0.4rem;">
-                            <a href="forgot_password.php" style="font-size:0.8rem;color:var(--text-secondary);text-decoration:none;">Forgot password?</a>
+                        <div style="text-align:right;margin-top:0.4rem;" id="forgot-link-row" <?= ($forgotFailures < 2) ? 'style="display:none;"' : '' ?>>
+                            <a id="forgot-link" href="forgot_password.php" style="font-size:0.8rem;color:var(--text-secondary);text-decoration:none;">Forgot password? Reset Here</a>
                         </div>
                     </div>
 
@@ -110,13 +118,16 @@
                         </div>
                     <?php endif; ?>
 
-                    <button type="submit" class="btn btn-primary btn-block" style="margin-top:1.25rem;">
+                    <div id="lockout-countdown" class="lockout-countdown" style="display:none;">
+                        <i data-lucide="shield-alert"></i> <span id="lockout-timer-text" style="color:#DC2626;"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" style="margin-top:1.25rem;" id="login-submit">
                         Sign In
                     </button>
                 </form>
 
                 <div class="auth-footer">
-                    Don't have an account? <a href="register.php">Create an account</a>
+                    Don't have an account? <a id="register-link" href="register.php" <?= !empty($lockoutInfo['locked']) ? 'class="disabled"' : '' ?>>Create an account</a>
                 </div>
             </div>
         </div>
@@ -126,6 +137,8 @@
 <script src="assets/js/script.js"></script>
 <script>
     lucide.createIcons();
+    window.lockoutRetry = <?= (int)($lockoutInfo['retry_after'] ?? 0); ?>;
+    window.lockoutLocked = <?= !empty($lockoutInfo['locked']) ? 'true' : 'false'; ?>;
     function reloadLoginCaptcha() {
         const img = document.getElementById('login-captcha-img');
         if (img) {
