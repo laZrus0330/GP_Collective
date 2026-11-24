@@ -60,6 +60,162 @@ function is_password_complex(string $password): bool
     return validate_password_strength($password)['valid'];
 }
 
+/* ===========================================================================
+ * IT 107 Handbook name & address rules (§4.5–4.7)
+ * ========================================================================= */
+
+/**
+ * Validate a handbook name part (First / Middle / Family / Extension).
+ *
+ * Rules (handbook §4.5):
+ *   - Letters only (no digits, no specials)
+ *   - Length 2–50 characters (per agreement value in the course values)
+ *   - No three identical letters in a row, upper or lower case
+ *   - Not all capital letters
+ *   - No double spaces
+ *   - Title Case: first letter of each word capital, the rest small
+ *
+ * @param string $value    Submitted value (trimmed by this validator)
+ * @param string $label    Human label, used in messages
+ * @param bool   $required Required (Middle/Extension may be optional)
+ * @return array{valid: bool, errors: string[], normalized: string}
+ */
+function validate_name_part(string $value, string $label, bool $required = true): array
+{
+    $v = trim($value);
+    $errors = [];
+
+    if ($v === '' && $required) {
+        return ['valid' => false, 'errors' => ["{$label} is required."], 'normalized' => ''];
+    }
+
+    if (!preg_match('/^[A-Za-z][A-Za-z ]*$/', $v)) {
+        $errors[] = "{$label} must contain letters only.";
+    }
+    if (strlen($v) < 2 || strlen($v) > 50) {
+        $errors[] = "{$label} must be between 2 and 50 characters.";
+    }
+    if ($v !== '' && preg_match('/(.)\1{2}/i', strtolower($v))) {
+        $errors[] = "{$label} must not have three identical letters in a row.";
+    }
+    if (strpos($v, '  ') !== false) {
+        $errors[] = "{$label} must not contain double spaces.";
+    }
+    if ($v !== '' && ctype_upper($v)) {
+        $errors[] = "{$label} must not be all capital letters.";
+    }
+    foreach (explode(' ', $v) as $word) {
+        if ($word !== '' && !preg_match('/^[A-Z][a-z]*$/', $word)) {
+            $errors[] = "{$label} must be in Title Case (first letter capital, the rest small).";
+            break;
+        }
+    }
+
+    $errors = array_values(array_unique($errors));
+    return ['valid' => empty($errors), 'errors' => $errors, 'normalized' => $v];
+}
+
+/**
+ * Validate an IT 107 registration system field of a formatted number.
+ * Handled: Contact Number (handbook §4.9) — 11 digits starting with 09.
+ *
+ * @param string $value
+ * @return array{valid: bool, errors: string[]}
+ */
+function validate_contact_number(string $value): array
+{
+    $v = trim($value);
+    $digits = preg_replace('/\D/', '', $v);
+    if (strlen((string) $digits) !== 11 || !str_starts_with((string) $digits, '09')) {
+        return ['valid' => false, 'errors' => ['Contact number must be 11 digits and start with 09.']];
+    }
+    return ['valid' => true, 'errors' => []];
+}
+
+/**
+ * Validate a postal/ZIP code (handbook §4.7): exactly 4 digits.
+ *
+ * @param string $value
+ * @return array{valid: bool, errors: string[]}
+ */
+function validate_zip_code(string $value): array
+{
+    $v = trim($value);
+    if (!preg_match('/^\d{4}$/', $v)) {
+        return ['valid' => false, 'errors' => ['ZIP code must be exactly 4 digits.']];
+    }
+    return ['valid' => true, 'errors' => []];
+}
+
+/**
+ * Validate a handbook username (§4.9): letters and digits only, must start
+ * with a letter, length 6–20.
+ *
+ * @param string $value
+ * @return array{valid: bool, errors: string[]}
+ */
+function validate_username(string $value): array
+{
+    $v = trim($value);
+    $errors = [];
+    if ($v === '') {
+        $errors[] = 'Username is required.';
+    } else {
+        if (!preg_match('/^[A-Za-z][A-Za-z0-9]*$/', $v)) {
+            $errors[] = 'Username must contain letters and numbers only, starting with a letter.';
+        }
+        if (strlen($v) < 6 || strlen($v) > 20) {
+            $errors[] = 'Username must be between 6 and 20 characters.';
+        }
+    }
+    return ['valid' => empty($errors), 'errors' => $errors];
+}
+
+/**
+ * Check a username is not already registered (handbook: unique).
+ *
+ * @param PDO $pdo
+ * @param string $username
+ * @return bool True if available.
+ */
+function username_is_available(PDO $pdo, string $username): bool
+{
+    $stmt = $pdo->prepare('SELECT id FROM users WHERE username = ? LIMIT 1');
+    $stmt->execute([$username]);
+    return $stmt->fetch() === false;
+}
+
+/**
+ * Calculate the client's age from a birthdate (server-side truth).
+ *
+ * @param string $birthdate Y-m-d
+ * @return int|false Age in years, or false when the date is malformed.
+ */
+function calculate_age(string $birthdate): int|false
+{
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $birthdate)) {
+        return false;
+    }
+    $today = new DateTime('today');
+    $birth = new DateTime($birthdate);
+    if ($birth > $today) {
+        return false; // future birthdate
+    }
+    return (int) $birth->diff($today)->y;
+}
+
+/**
+ * Check whether a user is at least 18 years old (handbook §4.6).
+ *
+ * @param string $birthdate
+ * @return bool True when age ≥ 18 and not in the future.
+ */
+function is_user_adult(string $birthdate): bool
+{
+    $age = calculate_age($birthdate);
+    return $age !== false && $age >= 18;
+}
+
 /**
  * Verify whether an email belongs to an official CSU domain.
  *
