@@ -133,6 +133,26 @@ function validate_contact_number(string $value): array
 }
 
 /**
+ * Validate the Name Extension field (handbook §4.5, §4.9): optional — if
+ * typed, the value must be one of the Roman-numeral/initial forms. The value
+ * is stored exactly as typed (no list additions).
+ *
+ * @param string $value
+ * @return array{valid: bool, errors: string[]}
+ */
+function validate_name_extension(string $value): array
+{
+    $v = trim($value);
+    if ($v === '') {
+        return ['valid' => true, 'errors' => []];
+    }
+    if (!preg_match('/^(Jr\.?|Sr\.?|I{1,3}|IV|IX|X{1,3})$/i', $v)) {
+        return ['valid' => false, 'errors' => ['Name Extension must use Roman numerals or initials (e.g. Jr., Sr., I, II, III).']];
+    }
+    return ['valid' => true, 'errors' => []];
+}
+
+/**
  * Validate a postal/ZIP code (handbook §4.7): exactly 4 digits.
  *
  * @param string $value

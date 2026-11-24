@@ -302,6 +302,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (usernameInput) { usernameInput.addEventListener('blur', () => checkUsernameAvailability()); }
 
+    // ── Three different security questions (handbook §5) ────────────────────
+    function checkDistinctQuestions() {
+        const picks = [];
+        let ok = true;
+        ['a','b','c'].forEach((slot, i) => {
+            const sel = document.getElementById('reg-security-q-' + slot);
+            const err = document.getElementById('reg-security-q-' + slot + '-error');
+            const val = (sel && sel.value) ? sel.value : '0';
+            const dup = picks.includes(val) && val !== '0';
+            if (dup) { ok = false; if (err) err.textContent = 'Pick a different question.'; }
+            else if (err) { err.textContent = ''; }
+            picks.push(val);
+        });
+        const span = document.getElementById('reg-security-questions-error');
+        if (span) span.style.display = ok ? 'none' : 'block';
+    }
+
     // ── Clear field errors on input for Login ──────────────────────────────
     const loginEmail = document.getElementById('login-email');
     const loginPassword = document.getElementById('login-password');
