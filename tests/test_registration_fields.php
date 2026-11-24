@@ -15,6 +15,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/security_config.php';
 require_once __DIR__ . '/../includes/services/validators.php';
 
+// ── Address field (handbook §4.7) ────────────────────────────────────────────
+// (real address cases appended after the ZIP/age cases below)
+
 // ── Case runner ─────────────────────────────────────────────────────────────
 $failures = 0;
 $cases = [];
@@ -79,6 +82,34 @@ $age = calculate_age('1998-04-05');
 $cases[] = ['case' => "calculate_age('1998-04-05') > 18", 'expect' => true, 'actual' => ($age !== false && $age >= 18), 'errors' => (string) $age];
 $future = calculate_age('2030-01-01');
 $cases[] = ['case' => "calculate_age('2030-01-01') future → false", 'expect' => false, 'actual' => ($future !== false)];
+
+// Address fields (handbook §4.7) — Barangay/Municipality/Province/Country
+// [label, value, allowDigits, expectValid]
+foreach ([
+    ['Barangay', 'Sanakit', false, true],
+    ['Municipality', 'Cabadbaran', false, true],
+    ['Province', 'Agusan Del Sur', false, true],
+    ['Country', 'Philippines', false, true],
+    ['Purok/Street', 'Phase 1 Street 7', true, true],
+    ['Purok/Street digits ok', 'House 12 Second Street', true, true],
+    ['Barangay lowercase → rejected', 'calabarzon', false, false],
+] as $a) {
+    $r = validate_address_field((string) $a[1], $a[0], (bool) $a[2], strpos((string) $a[0], 'Purok') !== 0);
+    $cases[] = ['case' => "address('{$a[0]}', '{$a[1]}')", 'expect' => (bool) $a[3], 'actual' => $r['valid'], 'errors' => implode('; ', $r['errors'])];
+}
+
+// Birthdate (§4.6): format + future + under-18
+foreach ([
+    ['1998-04-05', true],
+    ['1999-06-30', true],
+    ['2010-01-01', false],      // under 18
+    ['2030-01-01', false],      // future
+    ['98-04-05', false],        // not Y-m-d
+    ['', false],                // required
+] as $b) {
+    $r = validate_birthdate((string) $b[0]);
+    $cases[] = ['case' => "birthdate('{$b[0]}')", 'expect' => (bool) $b[1], 'actual' => $r['valid'], 'errors' => implode('; ', $r['errors'])];
+}
 
 // ── Report ──────────────────────────────────────────────────────────────────
 echo str_repeat('─', 78), "\n";

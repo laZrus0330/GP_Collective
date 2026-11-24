@@ -186,6 +186,77 @@ function username_is_available(PDO $pdo, string $username): bool
 }
 
 /**
+ * Validate an IT 107 address field (handbook §4.7).
+ *
+ * Rules shared by: Purok/Street (letters, digits and spaces, 3–50),
+ * Barangay / Municipality / Province / Country (letters and spaces,
+ * Title Case, 2–50), ZIP code (exactly 4 digits, separate validator).
+ *
+ * @param string $value
+ * @param string $label
+ * @param bool   $allowDigits  Purok/Street allows digits; others do not.
+ * @param bool   $titleCase    Reject lowercase/all-capital word forms.
+ * @param int    $minLen
+ * @param int    $maxLen
+ * @return array{valid: bool, errors: string[]}
+ */
+function validate_address_field(string $value, string $label, bool $allowDigits = false, bool $titleCase = true, int $minLen = 2, int $maxLen = 50): array
+{
+    $v = trim($value);
+    $errors = [];
+    if ($v === '') {
+        return ['valid' => false, 'errors' => ["{$label} is required."]];
+    }
+    $allowed = $allowDigits ? '/^[A-Za-z0-9][A-Za-z0-9 ]*$/' : '/^[A-Za-z][A-Za-z ]*$/';
+    if (!preg_match($allowed, $v)) {
+        $errors[] = $allowDigits ? "{$label} may contain letters, digits and spaces." : "{$label} must contain letters and spaces only.";
+    }
+    if (strpos($v, '  ') !== false) {
+        $errors[] = "{$label} must not contain double spaces.";
+    }
+    if ($titleCase) {
+        foreach (explode(' ', $v) as $word) {
+            if ($word !== '' && !preg_match('/^[A-Z][a-z]*$/', $word)) {
+                $errors[] = "{$label} must be in Title Case (first letter capital, the rest small).";
+                break;
+            }
+        }
+    }
+    if (strlen($v) < $minLen || strlen($v) > $maxLen) {
+        $errors[] = "{$label} must be between {$minLen} and {$maxLen} characters.";
+    }
+    return ['valid' => empty($errors), 'errors' => array_values(array_unique($errors))];
+}
+
+/**
+ * Validate a birthdate (handbook §4.6): Y-m-d format, not in the future,
+ * and the user must be at least 18 years old.
+ *
+ * @param string $value
+ * @return array{valid: bool, errors: string[]}
+ */
+function validate_birthdate(string $value): array
+{
+    $v = trim($value);
+    if ($v === '') {
+        return ['valid' => false, 'errors' => ['Birthdate is required.']];
+    }
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) {
+        return ['valid' => false, 'errors' => ['Birthdate must be in YYYY-MM-DD format.']];
+    }
+    $today = new DateTime('today');
+    $birth = new DateTime($v);
+    if ($birth > $today) {
+        return ['valid' => false, 'errors' => ['Birthdate cannot be in the future.']];
+    }
+    $age = $birth->diff($today)->y;
+    if ($age < 18) {
+        return ['valid' => false, 'errors' => ['You must be at least 18 years old to register.']];
+    }
+    return ['valid' => true, 'errors' => []];
+}
+
+/**
  * Calculate the client's age from a birthdate (server-side truth).
  *
  * @param string $birthdate Y-m-d
