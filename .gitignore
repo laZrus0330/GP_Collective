@@ -1,8 +1,13 @@
 # Environment variables & secrets
 .env
 .env.local
+config/credentials.php
 *.log
 *.zip
+
+# Local logs (var/GP Collective runtime logs)
+logs/
+uploads/mail_logs/*.log
 
 # Server / IDE files
 .vscode/
