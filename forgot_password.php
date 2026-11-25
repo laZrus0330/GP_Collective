@@ -68,6 +68,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $targetName  = (string)($reset_stage['targetName'] ?? 'CSU Member');
                 unset($_SESSION['reset_stage']);
                 $otpCode = generate_otp($pdo, $targetEmail, 'password_reset', $uid, (int)($reset_stage['admin_id'] ?? 0));
+                if (empty($otpCode)) {
+                    $error_message = 'Too many reset codes requested recently. Please request a new one later.';
+                } else {
                 send_otp_email($targetEmail, $otpCode, 'password_reset', $targetName);
                 log_event($pdo, 'password_reset_requested', $actorType, $uid, $targetEmail);
                 $_SESSION['pending_otp'] = [
@@ -81,6 +84,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 flash_set('info', 'We sent a password reset code to your official school email.');
                 header('Location: verify_otp.php');
                 exit();
+                }
             } else {
                 $error_message = 'One or more answers were incorrect. Please try again.';
             }

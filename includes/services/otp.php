@@ -123,6 +123,16 @@ function generate_otp(
         $rawCode   = sprintf('%0' . $otpLength . 'd', random_int(0, (10 ** $otpLength) - 1));
         $codeHash  = password_hash($rawCode, PASSWORD_DEFAULT);
 
+        // 2.5 Resend cap (handbook §6): max 3 resends per 15 minutes (P0-9)
+        $resendLimit = defined('OTP_RESEND_LIMIT') ? (int) OTP_RESEND_LIMIT : 3;
+        $capStmt = $pdo->prepare('SELECT COUNT(*) FROM otps WHERE email = ? AND purpose = ? AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 15 MINUTE)');
+        $capStmt->execute([$emailLower, $purpose]);
+        $recentCount = (int) $capStmt->fetchColumn();
+        if ($recentCount >= $resendLimit) {
+            error_log('[GP Collective] OTP resend cap reached for ' . $emailLower . ' (' . $purpose . ')');
+            return '';
+        }
+
         // 3. Calculate expiration timestamp
         $ttlMinutes = defined('OTP_TTL_MINUTES') ? OTP_TTL_MINUTES : 10;
         $expiresAt  = date('Y-m-d H:i:s', time() + ($ttlMinutes * 60));

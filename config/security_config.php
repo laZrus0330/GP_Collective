@@ -138,6 +138,9 @@ if (!defined('OTP_TTL_MINUTES')) {
 if (!defined('OTP_MAX_ATTEMPTS')) {
     define('OTP_MAX_ATTEMPTS', 3); // course value (handbook: 3 wrong tries)
 }
+if (!defined('OTP_RESEND_LIMIT')) {
+    define('OTP_RESEND_LIMIT', 3); // handbook §6: "3 resends per 15 minutes"
+}
 if (!defined('OTP_RESEND_COOLDOWN_SECONDS')) {
     define('OTP_RESEND_COOLDOWN_SECONDS', 60);
 }

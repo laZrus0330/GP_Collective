@@ -169,7 +169,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div style="position:relative;">
                     <input type="password" id="new_password" name="new_password" required minlength="8"
                            class="form-control" style="width:100%;padding:0.7rem 2.5rem 0.7rem 0.9rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.95rem;"
-                           placeholder="At least 8 characters (course value)">
+                           placeholder="At least 8 characters (course value)" title="Show password"
+                           data-toggle="password">
                     <button type="button" onclick="togglePass('new_password', this)" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;">
                         <i data-lucide="eye" width="18" height="18"></i>
                     </button>
