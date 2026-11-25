@@ -3,7 +3,7 @@
 Extends the previous audit: `docs/UX_IMPROVEMENT_PLAN.md`. Two deferred
 audit items + two carry-overs from before the plan. Ordered by impact.
 
-## 1. Lockout: canonicalize the identifier (deferred)
+## 1. Lockout: canonicalize the identifier — DONE (25 Nov 2026)
 
 **Problem:** failures are keyed by the exact typed text. Failing 3 times with
 `juan@carsu` then switching to `2021-0281` starts a fresh ladder (`lockout.php`
@@ -31,6 +31,13 @@ audit items + two carry-overs from before the plan. Ordered by impact.
 - What it changes: failing 3× with `juan@carsu` then typing `2021-0281` or
   `juan` now counts against one ladder. Displaying failures by canonical
   email on the login page is optional polish.
+- **Implemented:** `canonical_account_identifier()` in `lockout.php`; wired
+  into `login.inc.php` (lockout check, CAPTCHA trigger, all attempt records,
+  clear-on-success, tier status) and `forgot_password.php` (question-stage
+  lockout check + failed-answer records). No schema change. Verified with a
+  read-only CLI check: email, uppercase email, Student ID and username all
+  resolve to the same lowercased account email; unknown input falls back to
+  itself. PHP lint clean on all touched files.
 
 ## 2. Wave 3 polish (from the audit plan; deliberately small)
 

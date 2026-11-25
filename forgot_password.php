@@ -131,7 +131,8 @@ if ($question_stage && $resetStage === null) {
 }
 
 if ($question_stage && $resetStage !== null && !empty($resetStage['targetEmail'])) {
-    $stageLock = get_lockout_status($pdo, 'user', (string) $resetStage['targetEmail']);
+    $canonicalTarget = canonical_account_identifier($pdo, 'user', (string) $resetStage['targetEmail']);
+    $stageLock = get_lockout_status($pdo, 'user', $canonicalTarget);
 }
 
 if ($isPost) {
@@ -153,7 +154,8 @@ if ($isPost) {
         }
 
         $question_stage = true;
-        $lock = get_lockout_status($pdo, 'user', (string) ($resetStage['targetEmail'] ?? ''));
+        $canonicalTarget = canonical_account_identifier($pdo, 'user', (string) ($resetStage['targetEmail'] ?? ''));
+        $lock = get_lockout_status($pdo, 'user', $canonicalTarget);
 
         if (!empty($lock['locked'])) {
             $error_message = 'Too many incorrect answers. Please try again in ' . (int) $lock['retry_after'] . ' second(s).';
@@ -187,8 +189,8 @@ if ($isPost) {
 
             // One failed attempt per submission, not one per wrong answer.
             $targetEmail = (string) ($resetStage['targetEmail'] ?? '');
-            if ($wrong > 0 && $targetEmail !== '') {
-                record_login_attempt($pdo, 'user', $targetEmail, $uid ?: null, false);
+            if ($wrong > 0 && $canonicalTarget !== '') {
+                record_login_attempt($pdo, 'user', $canonicalTarget, $uid ?: null, false);
             }
 
             if ($answersOk) {
@@ -198,7 +200,7 @@ if ($isPost) {
                     ? 'Please fill in all three answers using letters and spaces only.'
                     : 'One or more answers were incorrect. Please try again.';
 
-                $stageLock = get_lockout_status($pdo, 'user', $targetEmail);
+                $stageLock = get_lockout_status($pdo, 'user', $canonicalTarget);
                 if (!empty($stageLock['locked'])) {
                     $error_message .= ' Please wait ' . (int) $stageLock['retry_after'] . ' second(s).';
                 }

@@ -58,9 +58,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $email    = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
 
+    // Lockout bookkeeping is keyed by the resolved account email, so switching
+    // between email, Student ID and username cannot reset the failure ladder.
+    $canonicalEmail = canonical_account_identifier($pdo, 'user', $email);
+
     // Update dynamic CAPTCHA requirement based on identifier
-    if (!$show_captcha && !empty($email)) {
-        $show_captcha = is_captcha_required($pdo, 'user', $email);
+    if (!$show_captcha && $canonicalEmail !== '') {
+        $show_captcha = is_captcha_required($pdo, 'user', $canonicalEmail);
     }
 
     // 2. CSRF Verification
@@ -76,8 +80,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $error_message = $ipBlockedMsg;
         log_event($pdo, 'IP_BLOCKED', 'user', null, $email, ['retry_after' => $ipBlocked['retry_after'], 'ip' => client_ip()], 'warning');
     } else {
-        // 5. Account Lockout Check
-        $lockout = is_account_locked($pdo, 'user', $email);
+        // 5. Account Lockout Check (canonical identifier)
+        $lockout = is_account_locked($pdo, 'user', $canonicalEmail);
         if ($lockout['locked']) {
             $error_message = $lockout['reason'] ?? "Account temporarily locked. Please try again later.";
             log_event($pdo, 'login_blocked_locked', 'user', null, $email, [
@@ -87,7 +91,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         // 6. Conditional CAPTCHA Check
         elseif ($show_captcha && !verify_captcha($_POST['captcha'] ?? '')) {
             $error_message = "Security CAPTCHA verification incorrect. Please try again.";
-            record_login_attempt($pdo, 'user', $email, null, false);
+            record_login_attempt($pdo, 'user', $canonicalEmail, null, false);
             log_event($pdo, 'captcha_failed_login', 'user', null, $email);
             $show_captcha = true;
         }
@@ -107,7 +111,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($user && password_verify($password, $user['password'])) {
                     // Check account status
                     if (($user['status'] ?? '') === 'suspended') {
-                        record_login_attempt($pdo, 'user', $email, (int)$user['id'], false);
+                        record_login_attempt($pdo, 'user', $canonicalEmail, (int)$user['id'], false);
                         log_event($pdo, 'login_attempt_suspended', 'user', (int)$user['id'], $user['email'], null, 'warning');
                         $error_message = "Your account has been suspended. Please contact the campus administrator.";
                     } elseif (($user['status'] ?? '') === 'pending') {
@@ -126,7 +130,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         exit();
                     } else {
                         // ── STEP 1 PASSED: Credentials Valid ─────────────────
-                        clear_failed_attempts($pdo, 'user', $email);
+                        clear_failed_attempts($pdo, 'user', $canonicalEmail);
 
                         // Generate Login OTP (Two-Step Authentication)
                         $otpCode = generate_otp($pdo, $user['email'], 'login', (int)$user['id']);
@@ -149,11 +153,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 } else {
                     // Invalid credentials
                     $matchedUserId = $user ? (int)$user['id'] : null;
-                    record_login_attempt($pdo, 'user', $email, $matchedUserId, false);
+                    record_login_attempt($pdo, 'user', $canonicalEmail, $matchedUserId, false);
                     log_event($pdo, 'login_failed', 'user', $matchedUserId, $email, ['ip' => client_ip()]);
 
                     // ── Lockout tiers + alerts (handbook §8.3, §9) ──────────
-                    $tierStatus = get_lockout_status($pdo, 'user', $email);
+                    $tierStatus = get_lockout_status($pdo, 'user', $canonicalEmail);
                     if ($tierStatus['tier'] > 0) {
                         log_event($pdo, 'LOCKOUT_TIER_' . $tierStatus['tier'], 'user', $matchedUserId, $email, [
                             'tier'        => $tierStatus['tier'],
@@ -163,7 +167,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         if (!tier_alert_recently_sent($pdo, $matchedUserId ?? 0, $tierStatus['tier'])) {
                             send_lockout_alert($pdo, [
                                 'id'        => $matchedUserId,
-                                'email'     => $email,
+                                'email'     => $user['email'] ?? $canonicalEmail,
                                 'full_name' => $user['full_name'] ?? null,
                             ], $tierStatus['tier'], (int)($tierStatus['failures'] ?? 0));
                         }
@@ -176,7 +180,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         log_event($pdo, 'IP_BLOCKED', 'user', null, $email, ['failures' => $ipFailCount, 'ip' => client_ip()], 'warning');
                     }
 
-                    $show_captcha = is_captcha_required($pdo, 'user', $email);
+                    $show_captcha = is_captcha_required($pdo, 'user', $canonicalEmail);
                     $error_message = "Invalid email/ID or password.";
                 }
             } catch (PDOException $e) {

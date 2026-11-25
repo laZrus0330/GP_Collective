@@ -32,7 +32,7 @@ error visibility the demo would show.
 | 12 | Logout: keep one success message (remove the duplicate `logged_out=1` variant) | `logout.inc.php` |
 | 13 | JS: `checkUsernameAvailability` / `checkDistinctQuestions` at global scope (inline handlers used them as globals before) | `script.js` |
 | 14 | Admin login: add "Forgot password?" + "Back to store" | `admin/login.php` |
-| 15 | Lockout identifier: use account email when available — use scope (5.2 notes this as deferred; not in Wave 1) |
+| 15 | Lockout identifier: use account email when available — **DONE 25 Nov 2026** via `canonical_account_identifier()` (see `docs/NEXT_STEPS_PLAN.md`) |
 | 16 | `year_level` (1–4) validated server-side too | `register.inc.php` |
 
 ### Runtime bugs found during verification (all fixed)

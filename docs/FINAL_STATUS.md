@@ -136,4 +136,17 @@ fixes deliver the same value for the small, student-focused demo).
 
 ~5–7 new commits (message style: `ux:`, `fix:`, `retrofit:`).
 
+### 5.5 Lockout identifier canonicalization (25 November 2026)
+
+`includes/services/lockout.php` gained `canonical_account_identifier()`: an
+email, Student ID, or username is resolved to the account's lowercased email
+before any lockout bookkeeping; unresolved input falls back to the lowercased
+typed string. `includes/handlers/login.inc.php` uses that value for the
+lockout check, dynamic CAPTCHA, every `record_login_attempt()`,
+`clear_failed_attempts()` and tier status. `forgot_password.php` uses it for
+the question-stage lockout check and failed-answer attempts. Result: switching
+login aliases can no longer restart the 3/6/9 failure ladder. Verified with a
+read-only CLI check (email / uppercase email / Student ID / username → same
+email; unknown → raw) and `php -l` on all touched files. No schema change.
+
 ---

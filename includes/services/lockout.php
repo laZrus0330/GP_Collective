@@ -167,6 +167,38 @@ function is_account_locked(PDO $pdo, string $actorType, string $identifier): arr
 }
 
 /**
+ * Canonical account identifier for lockout bookkeeping (handbook §8.3).
+ *
+ * Resolve an email, Student ID, or username to the account's email so the
+ * lockout ladder is shared across the ways the same user can sign in.
+ * Unresolvable strings fall back to the lowercased raw input, so brute force
+ * through garbage still accumulates against the typed string.
+ */
+function canonical_account_identifier(PDO $pdo, string $actorType, string $identifier): string
+{
+    $raw = strtolower(trim($identifier));
+    if ($raw === '') {
+        return '';
+    }
+
+    $isAdmin = ($actorType === 'admin');
+    try {
+        if ($isAdmin) {
+            $stmt = $pdo->prepare('SELECT email FROM admins WHERE email = ? OR username = ? LIMIT 1');
+            $stmt->execute([$raw, $raw]);
+        } else {
+            $stmt = $pdo->prepare('SELECT email FROM users WHERE email = ? OR student_id = ? OR username = ? LIMIT 1');
+            $stmt->execute([$raw, $raw, $raw]);
+        }
+        $email = $stmt->fetchColumn();
+        return ($email !== false && (string) $email !== '') ? strtolower((string) $email) : $raw;
+    } catch (PDOException $e) {
+        error_log('[GP Collective] canonical_account_identifier error: ' . $e->getMessage());
+        return $raw;
+    }
+}
+
+/**
  * Count failed attempts from the current IP in the last 10 minutes
  * (any account) — handbook §5 (IP block threshold: 10).
  */
