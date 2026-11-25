@@ -37,7 +37,12 @@ $success_message = '';
 // Handle Cancel / Abort
 if (isset($_GET['cancel']) && $_GET['cancel'] === '1') {
     unset($_SESSION['pending_otp']);
-    header('Location: login.php');
+    if ($purpose === 'password_reset') {
+        flash_set('info', 'Password reset cancelled. You can start again whenever you are ready.');
+        header('Location: forgot_password.php');
+    } else {
+        header('Location: login.php');
+    }
     exit();
 }
 
@@ -56,12 +61,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error_message = "Please wait {$rem} second(s) before requesting another verification code.";
             } else {
                 $newCode = generate_otp($pdo, $email, $purpose, $userId);
-                send_otp_email($email, $newCode, $purpose, $fullName);
-                log_event($pdo, 'otp_resend', 'user', $userId, $email, ['purpose' => $purpose]);
+                if ($newCode === '') {
+                    $error_message = 'You have reached the resend limit (3 codes per 15 minutes). Please use your latest code or try again later.';
+                } else {
+                    send_otp_email($email, $newCode, $purpose, $fullName);
+                    log_event($pdo, 'otp_resend', 'user', $userId, $email, ['purpose' => $purpose]);
 
-                flash_set('success', 'A fresh 6-digit verification code has been dispatched to your school email.');
-                header('Location: verify_otp.php');
-                exit();
+                    flash_set('success', 'A fresh 6-digit verification code has been dispatched to your school email.');
+                    header('Location: verify_otp.php');
+                    exit();
+                }
             }
         }
         // ── VERIFY OTP ACTION ────────────────────────────────────────────────
@@ -105,6 +114,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_SESSION['course']        = $user['course'];
                             $_SESSION['department']    = $user['department'];
                             $_SESSION['last_activity'] = time();
+                            $_SESSION['last_regen']    = time();
+                            $_SESSION['auth_session_generation'] = (int) get_security_setting($pdo, 'session_generation', '1');
 
                             unset($_SESSION['pending_otp']);
 
@@ -272,7 +283,7 @@ $maskedEmail = mask_email($email);
                             required
                         >
                         <small style="display:block;margin-top:0.4rem;font-size:0.75rem;color:var(--text-secondary);">
-                            Valid for 10 minutes &bull; Single-use only
+                            Valid for 5 minutes &bull; Single-use only
                         </small>
                     </div>
 
@@ -302,7 +313,11 @@ $maskedEmail = mask_email($email);
                 </div>
 
                 <div class="auth-footer" style="margin-top:1.5rem;">
-                    Entered wrong email? <a href="verify_otp.php?cancel=1">Cancel &amp; return to login</a>
+                    <?php if ($purpose === 'password_reset'): ?>
+                        Entered the wrong email? <a href="verify_otp.php?cancel=1">Cancel and start over</a>
+                    <?php else: ?>
+                        Entered wrong email? <a href="verify_otp.php?cancel=1">Cancel &amp; return to login</a>
+                    <?php endif; ?>
                 </div>
 
             </div>

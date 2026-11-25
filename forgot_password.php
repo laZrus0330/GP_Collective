@@ -3,13 +3,17 @@
  * forgot_password.php — Forgot Password, §10 (IT 107 Handbook)
  * ─────────────────────────────────────────────────────────────────────────────
  * Flow (handbook order):
- *   Step 1 — identify: official school email or Student/Employee ID + CAPTCHA
+ *   Step 1 — identify: official school email, Student ID, or username + CAPTCHA
  *   Step 2 — ask questions: the account's own three security questions
- *            (answers stored hashed at registration); wrong answer counts
- *            toward the account lockout (P2-8)
+ *            (answers stored hashed at registration); wrong answers count
+ *            toward the account lockout (one attempt per submission)
  *   Step 3 — OTP: existing flow (verify_otp.php; cannot be skipped by URL).
  *
- * Enumeration rule (handbook §10): identical responses for unknown accounts.
+ * Accounts without questions on file (admins and legacy users) use the email
+ * code only, with the same messaging.
+ *
+ * Enumeration rule (handbook §10): unknown identifiers get a stable decoy set
+ * of questions, so the page never reveals whether an account exists.
  */
 declare(strict_types=1);
 
@@ -27,137 +31,261 @@ send_security_headers();
 send_no_cache_headers();
 require_guest('index.php');
 
+/**
+ * Send the reset code and move to the OTP page. On failure, sets $error and
+ * leaves the caller on the current page.
+ */
+function begin_reset_otp(PDO $pdo, array $stage, string &$error): void
+{
+    $uid         = (int) ($stage['user_id'] ?? 0) ?: null;
+    $adminId     = (int) ($stage['admin_id'] ?? 0) ?: null;
+    $targetEmail = (string) ($stage['targetEmail'] ?? '');
+    $targetName  = (string) ($stage['targetName'] ?? 'CSU Member');
+    $actorType   = (($stage['actor_type'] ?? 'user') === 'admin') ? 'admin' : 'user';
+
+    $otpCode = generate_otp($pdo, $targetEmail, 'password_reset', $uid, $adminId);
+    if ($otpCode === '') {
+        $error = 'Too many reset codes requested recently. Please try again in a few minutes.';
+        return;
+    }
+
+    send_otp_email($targetEmail, $otpCode, 'password_reset', $targetName);
+    log_event($pdo, 'password_reset_requested', $actorType, $uid ?: $adminId, $targetEmail);
+
+    $_SESSION['pending_otp'] = [
+        'actor_type' => $actorType,
+        'user_id'    => $uid,
+        'admin_id'   => $adminId,
+        'email'      => $targetEmail,
+        'full_name'  => $targetName,
+        'purpose'    => 'password_reset',
+    ];
+    unset($_SESSION['reset_stage']);
+
+    flash_set('info', 'We sent a 6-digit password reset code to your official school email.');
+    header('Location: verify_otp.php');
+    exit();
+}
+
+/**
+ * Stable fake question set for identifiers that do not exist, so repeated
+ * attempts show the same questions (anti-enumeration).
+ *
+ * @return array{a: int, b: int, c: int}|array{}
+ */
+function decoy_reset_questions(string $identifier): array
+{
+    $keys  = array_keys(get_question_bank()); // question indices are 1-8
+    $count = count($keys);
+    if ($count === 0) {
+        return [];
+    }
+
+    $picked = [];
+    foreach (str_split(hash('sha256', strtolower(trim($identifier)), true)) as $byte) {
+        $idx = $keys[ord($byte) % $count];
+        if (!in_array($idx, $picked, true)) {
+            $picked[] = $idx;
+        }
+        if (count($picked) === 3) {
+            break;
+        }
+    }
+    for ($i = 0; count($picked) < 3 && $i < $count; $i++) {
+        if (!in_array($keys[$i], $picked, true)) {
+            $picked[] = $keys[$i];
+        }
+    }
+
+    return ['a' => $picked[0], 'b' => $picked[1], 'c' => $picked[2]];
+}
+
 $error_message   = '';
 $success_message = '';
 $identifier_val  = '';
-$question_stage  = false; // true when the user is answering the questions step
+$bank            = get_question_bank();
+$stageLock       = null;
 
-$bank = get_question_bank();
+$resetStage     = is_array($_SESSION['reset_stage'] ?? null) ? $_SESSION['reset_stage'] : null;
+$requestedStage = (string) ($_GET['stage'] ?? '');
+$isPost         = (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST');
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+// Start over: drop the staged request and return to the identify form.
+if (isset($_GET['restart']) && $_GET['restart'] === '1') {
+    unset($_SESSION['reset_stage']);
+    header('Location: forgot_password.php');
+    exit();
+}
+
+// A staged reset always shows the questions step on a GET.
+if (!$isPost && $resetStage !== null && $requestedStage !== 'questions') {
+    header('Location: forgot_password.php?stage=questions');
+    exit();
+}
+
+$question_stage = ($requestedStage === 'questions');
+if ($question_stage && $resetStage === null) {
+    flash_set('danger', 'Your reset session expired. Please start again.');
+    header('Location: forgot_password.php');
+    exit();
+}
+
+if ($question_stage && $resetStage !== null && !empty($resetStage['targetEmail'])) {
+    $stageLock = get_lockout_status($pdo, 'user', (string) $resetStage['targetEmail']);
+}
+
+if ($isPost) {
     if (!empty($_POST['website'])) {
         exit();
     }
+
+    $step = (string) ($_POST['step'] ?? 'identify');
+
     if (!csrf_verify()) {
-        $error_message = 'Security token expired. Please try submitting again.';
-    } else {
-        $reset_stage = is_array($_SESSION['reset_stage'] ?? null) ? $_SESSION['reset_stage'] : null;
+        $error_message  = 'Security token expired. Please try submitting again.';
+        $question_stage = ($step === 'questions' && $resetStage !== null);
+    } elseif ($step === 'questions') {
+        // ── Step 2: Answer the three security questions (§5) ────────────────
+        if ($resetStage === null) {
+            flash_set('danger', 'Your reset session expired. Please start again.');
+            header('Location: forgot_password.php');
+            exit();
+        }
 
-        if (!empty($reset_stage) && empty($error_message)) {
-            // ── Step 2: Answer the three security questions (§5) ─────────────
-            $question_stage = true;
-            $answersOk = true;
-            $wrongAnswers = 0;
-            foreach (['a', 'b', 'c'] as $slot) {
-                $qIdx = (int)($reset_stage['questions'][$slot] ?? 0);
-                $typed = trim((string)($_POST["answer_{$slot}"] ?? ''));
-                $r = validate_security_answer($typed);
-                if (!empty($r['errors'])) { $answersOk = false; continue; }
-                $uid = (int)($reset_stage['user_id'] ?? 0);
-                if ($uid !== 0 && !verify_security_answer($pdo, $uid, $qIdx, $typed)) {
-                    $answersOk = false;
-                    $wrongAnswers++;
-                    // Wrong answers share the account's lockout (handbook §10)
-                    record_login_attempt($pdo, 'user', (string)($reset_stage['targetEmail'] ?? ''), $uid, false);
-                }
-            }
-            if ($answersOk) {
-                $uid = (int)($reset_stage['user_id'] ?? 0);
-                $actorType = $reset_stage['actor_type'] ?? 'user';
-                $targetEmail = (string)($reset_stage['targetEmail'] ?? '');
-                $targetName  = (string)($reset_stage['targetName'] ?? 'CSU Member');
-                unset($_SESSION['reset_stage']);
-                $otpCode = generate_otp($pdo, $targetEmail, 'password_reset', $uid, (int)($reset_stage['admin_id'] ?? 0));
-                if (empty($otpCode)) {
-                    $error_message = 'Too many reset codes requested recently. Please request a new one later.';
-                } else {
-                send_otp_email($targetEmail, $otpCode, 'password_reset', $targetName);
-                log_event($pdo, 'password_reset_requested', $actorType, $uid, $targetEmail);
-                $_SESSION['pending_otp'] = [
-                    'actor_type' => $actorType,
-                    'user_id'    => $uid,
-                    'admin_id'   => (int)($reset_stage['admin_id'] ?? 0),
-                    'email'      => $targetEmail,
-                    'full_name'  => $targetName,
-                    'purpose'    => 'password_reset',
-                ];
-                flash_set('info', 'We sent a password reset code to your official school email.');
-                header('Location: verify_otp.php');
-                exit();
-                }
-            } else {
-                $error_message = 'One or more answers were incorrect. Please try again.';
-            }
+        $question_stage = true;
+        $lock = get_lockout_status($pdo, 'user', (string) ($resetStage['targetEmail'] ?? ''));
+
+        if (!empty($lock['locked'])) {
+            $error_message = 'Too many incorrect answers. Please try again in ' . (int) $lock['retry_after'] . ' second(s).';
+            $stageLock = $lock;
         } else {
-            // ── Step 1: Identify account (email or ID) + CAPTCHA ────────────
-            $captchaInput   = trim($_POST['captcha'] ?? '');
-            if (!verify_captcha($captchaInput)) {
-                $error_message = 'Security verification code incorrect. Please try again with the new image.';
-            } elseif (empty($identifier_val = trim((string)($_POST['identifier'] ?? '')))) {
-                $error_message = 'Please enter your official CSU email address, Student ID, or Username.';
-            } else {
-                $identLower = strtolower($identifier_val);
-                $accountFound = false;
-                $targetEmail = '';
-                $targetName  = 'CSU Member';
-                $userId = null;
-                $adminId = null;
-                $actorType = 'user';
+            $answersOk   = true;
+            $wrong       = 0;
+            $formatError = false;
+            $uid         = (int) ($resetStage['user_id'] ?? 0);
 
-                try {
-                    $userSql = 'SELECT id, full_name, email, status, username FROM users WHERE email = ? OR id_number = ? LIMIT 1';
-                    $stmt = $pdo->prepare($userSql);
-                    $stmt->execute([$identLower, $identifier_val]);
-                    $user = $stmt->fetch();
-                    if ($user) {
-                        $accountFound = true;
-                        $targetEmail  = $user['email'];
-                        $targetName   = $user['full_name'];
-                        $userId       = (int) $user['id'];
-                        $actorType    = 'user';
-                    }
+            foreach (['a', 'b', 'c'] as $slot) {
+                $qIdx  = (int) ($resetStage['questions'][$slot] ?? 0);
+                $typed = trim((string) ($_POST["answer_{$slot}"] ?? ''));
+                $r     = validate_security_answer($typed);
 
-                    if (!$accountFound) {
-                        $adminSql = 'SELECT id, full_name, email, is_active FROM admins WHERE email = ? OR username = ? LIMIT 1';
-                        $stmt = $pdo->prepare($adminSql);
-                        $stmt->execute([$identLower, $identifier_val]);
-                        $admin = $stmt->fetch();
-                        if ($admin) {
-                            $accountFound = true;
-                            $targetEmail  = $admin['email'];
-                            $targetName   = $admin['full_name'];
-                            $adminId      = (int) $admin['id'];
-                            $actorType    = 'admin';
-                        }
-                    }
-
-                    if ($accountFound && !empty($targetEmail)) {
-                        // Enumeration rule: identical message for known and unknown
-                        $_SESSION['reset_stage'] = [
-                            'actor_type' => $actorType,
-                            'user_id'    => $userId,
-                            'admin_id'   => $adminId,
-                            'targetEmail'=> strtolower($targetEmail),
-                            'targetName' => $targetName,
-                            // Questions as registered (handbook §5)
-                            'questions'  => $userId ? fetch_security_questions($pdo, $userId) : [],
-                        ];
-                        $question_stage = true;
-                        flash_set('info', 'Please answer the security questions below.');
-                    } else {
-                        // Generic anti-enumeration response (handbook §10)
-                        $success_message = 'If an account matches those credentials, please answer your security questions.';
-                    }
-                } catch (PDOException $e) {
-                    error_log('[GP Collective] forgot_password error: ' . $e->getMessage());
-                    usleep(random_int(120000, 250000)); // timing-attack mitigation
+                if (!empty($r['errors'])) {
+                    $answersOk   = false;
+                    $formatError = true;
+                    continue;
                 }
+                if (!empty($resetStage['decoy']) || $uid === 0) {
+                    $answersOk = false;
+                    $wrong++;
+                    continue;
+                }
+                if (!verify_security_answer($pdo, $uid, $qIdx, $typed)) {
+                    $answersOk = false;
+                    $wrong++;
+                }
+            }
+
+            // One failed attempt per submission, not one per wrong answer.
+            $targetEmail = (string) ($resetStage['targetEmail'] ?? '');
+            if ($wrong > 0 && $targetEmail !== '') {
+                record_login_attempt($pdo, 'user', $targetEmail, $uid ?: null, false);
+            }
+
+            if ($answersOk) {
+                begin_reset_otp($pdo, $resetStage, $error_message);
+            } else {
+                $error_message = ($formatError && $wrong === 0)
+                    ? 'Please fill in all three answers using letters and spaces only.'
+                    : 'One or more answers were incorrect. Please try again.';
+
+                $stageLock = get_lockout_status($pdo, 'user', $targetEmail);
+                if (!empty($stageLock['locked'])) {
+                    $error_message .= ' Please wait ' . (int) $stageLock['retry_after'] . ' second(s).';
+                }
+            }
+        }
+    } else {
+        // ── Step 1: Identify account (email, Student ID, or username) ───────
+        $captchaInput = trim((string) ($_POST['captcha'] ?? ''));
+
+        if (!verify_captcha($captchaInput)) {
+            $error_message = 'Security verification code incorrect. Please try again with the new image.';
+        } elseif (empty($identifier_val = trim((string) ($_POST['identifier'] ?? '')))) {
+            $error_message = 'Please enter your official CSU email address, Student ID, or username.';
+        } else {
+            $identLower = strtolower($identifier_val);
+
+            try {
+                $stmt = $pdo->prepare(
+                    'SELECT id, full_name, email, status, username
+                     FROM users
+                     WHERE email = ? OR id_number = ? OR username = ?
+                     LIMIT 1'
+                );
+                $stmt->execute([$identLower, $identifier_val, $identifier_val]);
+                $user = $stmt->fetch();
+
+                if ($user) {
+                    $stage = [
+                        'actor_type' => 'user',
+                        'user_id'    => (int) $user['id'],
+                        'admin_id'   => null,
+                        'targetEmail'=> strtolower((string) $user['email']),
+                        'targetName' => (string) $user['full_name'],
+                        'questions'  => fetch_security_questions($pdo, (int) $user['id']),
+                    ];
+
+                    // Admins and legacy accounts have no questions on file:
+                    // email-code verification is the available second factor.
+                    if (count($stage['questions']) < 3) {
+                        begin_reset_otp($pdo, $stage, $error_message);
+                    } else {
+                        $_SESSION['reset_stage'] = $stage;
+                        header('Location: forgot_password.php?stage=questions');
+                        exit();
+                    }
+                } else {
+                    $stmt = $pdo->prepare(
+                        'SELECT id, full_name, email, is_active
+                         FROM admins
+                         WHERE email = ? OR username = ?
+                         LIMIT 1'
+                    );
+                    $stmt->execute([$identLower, $identifier_val]);
+                    $admin = $stmt->fetch();
+
+                    if ($admin) {
+                        begin_reset_otp($pdo, [
+                            'actor_type' => 'admin',
+                            'user_id'    => 0,
+                            'admin_id'   => (int) $admin['id'],
+                            'targetEmail'=> strtolower((string) $admin['email']),
+                            'targetName' => (string) $admin['full_name'],
+                            'questions'  => [],
+                        ], $error_message);
+                    } else {
+                        // Same page and same (stable) questions for unknown IDs.
+                        $_SESSION['reset_stage'] = [
+                            'actor_type' => 'user',
+                            'user_id'    => 0,
+                            'admin_id'   => null,
+                            'targetEmail'=> '',
+                            'targetName' => 'CSU Member',
+                            'questions'  => decoy_reset_questions($identifier_val),
+                            'decoy'      => true,
+                        ];
+                        header('Location: forgot_password.php?stage=questions');
+                        exit();
+                    }
+                }
+            } catch (PDOException $e) {
+                error_log('[GP Collective] forgot_password error: ' . $e->getMessage());
+                usleep(random_int(120000, 250000)); // timing-attack mitigation
+                $error_message = 'A database error occurred. Please try again in a moment.';
             }
         }
     }
 }
-
-// GET: nothing special — the same page renders the identify form or the questions step.
 
 ?>
 <!DOCTYPE html>
@@ -189,8 +317,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 <h2>Reset Password</h2>
                 <p class="subtitle">
                     <?= $question_stage
-                        ? 'Answer your security questions below. We will send a single-use 6-digit code to your official school email.'
-                        : 'Enter your official school email or Student/Employee ID.' ?>
+                        ? 'Answer the three security questions you chose at registration. We will then email you a single-use 6-digit code.'
+                        : 'Enter your official school email, Student ID, or username to begin.' ?>
                 </p>
 
                 <?php render_storefront_alerts(); ?>
@@ -201,7 +329,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     </div>
                 <?php endif; ?>
                 <?php if (!empty($error_message)): ?>
-                    <div class="alert alert-danger">
+                    <div class="alert alert-danger" role="alert">
                         <i data-lucide="alert-circle" width="17"></i><span><?= e($error_message) ?></span>
                     </div>
                 <?php endif; ?>
@@ -210,17 +338,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     <!-- Step 1: Identify -->
                     <form action="forgot_password.php" method="POST" id="forgot-form" novalidate>
                         <?= csrf_field() ?>
+                        <input type="hidden" name="step" value="identify">
                         <div style="display:none;" aria-hidden="true">
                             <input type="text" name="website" tabindex="-1" autocomplete="off">
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="forgot-identifier"><i data-lucide="mail"></i> Official School Email or Student ID</label>
+                            <label class="form-label" for="forgot-identifier"><i data-lucide="mail"></i> Email, Student ID, or Username</label>
                             <div class="input-wrapper">
                                 <input type="text" name="identifier" id="forgot-identifier" class="form-control"
-                                       placeholder="username@carsu.edu.ph or 2021-0281" value="<?= e($identifier_val) ?>" required autofocus>
+                                       placeholder="username@carsu.edu.ph, 2021-0281, or username"
+                                       autocomplete="username" autocapitalize="none" spellcheck="false"
+                                       value="<?= e($identifier_val) ?>" required autofocus>
                             </div>
                             <small style="display:block;margin-top:0.35rem;font-size:0.75rem;color:var(--text-secondary);">
-                                Answer your security questions to proceed.
+                                You will answer your security questions next.
                             </small>
                         </div>
                         <div class="form-group" style="margin-top:1.25rem;">
@@ -234,26 +365,41 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                             <input type="text" name="captcha" id="forgot-captcha" class="form-control" placeholder="Enter characters above" maxlength="6"
                                    autocomplete="off" required style="font-family:monospace;letter-spacing:2px;text-transform:uppercase;">
                         </div>
-                        <button type="submit" class="btn btn-primary btn-block">Continue to Questions</button>
+                        <button type="submit" class="btn btn-primary btn-block">Continue</button>
                     </form>
                 <?php else: ?>
                     <!-- Step 2: Answer the account's three security questions -->
-                    <form action="forgot_password.php" method="POST" id="forgot-answers" novalidate>
+                    <?php if (!empty($stageLock['locked'])): ?>
+                        <div class="alert alert-warning" role="alert" style="margin-bottom:1rem;">
+                            <i data-lucide="shield-alert" width="17"></i>
+                            <span>Too many incorrect answers. Please wait <?= (int) $stageLock['retry_after'] ?> second(s) before trying again.</span>
+                        </div>
+                    <?php endif; ?>
+                    <form action="forgot_password.php?stage=questions" method="POST" id="forgot-answers" novalidate>
                         <?= csrf_field() ?>
+                        <input type="hidden" name="step" value="questions">
                         <div style="display:none;" aria-hidden="true">
                             <input type="text" name="website" tabindex="-1" autocomplete="off">
                         </div>
-                        <p class="subtitle" style="margin-bottom:0.5rem;">Choose the following question</p>
-                        <?php foreach (['a','b','c'] as $slot): ?>
-                            <?php $qIdx = (int)($_SESSION['reset_stage']['questions'][$slot] ?? 0); ?>
+                        <p class="subtitle" style="margin-bottom:0.5rem;">Answer all three questions below.</p>
+                        <?php foreach (['a', 'b', 'c'] as $slot): ?>
+                            <?php $qIdx = (int) ($resetStage['questions'][$slot] ?? 0); ?>
                             <div class="form-group" style="margin-top:1rem;">
-                                <label class="form-label" style="display:block;margin-bottom:0.3rem;">
-                                    <i data-lucide="help-circle"></i> <?= strtoupper($slot) ?>. <?= htmlspecialchars($bank[$qIdx] ?? '(question not found)') ?>
+                                <label class="form-label" for="forgot-answer-<?= $slot ?>" style="display:block;margin-bottom:0.3rem;">
+                                    <i data-lucide="help-circle"></i> <?= strtoupper($slot) ?>. <?= htmlspecialchars($bank[$qIdx] ?? 'Security question') ?>
                                 </label>
-                                <input type="text" name="answer_<?= $slot ?>" id="forgot-answer-<?= $slot ?>" class="form-control" placeholder="Your Answer" maxlength="50" required>
+                                <input type="text" name="answer_<?= $slot ?>" id="forgot-answer-<?= $slot ?>" class="form-control"
+                                       placeholder="Your answer" maxlength="50" autocomplete="off" required
+                                       <?= $slot === 'a' ? 'autofocus' : '' ?>>
                             </div>
                         <?php endforeach; ?>
-                        <button type="submit" class="btn btn-primary btn-block">Submit Answers</button>
+                        <small style="display:block;margin:0.35rem 0 1rem 0;font-size:0.75rem;color:var(--text-secondary);">
+                            Answers may contain letters and spaces only and are not case-sensitive.
+                        </small>
+                        <button type="submit" class="btn btn-primary btn-block" <?= !empty($stageLock['locked']) ? 'disabled' : '' ?>>Submit Answers</button>
+                        <div style="text-align:center;margin-top:0.9rem;">
+                            <a href="forgot_password.php?restart=1" style="font-size:0.8rem;color:var(--text-secondary);">Start over</a>
+                        </div>
                     </form>
                 <?php endif; ?>
             </div>
@@ -264,7 +410,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     </main>
 </div>
 <script src="assets/js/script.js"></script>
-<script src="captcha.php?async=1"></script>
 <script>
     function reloadForgotCaptcha() {
         const img = document.getElementById('forgot-captcha-img');
