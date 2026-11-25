@@ -11,6 +11,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth_guard.php';
 require_once __DIR__ . '/../includes/services/lockout.php';
 
+// Handelbook §13.1 — only the admin role may open the dashboard.
+if (($current_admin['role'] ?? '') !== 'admin') {
+    log_event($pdo, 'ADMIN_ACCESS_DENIED', 'admin', (int)($_SESSION['admin_id'] ?? 0),
+              $_SESSION['admin_username'] ?? null, ['page' => 'monitoring']);
+    die('Access denied');
+}
+log_event($pdo, 'ADMIN_VIEWED_DASHBOARD', 'admin', (int)($_SESSION['admin_id'] ?? 0), $_SESSION['admin_username'] ?? null);
+
 $page_title  = 'Security Monitoring';
 $active_page = 'monitoring';
 
@@ -121,7 +129,7 @@ try {
 
 $chart_max = max(1, max(array_merge($hourly_success, $hourly_failed)));
 
-// ── 5. Top Flagged / Attacking IPs (Past 7 Days) ─────────────────────────────
+// ── 5. Top 5 IPs in the last 24 hours + blocked state (handbook §13.2 #3) ────
 $top_ips = [];
 try {
     $res = $pdo->query(
@@ -132,15 +140,30 @@ try {
             SUM(CASE WHEN severity = 'critical' THEN 1 ELSE 0 END) AS critical_count,
             MAX(created_at) AS last_seen
          FROM security_events
-         WHERE created_at >= (CURRENT_TIMESTAMP - INTERVAL 7 DAY)
+         WHERE created_at >= (CURRENT_TIMESTAMP - INTERVAL 24 HOUR)
            AND ip_address IS NOT NULL AND ip_address != ''
          GROUP BY ip_address
          ORDER BY failed_attempts DESC, total_events DESC
          LIMIT 5"
     );
     $top_ips = $res ? $res->fetchAll() : [];
+    foreach ($top_ips as $k => $row) {
+        $chk = $pdo->prepare('SELECT id FROM ip_blocks WHERE ip_address = ? AND expires_at > NOW() LIMIT 1');
+        $chk->execute([$row['ip_address']]);
+        $top_ips[$k]['blocked'] = (bool) $chk->fetch();
+    }
 } catch (Exception $e) {
     error_log('[GP Collective] Top IPs query error: ' . $e->getMessage());
+}
+
+// ── 4b. Security flags from monitor.php (handbook §13.2 #4) ─────────────────
+$flags = [];
+try {
+    $flags = $pdo->query(
+        'SELECT id, pattern_type, target, severity, created_at FROM security_flags ORDER BY created_at DESC LIMIT 50'
+    )->fetchAll();
+} catch (PDOException $e) {
+    error_log('[GP Collective] security_flags query error: ' . $e->getMessage());
 }
 
 // ── 6. Filterable Security Events Table ──────────────────────────────────────
@@ -232,8 +255,8 @@ require_once __DIR__ . '/includes/views/header.php';
     </div>
 </div>
 
-<!-- ── KPI Stats Grid ── -->
-<div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 1.75rem;">
+<!-- ── KPI Stats Grid (§13.2 #1) ── -->
+<div id="dash-stats-grid" class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 1.75rem;">
     <!-- Successful Logins -->
     <div class="stat-card">
         <div class="stat-card__header">
@@ -246,7 +269,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </svg>
             </div>
         </div>
-        <div class="stat-card__value"><?= number_format($stats['logins_success']) ?></div>
+        <div class="stat-card__value" id="dash-logins_success"><?= number_format($stats['logins_success']) ?></div>
         <div class="stat-card__desc">Legitimate student &amp; admin sessions</div>
     </div>
 
@@ -262,7 +285,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </svg>
             </div>
         </div>
-        <div class="stat-card__value" style="color:<?= $stats['logins_failed'] > 10 ? 'var(--color-danger,#b91c1c)' : 'inherit' ?>;">
+        <div class="stat-card__value" id="dash-logins_failed" style="color:<?= $stats['logins_failed'] > 10 ? 'var(--color-danger,#b91c1c)' : 'inherit' ?>;">
             <?= number_format($stats['logins_failed']) ?>
         </div>
         <div class="stat-card__desc">Password or OTP challenge mismatches</div>
@@ -297,8 +320,68 @@ require_once __DIR__ . '/includes/views/header.php';
                 </svg>
             </div>
         </div>
-        <div class="stat-card__value"><?= number_format($stats['critical_alerts']) ?></div>
+        <div class="stat-card__value" id="dash-critical_alerts"><?= number_format($stats['critical_alerts']) ?></div>
         <div class="stat-card__desc">Rate limit hits &amp; threshold events</div>
+    </div>
+
+    <!-- Accounts Locked Now (handbook §13.2 #1: "accounts locked now") -->
+    <div class="stat-card">
+        <div class="stat-card__header">
+            <span class="stat-card__title">Accounts Locked Now</span>
+            <div class="stat-card__icon" style="color:var(--color-danger,#b91c1c);background:rgba(185,28,28,0.1);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            </div>
+        </div>
+        <div class="stat-card__value" id="dash-accounts_locked" style="color:<?= $stats['active_lockouts'] > 0 ? 'var(--color-danger,#b91c1c)' : 'inherit' ?>;"><?= number_format($stats['active_lockouts']) ?></div>
+        <div class="stat-card__desc">Fresh tier events in the last 10 minutes</div>
+    </div>
+
+    <!-- IPs Blocked Now (handbook §13.2 #1) -->
+    <div class="stat-card">
+        <div class="stat-card__header">
+            <span class="stat-card__title">IPs Blocked Now</span>
+            <div class="stat-card__icon" style="color:var(--color-danger,#b91c1c);background:rgba(185,28,28,0.1);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+            </div>
+        </div>
+        <div class="stat-card__value" id="dash-ips_blocked"><?= number_format((int) $pdo->query('SELECT COUNT(*) FROM ip_blocks WHERE expires_at > NOW()')->fetchColumn()) ?></div>
+        <div class="stat-card__desc">IPs blocked by the new firewall rule</div>
+    </div>
+
+    <!-- OTPs Sent (handbook §13.2 #1) -->
+    <div class="stat-card">
+        <div class="stat-card__header">
+            <span class="stat-card__title">OTPs Sent (24h)</span>
+            <div class="stat-card__icon" style="color:#6366f1;background:rgba(99,102,241,0.1);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a2 2 0 0 1-2 2 2 2 0 0 1-2-2 2 2 0 0 1 2-2 2 2 0 0 1 2 2M9 20V8h6l-2 3h2l-2 3h2l-2 4z"></path></svg>
+            </div>
+        </div>
+        <div class="stat-card__value" id="dash-otps_sent"><?= number_format((int) $pdo->query("SELECT COUNT(*) FROM security_events WHERE event_type='otp_issued' AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 24 HOUR)")->fetchColumn()) ?></div>
+        <div class="stat-card__desc">One-time passwords issued</div>
+    </div>
+
+    <!-- OTPs Failed (handbook §13.2 #1) -->
+    <div class="stat-card">
+        <div class="stat-card__header">
+            <span class="stat-card__title">OTPs Failed (24h)</span>
+            <div class="stat-card__icon" style="color:var(--color-danger,#b91c1c);background:rgba(185,28,28,0.1);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a2 2 0 0 1-2 2 2 2 0 0 1-2-2 2 2 0 0 1 2-2 2 2 0 0 1 2 2M9 20V8h6l-2 3h2l-2 3h2l-2 4z"></path></svg>
+            </div>
+        </div>
+        <div class="stat-card__value" id="dash-otps_failed"><?= number_format((int) $pdo->query("SELECT COUNT(*) FROM security_events WHERE event_type='otp_failed' AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 24 HOUR)")->fetchColumn()) ?></div>
+        <div class="stat-card__desc">Rejected or expired one-time passwords</div>
+    </div>
+
+    <!-- Alert Emails Sent (handbook §13.2 #1) -->
+    <div class="stat-card">
+        <div class="stat-card__header">
+            <span class="stat-card__title">Alert Emails Sent (24h)</span>
+            <div class="stat-card__icon" style="color:#d97706;background:rgba(217,119,6,0.1);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8.11-11-8.11a4.67 4.67 0 0 0 2.6 4.65L1 21.37a1 1 0 0 0 1.49 1.27 3.66 3.66 0 0 1-.8-.85 12 12 0 0 1 1.65-4.64L2.53 13a4.13 4.13 0 0 0 4.5 4.23c.97 0 2.32-.9 4.45-3a10.7 10.7 0 0 1 2.8 2.7 5.5 5.5 0 0 1 1.3 3.6z"></path></svg>
+            </div>
+        </div>
+        <div class="stat-card__value" id="dash-alert_emails"><?= number_format((int) $pdo->query("SELECT COUNT(*) FROM security_events WHERE event_type='ALERT_EMAIL_SENT' AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 24 HOUR)")->fetchColumn()) ?></div>
+        <div class="stat-card__desc">Owners warned about their accounts</div>
     </div>
 </div>
 
@@ -425,9 +508,9 @@ require_once __DIR__ . '/includes/views/header.php';
     </div>
 
     <!-- Top Flagged IPs (Past 7 Days) -->
-    <div class="admin-card">
+    <div id="dash-top-ips-grid" class="admin-card">
         <div class="admin-card__header">
-            <h3 class="admin-card__title">Top Attacking / Flagged IPs (7 Days)</h3>
+            <h3 class="admin-card__title">Top Attacking / Flagged IPs (24 Hours, With Blocked State)</h3>
             <span class="badge badge--neutral">Threat Matrix</span>
         </div>
         <div class="admin-card__body" style="padding:0;">
@@ -456,9 +539,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                         </span>
                                     </td>
                                     <td><?= (int) $ipRow['total_events'] ?></td>
-                                    <td style="font-size:0.8rem;color:var(--color-text-muted,#64748b);">
-                                        <?= date('M j, g:i A', strtotime($ipRow['last_seen'])) ?>
-                                    </td>
+                                    <td><?= !empty($ipRow['blocked']) ? '<span class="badge badge--danger">Blocked</span>' : '<span class="badge badge--neutral">—</span>' ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -466,6 +547,78 @@ require_once __DIR__ . '/includes/views/header.php';
                 </div>
             <?php endif; ?>
         </div>
+    </div>
+</div>
+
+<!-- ── Monitoring Flags (handbook §13.2 #4) ── -->
+<div id="dash-flags-grid" class="admin-card" style="margin-bottom: 1.75rem;">
+    <div class="admin-card__header">
+        <h3 class="admin-card__title">Security Flags</h3>
+        <span class="badge badge--neutral"><?= count($flags) ?> flag(s)</span>
+    </div>
+    <div class="admin-card__body" style="padding:0;">
+        <?php if (empty($flags)): ?>
+            <div style="padding:2rem;text-align:center;color:var(--color-text-muted,#64748b);font-size:0.875rem;">
+                No flags written yet — run `php scripts/monitor.php` to detect and flag attack patterns.
+            </div>
+        <?php else: ?>
+            <div class="table-wrapper">
+                <table class="admin-table">
+                    <thead><tr><th>Pattern</th><th>Target</th><th>Severity</th><th>Found</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($flags as $f): ?>
+                        <tr>
+                            <td><?= e($f['pattern_type']) ?></td>
+                            <td><strong><?= e($f['target'] ?? '') ?></strong></td>
+                            <td><span class="badge badge--<?= e($f['severity']) ?>"><?= e($f['severity']) ?></span></td>
+                            <td style="font-size:0.8rem;color:var(--color-text-muted,#64748b);"><?= date('M j, g:i A', strtotime($f['created_at'])) ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<!-- ── Latest Events (handbook §13.2 #5: latest 50, filters) ── -->
+<div id="dash-recent-events" class="admin-card" style="margin-bottom: 1.75rem;">
+    <div class="admin-card__header">
+        <h3 class="admin-card__title">Recent Events</h3>
+        <span class="badge badge--neutral">Latest 50</span>
+    </div>
+    <form method="GET" action="monitoring.php" id="recent-events-filters" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-bottom:0.75rem;">
+        <input type="text" name="username" placeholder="Username" class="form-control" style="width:200px;padding:0.35rem 0.65rem;font-size:0.85rem;" value="<?= e($_GET['username'] ?? '') ?>">
+        <input type="text" name="event_type" placeholder="Event type" class="form-control" style="width:160px;padding:0.35rem 0.65rem;font-size:0.85rem;" value="<?= e($_GET['event_type'] ?? '') ?>">
+        <input type="date" name="date_from" class="form-control" style="width:140px;padding:0.35rem 0.65rem;font-size:0.85rem;" value="<?= e($_GET['date_from'] ?? '') ?>">
+        <input type="date" name="date_to" class="form-control" style="width:140px;padding:0.35rem 0.65rem;font-size:0.85rem;" value="<?= e($_GET['date_to'] ?? '') ?>">
+        <button type="submit" class="btn btn--secondary btn--sm">Filter</button>
+    </form>
+    <div class="admin-card__body" style="padding:0;">
+        <?php $recentRows = array_slice($events_list, 0, 50); ?>
+        <?php if (empty($recentRows)): ?>
+            <div style="padding:3rem;text-align:center;color:var(--color-text-muted,#64748b);font-size:0.875rem;">No events yet.</div>
+        <?php else: ?>
+            <div class="table-wrapper">
+                <table class="admin-table">
+                    <thead><tr><th>Time</th><th>Severity</th><th>Event Type</th><th>Username / ID</th><th>IP</th><th>Details</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($recentRows as $ev): ?>
+                        <tr>
+                            <td style="font-size:0.8rem;color:var(--color-text-muted,#64748b);white-space:nowrap;"><?= date('M j, g:i A', strtotime($ev['created_at'])) ?></td>
+                            <td><span class="badge badge--<?= e($ev['severity'] ?? 'info') ?>"><?= e($ev['severity'] ?? 'info') ?></span></td>
+                            <td><?= e($ev['event_type'] ?? '') ?></td>
+                            <td><strong><?= e($ev['identifier'] ?? $ev['actor_id'] ?? '') ?></strong></td>
+                            <td><code><?= e($ev['ip_address'] ?? '') ?></code></td>
+                            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.8rem;">
+                                <?= isset($ev['metadata']) && $ev['metadata'] !== '' ? e($ev['metadata']) : '' ?>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -579,6 +732,7 @@ require_once __DIR__ . '/includes/views/header.php';
     </div>
 </div>
 
+<script src="assets/js/dashboard.js"></script>
 <?php
 require_once __DIR__ . '/includes/views/footer.php';
 ?>
