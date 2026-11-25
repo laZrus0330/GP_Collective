@@ -10,6 +10,22 @@
 | Student 2 | `student2@carsu.edu.ph` | `StudentPass456!` | Same, for 2-user demos |
 | Admin | `admin@carsu.edu.ph` | `DemoAdmin2026!` | Admin dashboard, monitoring log, flags |
 
+### Security questions & answers (shared, canonical)
+
+`student1` (id 15, username `student1`) and `student2` (id 16, username `student2`)
+have three hand-picked security questions each. The forgot/reset flow asks these;
+the same answers work (case-insensitive, letters/spaces only):
+
+| User | Q1 | A1 | Q2 | A2 | Q3 | A3 |
+|---|---|---|---|---|---|---|
+| Student 1 (`student1@carsu.edu.ph`) | 1. First pet? | `Bantay` | 4. Mother's maiden first name? | `Maria` | 7. Elementary school? | `Central Elementary School` |
+| Student 2 (`student2@carsu.edu.ph`) | 1. First pet? | `Brownie` | 3. Favorite high-school teacher? | `Reyes` | 8. First dish you cooked? | `Adobo` |
+
+**Do not register a new demo user with answers you need to remember — the
+reset flow needs them.** Adding a user is done via normal registration, and
+`includes/services/answers.php` + `database/migrations/` hold the helper and
+the matching schema.
+
 **Demo scripts using them (6-minute flow, §17):**
 1. Fresh demo account: register `demo01@carsu.edu.ph`, OTP-verify → log in, fail 3 times (alert email arrives), run forgot flow, run change, run monitor, open dashboard.
 2. Admin: log in as `admin@carsu.edu.ph` / `DemoAdmin2026!` → open dashboard.

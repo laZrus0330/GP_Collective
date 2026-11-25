@@ -47,3 +47,93 @@ php scripts\monitor.php                  # manual scan (4 patterns)
 ---
 
 *Signed off:* Retrofit Team, Caraga State University — 18 November 2026.
+
+---
+
+## 5. Post-final wave (20–25 November 2026): UX/flow audit + hardening retrofits
+
+After the final handbook retrofit, the code was re-analysed page by page, and
+`docs/UX_IMPROVEMENT_PLAN.md` was written (Wave 1 + Wave 2; Wave 3 skipped — the
+fixes deliver the same value for the small, student-focused demo).
+
+### 5.1 Wave 1 — demo blockers (all fixed and verified)
+
+1. **Homepage fatal removed** — `index.php` used `flash_has()` with no argument;
+   replaced with the safe `!empty($_SESSION['flash'])` check. `/` now returns 200.
+2. **Post-registration logout fixed** — the registration branch of
+   `verify_otp.php` now sets `auth_session_generation` + `last_regen`, matching
+   the login branch; `auth_guard.php` no longer kills the fresh session. Verified
+   end-to-end in the browser: register → OTP → land on `index.php` already signed in.
+3. **Forgot-password CAPTCHA fixed** — removed the `captcha.php?async=1` script
+   tag, so the challenge image is requested once and cannot overwrite the
+   session code; verified end-to-end: CAPTCHA accepted once on the first try.
+4. **Server-side field errors visible** — `regFieldError()` now adds
+   `is-visible`; `script.js` marks server-rendered errors invalid, scrolls to
+   the first one, and focuses it. Verified: registration with bad data returns
+   the summary and 7 visible error blocks.
+5. **Faculty/Staff registration made student-only** — the role toggle, the
+   `reg-full-name-s`/`reg-employee-id` inputs, and `syncFacultyFields()` JS were
+   removed; the hidden `role` field is fixed to `student`. The full-name labels
+   now carry the required `*` marker.
+6. **Student ID formats** — server now uses the shared `is_valid_id_number()`
+   (4-4 or 3-5), accepting both advertised forms; the HTML "0000-0000 or
+   000-00000" placeholder fixed.
+7. **Copy fixes** — password policy is now consistently "At least 8 characters"
+   with upper/lower/digit/symbol (register, reset, change); `minlength="10"`
+   and the "(course value)" leftover removed; OTP copy now says 5 minutes.
+8. **Forgot-password flow rewritten (small, 4-block instead of a wizard)**:
+   - identify → `?stage=questions` via `header()` (no re-POST; refresh is safe),
+   - "Start over" clears `reset_stage`,
+   - lockout now checked before asking questions,
+   - one failure per submission,
+   - admins skip the questions stage with an explanatory notice,
+   - decoy questions for unknown identifiers use real bank indices
+     (question indices are 1–8; fixed the off-by-one),
+   - cancel link on the OTP page returns to `forgot_password.php`.
+   - Verified end-to-end in the browser: identifier+CAPTCHA → questions →
+     correct answers → OTP page → OTP → reset password (page returns 302 to
+     `login.php`). Reset flow now also enforces the last-3 history rule on top
+     of the current-password rule.
+
+### 5.2 Wave 2 — flow corrections
+
+9. **Registration hardening (runtime-verified):**
+   - Login page: forgot-password link markup cleaned up (duplicate `style`
+     removed so it shows only after 2 failures), `autocomplete` attributes set,
+     meaningless `class="disabled"` dropped from the register link.
+   - Logout: duplicate "signed out" messages merged into one.
+   - JS: `checkUsernameAvailability` / `checkDistinctQuestions` made
+     global-scope (inline handlers previously threw `ReferenceError`).
+   - Admin login gains "Forgot password?" and "Back to store" links.
+   - `year_level` (1–4 for students) is now validated server-side as well as
+     in the form.
+   - Address fields: digits allowed only for Purok/Street and Barangay (house
+     numbers); Title-Case requirement dropped for addresses (name rule only).
+   - Middle name: optional empty value is now accepted (was "must contain
+     letters only" — a registered-registration blocker).
+   - Verified: full registration with CAPTCHA + questions → OTP → verify →
+     land on `index.php` logged in. (Live end-to-end registration; the earlier
+     CAPTCHA/session/handshake bugs this wave caught are the runtime bugs the
+     plan predicted.)
+10. **OTP resend cap no longer invalidates the current code** — cap check moved
+    before invalidation in `generate_otp()`.
+
+### 5.3 Runtime bugs found while verifying (all fixed, committed)
+
+11. `verify_otp.php` registration branch: missing `auth_session_generation`
+    (fixed in 5.1.2).
+12. `forgot_password.php`: admin/legacy path passed `admin_id = 0` →
+    FK violation on `otps.admin_id` ("Too many reset codes requested
+    recently" when no code was actually minted); now passes `null`.
+13. `register.inc.php`: `users.phone_tag` is `VARBINARY(16)` but
+    `encrypt_sensitive_data()` returns a base64 tag (24 chars) → registration
+    of *every* account failed with "Data too long for column 'phone_tag'".
+    Widened to `VARCHAR(64)` live + new migration
+    `database/migrations/phone_tag_varchar_migration.sql`; dump and schema
+    files updated.
+
+### 5.4 Commits added (20–25 Nov 2026)
+
+~5–7 new commits (message style: `ux:`, `fix:`, `retrofit:`).
+
+---

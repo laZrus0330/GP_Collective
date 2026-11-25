@@ -74,7 +74,7 @@ ALTER TABLE `otps`
 ALTER TABLE `users`
   ADD COLUMN IF NOT EXISTS `phone_encrypted`   VARBINARY(255)  NULL AFTER `phone_number`,
   ADD COLUMN IF NOT EXISTS `phone_iv`          VARBINARY(16)   NULL AFTER `phone_encrypted`,
-  ADD COLUMN IF NOT EXISTS `phone_tag`         VARBINARY(16)   NULL AFTER `phone_iv`,
+  ADD COLUMN IF NOT EXISTS `phone_tag`         VARCHAR(64)     NULL AFTER `phone_iv`,
   ADD COLUMN IF NOT EXISTS `phone_bindex`      VARCHAR(64)     NULL AFTER `phone_tag`,
   ADD COLUMN IF NOT EXISTS `address_encrypted` BLOB            NULL AFTER `phone_bindex`,
   ADD COLUMN IF NOT EXISTS `address_iv`        VARBINARY(16)   NULL AFTER `address_encrypted`,
