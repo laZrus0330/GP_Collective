@@ -1,0 +1,12 @@
+-- Migration: widen users.phone_tag
+--
+-- encrypt_sensitive_data() (includes/services/crypto.php) returns the GCM
+-- authentication tag base64_encoded. VARBINARY(16) is too small for that
+-- (16 raw bytes base64-encode to 24 characters), so registration inserts
+-- failed with "Data too long for column 'phone_tag'". Fresh installs should
+-- apply this via it107_upgrade_migration.sql-style scripts; run against the
+-- live server directly if not automated.
+--
+-- Idempotent in spirit: MySQL 5.7+ supports MODIFY directly; if it already
+-- ran, re-running errors harmlessly below can be skipped in deployment notes.
+ALTER TABLE `users` MODIFY `phone_tag` VARCHAR(64) NULL;
