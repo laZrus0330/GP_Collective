@@ -97,7 +97,8 @@ function fetch_security_questions(PDO $pdo, int $userId): array
 function set_security_answers(PDO $pdo, int $userId, array $answers): void
 {
     $pdo->prepare('DELETE FROM user_security_answers WHERE user_id = ?')->execute([$userId]);
-    foreach (array_slice($answers, 0, 3) as $questionIndex => $answer) {
+    // preserve_keys: question indices are 1-8, and reindexing would store 0-2.
+    foreach (array_slice($answers, 0, 3, true) as $questionIndex => $answer) {
         $pdo->prepare('INSERT INTO user_security_answers (user_id, question_index, answer_hash, created_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)')
              ->execute([$userId, (int) $questionIndex, hash_security_answer((string) $answer)]);
     }

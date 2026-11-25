@@ -111,19 +111,9 @@ function generate_otp(
     $emailLower = strtolower(trim($email));
 
     try {
-        // 1. Invalidate any unconsumed OTPs for this email and purpose
-        $invalSql = 'UPDATE otps
-                     SET used_at = CURRENT_TIMESTAMP
-                     WHERE email = ? AND purpose = ? AND used_at IS NULL';
-        $invalStmt = $pdo->prepare($invalSql);
-        $invalStmt->execute([$emailLower, $purpose]);
-
-        // 2. Generate cryptographically strong 6-digit numeric code
-        $otpLength = defined('OTP_LENGTH') ? OTP_LENGTH : 6;
-        $rawCode   = sprintf('%0' . $otpLength . 'd', random_int(0, (10 ** $otpLength) - 1));
-        $codeHash  = password_hash($rawCode, PASSWORD_DEFAULT);
-
-        // 2.5 Resend cap (handbook §6): max 3 resends per 15 minutes (P0-9)
+        // 1. Resend cap (handbook §6): max 3 codes per 15 minutes (P0-9).
+        //    Checked before invalidation so a capped request never kills the
+        //    code the user already has.
         $resendLimit = defined('OTP_RESEND_LIMIT') ? (int) OTP_RESEND_LIMIT : 3;
         $capStmt = $pdo->prepare('SELECT COUNT(*) FROM otps WHERE email = ? AND purpose = ? AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 15 MINUTE)');
         $capStmt->execute([$emailLower, $purpose]);
@@ -133,7 +123,19 @@ function generate_otp(
             return '';
         }
 
-        // 3. Calculate expiration timestamp
+        // 2. Invalidate any unconsumed OTPs for this email and purpose
+        $invalSql = 'UPDATE otps
+                     SET used_at = CURRENT_TIMESTAMP
+                     WHERE email = ? AND purpose = ? AND used_at IS NULL';
+        $invalStmt = $pdo->prepare($invalSql);
+        $invalStmt->execute([$emailLower, $purpose]);
+
+        // 3. Generate cryptographically strong 6-digit numeric code
+        $otpLength = defined('OTP_LENGTH') ? OTP_LENGTH : 6;
+        $rawCode   = sprintf('%0' . $otpLength . 'd', random_int(0, (10 ** $otpLength) - 1));
+        $codeHash  = password_hash($rawCode, PASSWORD_DEFAULT);
+
+        // 4. Calculate expiration timestamp
         $ttlMinutes = defined('OTP_TTL_MINUTES') ? OTP_TTL_MINUTES : 10;
         $expiresAt  = date('Y-m-d H:i:s', time() + ($ttlMinutes * 60));
 
