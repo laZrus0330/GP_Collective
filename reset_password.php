@@ -72,6 +72,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 if ($currentHash && password_verify($newPassword, $currentHash)) {
                     $error_message = 'Your new password cannot be the same as your current password. Please choose a different password.';
+                } elseif ($userId && is_password_in_history($pdo, $userId, $newPassword)) {
+                    // Handbook §11: refuse reuse of the last 3 passwords (also on reset).
+                    $error_message = 'You cannot reuse a recent password. Please choose one you have not used before.';
                 } else {
                     $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
 
@@ -169,13 +172,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <label class="form-label" for="reset-password"><i data-lucide="lock"></i> New Password</label>
                         <div class="input-wrapper has-toggle">
                             <input type="password" name="new_password" class="form-control" id="reset-password"
-                                placeholder="Min. 10 characters" required autofocus>
+                                placeholder="At least 8 characters" required minlength="8" autocomplete="new-password" autofocus>
                             <button type="button" class="password-toggle" data-target="reset-password" aria-label="Toggle visibility">
                                 <i data-lucide="eye"></i>
                             </button>
                         </div>
                         <small style="display:block;margin-top:0.35rem;font-size:0.75rem;color:var(--text-secondary);">
-                            Must contain ≥10 characters with uppercase, lowercase, number, and symbol.
+                            At least 8 characters with uppercase, lowercase, number, and symbol. Recent passwords cannot be reused.
                         </small>
                     </div>
 
@@ -183,7 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <label class="form-label" for="reset-confirm-password"><i data-lucide="check-circle"></i> Confirm New Password</label>
                         <div class="input-wrapper has-toggle">
                             <input type="password" name="confirm_password" class="form-control" id="reset-confirm-password"
-                                placeholder="Re-enter your new password" required>
+                                placeholder="Re-enter your new password" required minlength="8" autocomplete="new-password">
                             <button type="button" class="password-toggle" data-target="reset-confirm-password" aria-label="Toggle visibility">
                                 <i data-lucide="eye"></i>
                             </button>
@@ -191,7 +194,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-block" style="margin-top:1.25rem;">
-                        Update Password &amp; Sign In
+                        Update Password
                     </button>
                 </form>
 

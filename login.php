@@ -76,6 +76,7 @@ $forgotFailures = (!empty($email)) ? consecutive_failures_for_identifier($pdo, '
                         <div class="input-wrapper">
                             <input type="text" name="email" id="login-email" class="form-control"
                                 placeholder="username@carsu.edu.ph or 2021-0281"
+                                autocomplete="username" autocapitalize="none" spellcheck="false" autofocus
                                 value="<?php echo htmlspecialchars($email); ?>" required>
                         </div>
                         <div class="field-error-msg" id="login-email-error">
@@ -88,7 +89,7 @@ $forgotFailures = (!empty($email)) ? consecutive_failures_for_identifier($pdo, '
                         <label class="form-label" for="login-password"><i data-lucide="lock"></i> Password</label>
                         <div class="input-wrapper has-toggle">
                             <input type="password" name="password" class="form-control" id="login-password"
-                                placeholder="Enter your password" required>
+                                placeholder="Enter your password" autocomplete="current-password" required>
                             <button type="button" class="password-toggle" data-target="login-password" aria-label="Toggle password visibility">
                                 <i data-lucide="eye"></i>
                             </button>
@@ -97,7 +98,7 @@ $forgotFailures = (!empty($email)) ? consecutive_failures_for_identifier($pdo, '
                             <i data-lucide="alert-circle"></i>
                             <span>Please enter your password.</span>
                         </div>
-                        <div style="text-align:right;margin-top:0.4rem;" id="forgot-link-row" <?= ($forgotFailures < 2) ? 'style="display:none;"' : '' ?>>
+                        <div id="forgot-link-row" style="text-align:right;margin-top:0.4rem;<?= ($forgotFailures < 2) ? 'display:none;' : '' ?>">
                             <a id="forgot-link" href="forgot_password.php" style="font-size:0.8rem;color:var(--text-secondary);text-decoration:none;">Forgot password? Reset Here</a>
                         </div>
                     </div>
@@ -127,7 +128,7 @@ $forgotFailures = (!empty($email)) ? consecutive_failures_for_identifier($pdo, '
                 </form>
 
                 <div class="auth-footer">
-                    Don't have an account? <a id="register-link" href="register.php" <?= !empty($lockoutInfo['locked']) ? 'class="disabled"' : '' ?>>Create an account</a>
+                    Don't have an account? <a id="register-link" href="register.php">Create an account</a>
                 </div>
             </div>
         </div>

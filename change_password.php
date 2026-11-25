@@ -152,7 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     Current Password <span style="color:#ef4444;">*</span>
                 </label>
                 <div style="position:relative;">
-                    <input type="password" id="current_password" name="current_password" required
+                    <input type="password" id="current_password" name="current_password" required autocomplete="current-password"
                            class="form-control" style="width:100%;padding:0.7rem 2.5rem 0.7rem 0.9rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.95rem;"
                            placeholder="••••••••••••">
                     <button type="button" onclick="togglePass('current_password', this)" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;">
@@ -167,10 +167,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     New Password <span style="color:#ef4444;">*</span>
                 </label>
                 <div style="position:relative;">
-                    <input type="password" id="new_password" name="new_password" required minlength="8"
+                    <input type="password" id="new_password" name="new_password" required minlength="8" autocomplete="new-password"
                            class="form-control" style="width:100%;padding:0.7rem 2.5rem 0.7rem 0.9rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.95rem;"
-                           placeholder="At least 8 characters (course value)" title="Show password"
-                           data-toggle="password">
+                           placeholder="At least 8 characters">
                     <button type="button" onclick="togglePass('new_password', this)" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;">
                         <i data-lucide="eye" width="18" height="18"></i>
                     </button>
@@ -181,11 +180,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.85rem;margin-bottom:1.25rem;font-size:0.8rem;color:#475569;">
                 <span style="font-weight:600;display:block;margin-bottom:0.35rem;color:#0f172a;">Password Requirements:</span>
                 <ul style="margin:0;padding-left:1.2rem;line-height:1.5;">
-                    <li>Minimum 10 characters in length</li>
+                    <li>Minimum 8 characters in length</li>
                     <li>At least one uppercase letter (A-Z) and one lowercase (a-z)</li>
                     <li>At least one numeric digit (0-9)</li>
                     <li>At least one special character symbol (!@#$%^&*...)</li>
-                    <li>Cannot match your current password</li>
+                    <li>Cannot match your current password or your last 3 passwords</li>
                 </ul>
             </div>
 
@@ -195,7 +194,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     Confirm New Password <span style="color:#ef4444;">*</span>
                 </label>
                 <div style="position:relative;">
-                    <input type="password" id="confirm_password" name="confirm_password" required minlength="10"
+                    <input type="password" id="confirm_password" name="confirm_password" required minlength="8" autocomplete="new-password"
                            class="form-control" style="width:100%;padding:0.7rem 2.5rem 0.7rem 0.9rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.95rem;"
                            placeholder="Re-type new password exactly">
                     <button type="button" onclick="togglePass('confirm_password', this)" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;">

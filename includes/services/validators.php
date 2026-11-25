@@ -85,8 +85,11 @@ function validate_name_part(string $value, string $label, bool $required = true)
     $v = trim($value);
     $errors = [];
 
-    if ($v === '' && $required) {
-        return ['valid' => false, 'errors' => ["{$label} is required."], 'normalized' => ''];
+    if ($v === '') {
+        // Optional parts (e.g. Middle Name) are allowed to be blank.
+        return $required
+            ? ['valid' => false, 'errors' => ["{$label} is required."], 'normalized' => '']
+            : ['valid' => true, 'errors' => [], 'normalized' => ''];
     }
 
     if (!preg_match('/^[A-Za-z][A-Za-z ]*$/', $v)) {

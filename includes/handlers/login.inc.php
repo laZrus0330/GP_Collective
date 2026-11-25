@@ -37,10 +37,6 @@ if (isset($_SESSION['success_message'])) {
     unset($_SESSION['success_message']);
 }
 
-if (isset($_GET['logged_out']) && $_GET['logged_out'] == '1') {
-    $success_message = "You have been logged out successfully.";
-}
-
 if (isset($_GET['reason']) && $_GET['reason'] === 'timeout') {
     $error_message = "You were logged out due to inactivity. Please sign in again.";
 }

@@ -50,5 +50,5 @@ session_destroy();
 // 5. Initialize clean guest session solely for flash message
 secure_session_start();
 flash_set('info', 'You have been safely signed out of your account.');
-header('Location: login.php?logged_out=1');
+header('Location: login.php');
 exit();

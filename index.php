@@ -100,9 +100,9 @@ $student_course = $_SESSION['course'] ?? '';
     </div>
 </header>
 
-<?php if (flash_has()): ?>
+<?php if (!empty($_SESSION['flash'])): ?>
     <div style="max-width: 1200px; margin: 1.25rem auto 0 auto; padding: 0 1.25rem;">
-        <?php render_flash(); ?>
+        <?php render_storefront_alerts(); ?>
     </div>
 <?php endif; ?>
 

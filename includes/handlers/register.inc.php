@@ -134,15 +134,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $r = validate_birthdate($birthdate);
         foreach ($r['errors'] as $e) { $field_errors['birthdate'][] = $e; }
 
+        if ($role === 'student' && !in_array($year_level, ['1', '2', '3', '4'], true)) {
+            $field_errors['year_level'][] = 'Please select your year level.';
+        }
+
         foreach ([
             'purok'       => ['Purok / Street',          $purok,       true],
             'barangay'    => ['Barangay',                $barangay,    true],
             'municipality'=> ['Municipality / City',     $municipality,true],
             'province'    => ['Province',                $province,    true],
             'country'     => ['Country',                 $country,     true],
-            'zip_code'    => ['ZIP Code',                $zip_code,    true],
         ] as $field => $spec) {
-            $r = validate_address_field((string) $spec[1], $spec[0], true, !str_starts_with($spec[0], 'Purok'));
+            // Purok/Street and Barangay may contain house/lot numbers; none of
+            // the address fields require Title Case (that rule is for names).
+            $r = validate_address_field(
+                (string) $spec[1],
+                $spec[0],
+                in_array($field, ['purok', 'barangay'], true),
+                false
+            );
             foreach ($r['errors'] as $e) { $field_errors[$field][] = $e; }
         }
 
@@ -187,12 +197,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         elseif (!verify_captcha(trim($_POST['captcha'] ?? ''))) {
             $error_message = "Security CAPTCHA verification incorrect. Please try again with the new characters shown.";
         }
-        // ── STEP 3: ID format validation (handbook: students are xxxx-xxxx) ──
-        elseif ($role === 'student' && !preg_match('/^\d{4}-\d{4}$/', $id_number)) {
-            $error_message = "Invalid Student ID format. Use 0000-0000 (e.g. 2021-0281).";
-        }
-        elseif ($role === 'faculty_staff' && !preg_match('/^[A-Za-z0-9\-]{3,20}$/', $id_number)) {
-            $error_message = "Invalid Employee ID format. Use letters, numbers, or hyphens (3–20 characters).";
+        // ── STEP 3: ID format validation (handbook: 4-4 or 3-5 digits) ─────
+        elseif (!is_valid_id_number($id_number, $role)) {
+            $error_message = ($role === 'student')
+                ? "Invalid Student ID format. Use 0000-0000 (e.g. 2021-0281) or 000-00000 (e.g. 021-00281)."
+                : "Invalid Employee ID format. Use letters, numbers, or hyphens (3–20 characters).";
         }
         // ── STEP 4: Official CSU email domain ────────────────────────────────
         elseif (!str_ends_with(strtolower($email), '@carsu.edu.ph') && !str_ends_with(strtolower($email), '@csucc.edu.ph')) {

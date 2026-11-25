@@ -6,12 +6,31 @@ function regFieldError(string $field): string
 {
     global $field_errors;
     if (empty($field_errors[$field])) { return ''; }
-    $ids = ['first_name','middle_name','family_name','name_ext','username','birthdate','purok','barangay','municipality','province','country','zip_code','contact_number'];
     $html = '';
     foreach ($field_errors[$field] as $msg) {
-        $html .= '<div class="field-error-msg"><i data-lucide="alert-circle" style="color:var(--danger-color,#DC2626)"></i><span>' . htmlspecialchars($msg) . '</span></div>';
+        $html .= '<div class="field-error-msg is-visible" role="alert"><i data-lucide="alert-circle" style="color:var(--danger-color,#DC2626)"></i><span>' . htmlspecialchars($msg) . '</span></div>';
     }
     return $html;
+}
+
+// Maps a validation key to the input it belongs to, for the error summary links.
+function regFieldAnchor(string $field): string
+{
+    $map = [
+        'first_name' => 'reg-first-name', 'middle_name' => 'reg-middle-name',
+        'family_name' => 'reg-family-name', 'name_ext' => 'reg-name-ext',
+        'username' => 'reg-username', 'birthdate' => 'reg-birthdate',
+        'purok' => 'reg-purok', 'barangay' => 'reg-barangay',
+        'municipality' => 'reg-municipality', 'province' => 'reg-province',
+        'country' => 'reg-country', 'zip_code' => 'reg-zip',
+        'contact_number' => 'reg-contact-number',
+        'year_level' => 'reg-year-level',
+        'security_questions' => 'reg-security-q-a',
+        'security_answer_a' => 'reg-security-answer-a',
+        'security_answer_b' => 'reg-security-answer-b',
+        'security_answer_c' => 'reg-security-answer-c',
+    ];
+    return $map[$field] ?? '';
 }
 ?>
 
@@ -53,23 +72,32 @@ function regFieldError(string $field): string
                 <h2>Create Your Account</h2>
                 <p class="subtitle">Register to access campus merch &amp; essentials.</p>
 
-                <!-- ── Role Toggle ── -->
-                <div class="role-toggle-wrap">
-                    <button type="button" class="role-toggle-btn <?php echo ($role === 'student') ? 'active' : ''; ?>" id="toggle-student" onclick="switchRole('student')">
-                        <i data-lucide="graduation-cap" width="15" height="15"></i>
-                        Student
-                    </button>
-                    <button type="button" class="role-toggle-btn <?php echo ($role === 'faculty_staff') ? 'active' : ''; ?>" id="toggle-faculty" onclick="switchRole('faculty_staff')">
-                        <i data-lucide="briefcase" width="15" height="15"></i>
-                        Faculty / Staff
-                    </button>
-                    <div class="role-toggle-slider <?php echo ($role === 'faculty_staff') ? 'faculty' : ''; ?>" id="role-slider"></div>
-                </div>
+                <!-- ── Role Toggle removed: student registration only (faculty flow pending) ── -->
 
                 <?php if (!empty($error_message)): ?>
                     <div class="alert alert-danger">
                         <i data-lucide="alert-circle" width="17" height="17"></i>
                         <span><?php echo htmlspecialchars($error_message); ?></span>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (!empty($field_errors)): ?>
+                    <div class="alert alert-danger" role="alert" style="align-items:flex-start;">
+                        <i data-lucide="alert-circle" width="17" height="17" style="margin-top:2px;"></i>
+                        <div>
+                            <strong>Please fix the following:</strong>
+                            <ul style="margin:0.4rem 0 0 1rem;padding:0;line-height:1.5;">
+                                <?php foreach ($field_errors as $field => $messages): ?>
+                                    <?php $anchor = regFieldAnchor((string)$field); ?>
+                                    <li>
+                                        <?php if ($anchor !== ''): ?><a href="#<?= htmlspecialchars($anchor) ?>" style="color:inherit;text-decoration:underline;"><?php endif; ?>
+                                        <?= htmlspecialchars(ucwords(str_replace('_', ' ', (string)$field))) ?>
+                                        <?php if ($anchor !== ''): ?></a><?php endif; ?>
+                                        — <?= htmlspecialchars((string)($messages[0] ?? '')) ?>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
                     </div>
                 <?php endif; ?>
 
@@ -80,8 +108,8 @@ function regFieldError(string $field): string
                         <input type="text" name="website" tabindex="-1" autocomplete="off">
                     </div>
 
-                    <!-- Hidden role field — updated by JS -->
-                    <input type="hidden" name="role" id="reg-role" value="<?php echo htmlspecialchars($role); ?>">
+                    <!-- Role is fixed to student in this build -->
+                    <input type="hidden" name="role" id="reg-role" value="student">
 
                     <!-- ── ROLE FIELDS SLIDER TRACK ── -->
                     <div class="role-fields-viewport">
@@ -149,7 +177,7 @@ function regFieldError(string $field): string
 
                                 <!-- Student ID -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-student-id"><i data-lucide="credit-card"></i> Student ID</label>
+                                    <label class="form-label" for="reg-student-id"><i data-lucide="credit-card"></i> Student ID <span style="color:#DC2626;">*</span></label>
                                     <div class="input-wrapper">
                                         <input type="text" name="id_number" id="reg-student-id" class="form-control"
                                             placeholder="e.g. 1234-1234 or 123-12345"
@@ -164,7 +192,7 @@ function regFieldError(string $field): string
 
                                 <!-- Official School Email -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-email-s"><i data-lucide="mail"></i> Official School Email</label>
+                                    <label class="form-label" for="reg-email-s"><i data-lucide="mail"></i> Official School Email <span style="color:#DC2626;">*</span></label>
                                     <div class="input-wrapper">
                                         <input type="email" name="email" id="reg-email-s" class="form-control"
                                             placeholder="username@carsu.edu.ph or username@csucc.edu.ph"
@@ -220,6 +248,7 @@ function regFieldError(string $field): string
                                             <option value="4" <?php echo ($role==='student' && $year_level==='4') ? 'selected':''; ?>>4th Year</option>
                                         </select>
                                     </div>
+                                    <?= regFieldError('year_level') ?>
                                 </div>
 
                                 <!-- Contact Number -->
@@ -315,76 +344,6 @@ function regFieldError(string $field): string
                                 </div>
 
                             </div><!-- /fields-student -->
-
-                            <!-- ── FACULTY / STAFF FIELDS ── -->
-                            <div class="role-fields-pane" id="fields-faculty">
-                                <div class="form-section-label">Personal Information</div>
-
-                                <!-- Full Name -->
-                                <div class="form-group">
-                                    <label class="form-label" for="reg-full-name-f"><i data-lucide="user"></i> Full Name</label>
-                                    <div class="input-wrapper">
-                                        <input type="text" id="reg-full-name-f" class="form-control"
-                                            placeholder="e.g. Maria Santos"
-                                            value="<?php echo htmlspecialchars($full_name); ?>">
-                                    </div>
-                                    <div class="field-error-msg" id="reg-full-name-f-error">
-                                        <i data-lucide="alert-circle"></i>
-                                        <span>Please enter your full name.</span>
-                                    </div>
-                                </div>
-
-                                <!-- Employee ID -->
-                                <div class="form-group">
-                                    <label class="form-label" for="reg-employee-id"><i data-lucide="id-card"></i> Employee ID</label>
-                                    <div class="input-wrapper">
-                                        <input type="text" id="reg-employee-id" class="form-control"
-                                            placeholder="e.g. EMP-2024 or CSU-001"
-                                            value="<?php echo htmlspecialchars($id_number); ?>">
-                                    </div>
-                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.25rem;">Letters, numbers, and hyphens (3–20 characters)</small>
-                                    <div class="field-error-msg" id="reg-employee-id-error">
-                                        <i data-lucide="alert-circle"></i>
-                                        <span>Invalid Employee ID format. Use letters, numbers, or hyphens (3–20 chars).</span>
-                                    </div>
-                                </div>
-
-                                <!-- Official School Email -->
-                                <div class="form-group">
-                                    <label class="form-label" for="reg-email-f"><i data-lucide="mail"></i> Official School Email</label>
-                                    <div class="input-wrapper">
-                                        <input type="email" id="reg-email-f" class="form-control"
-                                            placeholder="username@carsu.edu.ph or username@csucc.edu.ph"
-                                            value="<?php echo htmlspecialchars($email); ?>">
-                                    </div>
-                                    <div id="campus-detection-info-f" class="campus-detection neutral">
-                                        <i data-lucide="info" width="13" height="13"></i> Enter your CSU email to detect your campus
-                                    </div>
-                                    <div class="field-error-msg" id="reg-email-f-error">
-                                        <i data-lucide="alert-circle"></i>
-                                        <span>Please enter your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).</span>
-                                    </div>
-                                </div>
-
-                                <!-- Department -->
-                                <div class="form-group">
-                                    <label class="form-label" for="reg-department"><i data-lucide="building-2"></i> Department / Office <span style="font-weight:400;color:var(--text-secondary);">(Optional)</span></label>
-                                    <div class="input-wrapper">
-                                        <select id="reg-department" name="department" class="form-control">
-                                            <option value="">-- Select your department --</option>
-                                            <option value="CIT"     <?php echo ($role==='faculty_staff' && $department==='CIT')     ? 'selected':''; ?>>College of Information Technology</option>
-                                            <option value="COED"    <?php echo ($role==='faculty_staff' && $department==='COED')    ? 'selected':''; ?>>College of Education</option>
-                                            <option value="CBAA"    <?php echo ($role==='faculty_staff' && $department==='CBAA')    ? 'selected':''; ?>>College of Business, Accountancy & Administration</option>
-                                            <option value="CN"      <?php echo ($role==='faculty_staff' && $department==='CN')      ? 'selected':''; ?>>College of Nursing</option>
-                                            <option value="Admin"   <?php echo ($role==='faculty_staff' && $department==='Admin')   ? 'selected':''; ?>>Administration / Office Staff</option>
-                                            <option value="Registrar" <?php echo ($role==='faculty_staff' && $department==='Registrar') ? 'selected':''; ?>>Registrar's Office</option>
-                                            <option value="Library" <?php echo ($role==='faculty_staff' && $department==='Library') ? 'selected':''; ?>>Library</option>
-                                            <option value="Guidance" <?php echo ($role==='faculty_staff' && $department==='Guidance') ? 'selected':''; ?>>Guidance Office</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                            </div><!-- /fields-faculty -->
 
                         </div><!-- /role-fields-track -->
                     </div><!-- /role-fields-viewport -->

@@ -257,6 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function showFieldError(input, errorElementId, message) {
         if (!input) return;
         input.classList.add('is-invalid');
+        input.setAttribute('aria-invalid', 'true');
         const errorEl = document.getElementById(errorElementId);
         if (errorEl) {
             if (message) {
@@ -271,6 +272,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function clearFieldError(input, errorElementId) {
         if (!input) return;
         input.classList.remove('is-invalid');
+        input.removeAttribute('aria-invalid');
         const errorEl = document.getElementById(errorElementId);
         if (errorEl) {
             errorEl.classList.remove('is-visible');
@@ -346,6 +348,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const span = document.getElementById('reg-security-questions-error');
         if (span) span.style.display = ok ? 'none' : 'block';
     }
+    // Inline onchange/onblur handlers need these on the global object.
+    window.checkUsernameAvailability = checkUsernameAvailability;
+    window.checkDistinctQuestions = checkDistinctQuestions;
+    if (document.getElementById('reg-security-q-a')) checkDistinctQuestions();
 
     // ── Clear field errors on input for Login ──────────────────────────────
     const loginEmail = document.getElementById('login-email');
@@ -598,6 +604,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 e.preventDefault();
                 return false;
             }
+        });
+    }
+
+    // ── 9. Server-rendered errors: mark the field and jump to the first one ──
+    const serverErrors = document.querySelectorAll('.field-error-msg.is-visible');
+    if (serverErrors.length) {
+        serverErrors.forEach(err => {
+            const group = err.closest('.form-group');
+            const control = group ? group.querySelector('input, select, textarea') : null;
+            if (control) {
+                control.classList.add('is-invalid');
+                control.setAttribute('aria-invalid', 'true');
+            }
+        });
+        const first = serverErrors[0];
+        const firstControl = first.closest('.form-group')?.querySelector('input, select, textarea');
+        window.requestAnimationFrame(() => {
+            first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (firstControl) firstControl.focus({ preventScroll: true });
         });
     }
 });
