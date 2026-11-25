@@ -160,7 +160,7 @@ try {
 $flags = [];
 try {
     $flags = $pdo->query(
-        'SELECT id, pattern_type, target, severity, created_at FROM security_flags ORDER BY created_at DESC LIMIT 50'
+        'SELECT id, flag_type, target, severity, flagged_at FROM security_flags ORDER BY flagged_at DESC LIMIT 50'
     )->fetchAll();
 } catch (PDOException $e) {
     error_log('[GP Collective] security_flags query error: ' . $e->getMessage());
@@ -568,10 +568,10 @@ require_once __DIR__ . '/includes/views/header.php';
                     <tbody>
                         <?php foreach ($flags as $f): ?>
                         <tr>
-                            <td><?= e($f['pattern_type']) ?></td>
+                            <td><?= e($f['flag_type']) ?></td>
                             <td><strong><?= e($f['target'] ?? '') ?></strong></td>
-                            <td><span class="badge badge--<?= e($f['severity']) ?>"><?= e($f['severity']) ?></span></td>
-                            <td style="font-size:0.8rem;color:var(--color-text-muted,#64748b);"><?= date('M j, g:i A', strtotime($f['created_at'])) ?></td>
+                            <td><span class="badge badge--<?= e($f['severity'] ?? 'neutral') ?>"><?= e($f['severity'] ?? '—') ?></span></td>
+                            <td style="font-size:0.8rem;color:var(--color-text-muted,#64748b);"><?= isset($f['flagged_at']) ? date('M j, g:i A', strtotime($f['flagged_at'])) : '' ?></td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>

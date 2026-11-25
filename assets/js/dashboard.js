@@ -45,7 +45,7 @@
         if ($flagsGrid && Array.isArray(d.flags)) {
             const tbody = $flagsGrid.querySelector('tbody') || $flagsGrid;
             const rows = d.flags.map(f =>
-                '<tr><td>' + esc(f.pattern_type) + '</td><td><strong>' + esc(f.target) + '</strong></td>' +
+                '<tr><td>' + esc(f.flag_type) + '</td><td><strong>' + esc(f.target) + '</strong></td>' +
                 '<td><span class="badge badge--' + esc(f.severity) + '">' + esc(f.severity) + '</span></td></tr>').join('');
             if (tbody) tbody.innerHTML = rows || '<tr><td colspan="3" style="padding:1rem;color:var(--color-text-muted);">No flags written yet.</td></tr>';
         }

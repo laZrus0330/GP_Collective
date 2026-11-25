@@ -63,7 +63,7 @@ try {
     // ── Flags from monitor (§13.2 #4) ────────────────────────────────────
     $flags = [];
     try {
-        $flags = $pdo->query("SELECT id, pattern_type, target, severity, created_at FROM security_flags ORDER BY created_at DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
+        $flags = $pdo->query("SELECT id, flag_type, target, severity, flagged_at, flag_date FROM security_flags ORDER BY flagged_at DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
     } catch (PDOException $e) {
         error_log('[GP Collective] security_flags query: ' . $e->getMessage());
     }
