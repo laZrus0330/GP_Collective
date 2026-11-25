@@ -100,7 +100,7 @@ $student_course = $_SESSION['course'] ?? '';
     </div>
 </header>
 
-<?php if (has_flash()): ?>
+<?php if (flash_has()): ?>
     <div style="max-width: 1200px; margin: 1.25rem auto 0 auto; padding: 0 1.25rem;">
         <?php render_flash(); ?>
     </div>
