@@ -5,6 +5,8 @@ require_once __DIR__ . '/includes/core/security.php';
 require_once __DIR__ . '/includes/core/flash.php';
 require_once __DIR__ . '/includes/services/validators.php';
 require_once __DIR__ . '/includes/services/mailer.php';
+require_once __DIR__ . '/includes/services/password_history.php';
+require_once __DIR__ . '/includes/services/alerts.php';
 require_once __DIR__ . '/includes/core/db.php';
 
 secure_session_start();
@@ -86,9 +88,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     log_event($pdo, 'password_reset_success', $actor, $userId ?: $adminId, $email);
 
-                    // Send confirmation notice via mailer
+                    // Send confirmation notice via mailer + owner alert (handbook §9)
                     $confirmHtml = "<p>Hello {$fullName},</p><p>Your GP Collective account password was successfully reset on " . date('M j, Y g:i A') . ". If you did not make this change, please contact campus administrators immediately.</p>";
                     send_email($email, $fullName, 'Your GP Collective Password Has Been Reset', $confirmHtml);
+                    if ($userId) {
+                        record_password_history($pdo, $userId, $newPassword);
+                        send_password_changed_alert($pdo, [
+                            'id'        => $userId,
+                            'email'     => $email,
+                            'full_name' => $fullName,
+                        ]);
+                    }
 
                     flash_set('success', 'Your password has been successfully reset! You can now sign in with your new credentials.');
                     header('Location: ' . ($actor === 'admin' ? 'admin/login.php' : 'login.php'));

@@ -4,6 +4,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth_guard.php';
 require_once __DIR__ . '/includes/services/validators.php';
 require_once __DIR__ . '/includes/services/mailer.php';
+require_once __DIR__ . '/includes/services/password_history.php';
+require_once __DIR__ . '/includes/services/alerts.php';
 
 send_no_cache_headers();
 require_login('login.php');
@@ -49,18 +51,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $error_message = 'Your new password cannot be identical to your current password.';
                     } elseif ($newPassword !== $confirmPassword) {
                         $error_message = 'New password and confirmation password do not match.';
+                    } elseif (is_password_in_history($pdo, $userId, $newPassword)) {
+                        // Handbook §11: refuse reuse of the last 3 passwords (P3-17)
+                        $error_message = 'You cannot reuse a recent password.';
                     } else {
                         $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
                         $updateStmt = $pdo->prepare('UPDATE users SET password = ? WHERE id = ?');
                         $updateStmt->execute([$newHash, $userId]);
+                        record_password_history($pdo, $userId, $newPassword);
 
                         log_event($pdo, 'password_change_success', 'user', $userId, $userEmail);
 
-                        // Send security notification email
-                        $noticeHtml = "<p>Hello " . htmlspecialchars($userName) . ",</p>"
-                                    . "<p>Your GP Collective account password was successfully updated on " . date('M j, Y g:i A') . ".</p>"
-                                    . "<p>If you did not perform this change, please contact campus administration immediately to secure your account.</p>";
-                        send_email($userEmail, $userName, 'Security Alert: Password Changed — GP Collective', $noticeHtml);
+                        // Send owner alert: "Your password was changed" (handbook §9)
+                        send_password_changed_alert($pdo, $user);
 
                         flash_set('success', 'Your password has been changed successfully.');
                         header('Location: change_password.php');
@@ -164,9 +167,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     New Password <span style="color:#ef4444;">*</span>
                 </label>
                 <div style="position:relative;">
-                    <input type="password" id="new_password" name="new_password" required minlength="10"
+                    <input type="password" id="new_password" name="new_password" required minlength="8"
                            class="form-control" style="width:100%;padding:0.7rem 2.5rem 0.7rem 0.9rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.95rem;"
-                           placeholder="At least 10 characters with mixed cases & symbols">
+                           placeholder="At least 8 characters (course value)">
                     <button type="button" onclick="togglePass('new_password', this)" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;">
                         <i data-lucide="eye" width="18" height="18"></i>
                     </button>
