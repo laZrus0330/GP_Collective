@@ -1,38 +1,44 @@
-# O — Test Accounts (Handbook §16.2 / A: "Test accounts")
+# Test Accounts (Handbook §16.2 / A: "Test accounts")
 
-**Documented 20 November 2026.** Accounts are demo data used in the live demo; delete them after the presentation or rotate the passwords.
+**Updated 26 November 2026.** These are the current live database accounts created for the project/demo environment. Passwords are intentionally simple for testing; rotate them before any real deployment.
 
-> Note: These are "Demo Student One" / "Demo Student Two" — accounts named for the demo. In production they'd be real students.
+## Accounts
 
-| Role | Email (inbox) | Known password | Access |
-|---|---|---|---|
-| Student 1 | `student1@carsu.edu.ph` | `StudentPass123!` | Login, store, forgot/reset flows |
-| Student 2 | `student2@carsu.edu.ph` | `StudentPass456!` | Same, for 2-user demos |
-| Admin | `admin@carsu.edu.ph` | `DemoAdmin2026!` | Admin dashboard, monitoring log, flags |
+| Role | ID | Full name | Email | Username | Password | Campus | Status |
+|---|---|---|---|---|---|---|---|
+| Admin | ADM-0001 | GP Collective Admin | `admin@carsu.edu.ph` | `admin` | `Admin123!` | Main | active |
+| Student | 2026-0101 | CSU Student 01 | `student01@carsu.edu.ph` | `student01` | `Student01!` | Main | active |
+| Student | 2026-0102 | CSU Student 02 | `student02@carsu.edu.ph` | `student02` | `Student02!` | Main | active |
+| Student | 2026-0103 | CSU Student 03 | `student03@carsu.edu.ph` | `student03` | `Student03!` | Main | active |
+| Student | 2026-0104 | CSU Student 04 | `student04@carsu.edu.ph` | `student04` | `Student04!` | Main | active |
+| Student | 2026-0105 | CSU Student 05 | `student05@carsu.edu.ph` | `student05` | `Student05!` | Main | active |
+| Student | 2026-0106 | CSU Student 06 | `student06@carsu.edu.ph` | `student06` | `Student06!` | Main | active |
+| Student | 2026-0107 | CSU Student 07 | `student07@carsu.edu.ph` | `student07` | `Student07!` | Main | active |
+| Student | 2026-0108 | CSU Student 08 | `student08@csucc.edu.ph` | `student08` | `Student08!` | Cabadbaran | active |
+| Student | 2026-0109 | CSU Student 09 | `student09@csucc.edu.ph` | `student09` | `Student09!` | Cabadbaran | active |
+| Student | 2026-0110 | CSU Student 10 | `student10@csucc.edu.ph` | `student10` | `Student10!` | Cabadbaran | active |
 
-### Security questions & answers (shared, canonical)
+## Security questions & answers (default for all students)
 
-`student1` (id 15, username `student1`) and `student2` (id 16, username `student2`)
-have three hand-picked security questions each. The forgot/reset flow asks these;
-the same answers work (case-insensitive, letters/spaces only):
+All student accounts have the same 3 default security questions set (3/3). Answers are case-insensitive in the app.
 
-| User | Q1 | A1 | Q2 | A2 | Q3 | A3 |
-|---|---|---|---|---|---|---|
-| Student 1 (`student1@carsu.edu.ph`) | 1. First pet? | `Bantay` | 4. Mother's maiden first name? | `Maria` | 7. Elementary school? | `Central Elementary School` |
-| Student 2 (`student2@carsu.edu.ph`) | 1. First pet? | `Brownie` | 3. Favorite high-school teacher? | `Reyes` | 8. First dish you cooked? | `Adobo` |
+| # | Question | Answer |
+|---:|---|---|
+| 1 | What was the name of your first pet? | `Blue` |
+| 2 | Who was your best friend in elementary school? | `Alex` |
+| 3 | Who was your favorite teacher in high school? | `Maria` |
 
-**Do not register a new demo user with answers you need to remember — the
-reset flow needs them.** Adding a user is done via normal registration, and
-`includes/services/answers.php` + `database/migrations/` hold the helper and
-the matching schema.
+**Applies to:** `student01`–`student10`.
 
-**Demo scripts using them (6-minute flow, §17):**
-1. Fresh demo account: register `demo01@carsu.edu.ph`, OTP-verify → log in, fail 3 times (alert email arrives), run forgot flow, run change, run monitor, open dashboard.
-2. Admin: log in as `admin@carsu.edu.ph` / `DemoAdmin2026!` → open dashboard.
-3. Forgot/reset: request code on a student account, verify question answer, new password.
-4. Lockout: after 3 failures, see the 15 s countdown, then wait/observe.
+**Admin note:** the admin account does not use the student security-question flow.
 
-**Where to look:** OTPs are dispatched via SMTP or logged to `uploads/mail_logs/outbox.log` (offline fallback), which now holds only redacted codes.
+**Quick checks:**
+1. **Admin:** sign in at `admin/login.php` with `admin@carsu.edu.ph` / `Admin123!`.
+2. **Student:** sign in at `login.php` with any `student01`–`student10` account above.
+3. **Forgot/reset:** use a student account, answer the 3 default questions (`Blue`, `Alex`, `Maria`), then complete OTP/reset.
+4. **Lockout:** 3 failed logins shows countdown/forgot link; higher tiers apply per handbook.
+
+**Where to look:** OTPs are dispatched via SMTP or logged to `uploads/mail_logs/outbox.log` (offline fallback), which stores redacted codes.
 
 ---
 
