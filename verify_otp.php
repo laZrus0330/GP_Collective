@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $newCode = generate_otp($pdo, $email, $purpose, $userId);
                 if ($newCode === '') {
-                    $error_message = 'You have reached the resend limit (3 codes per 15 minutes). Please use your latest code or try again later.';
+                    $error_message = 'You have reached the resend limit (3 resends per 15 minutes). Please use your latest code or try again later.';
                 } else {
                     send_otp_email($email, $newCode, $purpose, $fullName);
                     log_event($pdo, 'otp_resend', 'user', $userId, $email, ['purpose' => $purpose]);
@@ -281,9 +281,11 @@ $maskedEmail = mask_email($email);
                             autocomplete="one-time-code"
                             autofocus
                             required
+                            value=""
                         >
                         <small style="display:block;margin-top:0.4rem;font-size:0.75rem;color:var(--text-secondary);">
                             Valid for 5 minutes &bull; Single-use only
+                            <span id="otp-expiry-countdown" style="display:block;margin-top:0.2rem;font-weight:600;"></span>
                         </small>
                     </div>
 
@@ -351,13 +353,38 @@ $maskedEmail = mask_email($email);
     // Auto-submit once 6 digits are typed
     const otpInput = document.getElementById('otp-code');
     if (otpInput) {
-        otpInput.addEventListener('input', (e) => {
+        otpInput.addEventListener('input', () => {
             otpInput.value = otpInput.value.replace(/\D/g, '');
             if (otpInput.value.length === 6) {
                 document.getElementById('otp-form').submit();
             }
         });
     }
+
+    // Simple expiry countdown (5 minutes from page load; server enforces real expiry)
+    const expiryEl = document.getElementById('otp-expiry-countdown');
+    let expirySeconds = <?= (int) (defined('OTP_TTL_MINUTES') ? OTP_TTL_MINUTES * 60 : 300) ?>;
+    const renderExpiry = () => {
+        if (!expiryEl) return;
+        const m = Math.floor(Math.max(0, expirySeconds) / 60);
+        const s = Math.max(0, expirySeconds) % 60;
+        expiryEl.textContent = expirySeconds > 0
+            ? `Expires in ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+            : 'Code may have expired. Request a new code.';
+    };
+    renderExpiry();
+    const expiryTimer = setInterval(() => {
+        expirySeconds--;
+        renderExpiry();
+        if (expirySeconds <= 0) clearInterval(expiryTimer);
+    }, 1000);
+
+    <?php if (!empty($error_message)): ?>
+    if (otpInput) {
+        otpInput.value = '';
+        otpInput.focus();
+    }
+    <?php endif; ?>
 </script>
 </body>
 </html>

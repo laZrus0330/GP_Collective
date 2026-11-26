@@ -348,7 +348,7 @@ function regFieldAnchor(string $field): string
                         <label class="form-label" for="reg-password"><i data-lucide="lock"></i> Password</label>
                         <div class="input-wrapper has-toggle">
                             <input type="password" name="password" class="form-control" id="reg-password"
-                                placeholder="Min. 8 characters" required oninput="checkPasswordStrength()">
+                                placeholder="At least 8 characters" required oninput="checkPasswordStrength()">
                             <button type="button" class="password-toggle" data-target="reg-password" aria-label="Toggle visibility">
                                 <i data-lucide="eye"></i>
                             </button>

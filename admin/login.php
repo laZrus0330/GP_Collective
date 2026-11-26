@@ -123,7 +123,9 @@
                 </form>
 
                 <div class="auth-footer">
-                    Need an admin account? <a href="register.php">Register here</a>
+                    <a href="../forgot_password.php">Forgot password?</a><br>
+                    Need an admin account? <a href="register.php">Register here</a><br>
+                    <a href="../index.php">Back to store</a>
                 </div>
 
             </div>

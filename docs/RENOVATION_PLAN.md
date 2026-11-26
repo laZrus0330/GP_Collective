@@ -230,11 +230,11 @@ grep before deletion).
 
 **Goal:** finish the deferred Wave 3 items without changing the design system.
 
-- [ ] OTP page: live “Expires in MM:SS” countdown.
-- [ ] OTP page: refocus/clear the code field after an error.
-- [ ] OTP resend: show the real “3 resends per 15 minutes” cap message.
-- [ ] Admin login: “Forgot password?” and “Back to store” links.
-- [ ] Copy/pass: verify password text is consistently “At least 8 characters”
+- [x] OTP page: live “Expires in MM:SS” countdown.
+- [x] OTP page: refocus/clear the code field after an error.
+- [x] OTP resend: show the real “3 resends per 15 minutes” cap message.
+- [x] Admin login: “Forgot password?” and “Back to store” links.
+- [x] Copy/pass: verify password text is consistently “At least 8 characters”
       and OTP text says 5 minutes.
 
 ### Acceptance

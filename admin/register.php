@@ -196,7 +196,7 @@
                             </label>
                             <div class="input-wrapper has-toggle">
                                 <input type="password" name="password" class="form-control" id="adm-password"
-                                    placeholder="Min. 8 characters" required>
+                                    placeholder="At least 8 characters" required>
                                 <button type="button" class="password-toggle" data-target="adm-password" aria-label="Toggle visibility">
                                     <i data-lucide="eye"></i>
                                 </button>
