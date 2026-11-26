@@ -164,10 +164,10 @@ resolved dynamically by `get_security_setting()` via
       (`.faculty-active`, `#fields-faculty`, old role-slider/toggle layout) but
       keep base `.role-fields-track` / `#fields-student` if the student pane
       still uses them.
-- [ ] `assets/css/admin.css`: remove clearly dead legacy blocks reported by the
+- [x] `assets/css/admin.css`: remove clearly dead legacy blocks reported by the
       audit (old dashboard/profile/store-placeholder classes) only after a
       page-by-page class grep.
-- [ ] Do not bulk-delete shared-looking classes without checking every admin
+- [x] Do not bulk-delete shared-looking classes without checking every admin
       page.
 
 ### 2.5 Assets and tooling

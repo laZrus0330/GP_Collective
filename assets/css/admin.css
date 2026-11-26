@@ -185,8 +185,7 @@ a:hover {
 .campus-stat-bar__label span:last-child,
 .table td strong,
 .nav-item__pill,
-.badge,
-.badge-id {
+.badge {
     font-variant-numeric: tabular-nums;
 }
 
@@ -320,18 +319,6 @@ a:hover {
     text-transform: uppercase;
     letter-spacing: 0.5px;
     border: 1px solid transparent;
-}
-
-.campus-indicator--main {
-    background-color: rgba(23, 107, 69, 0.25);
-    color: #a4d8bf;
-    border-color: rgba(23, 107, 69, 0.4);
-}
-
-.campus-indicator--cabadbaran {
-    background-color: rgba(13, 92, 117, 0.25);
-    color: #93c5fd;
-    border-color: rgba(13, 92, 117, 0.4);
 }
 
 /* Sidebar Navigation Items */
@@ -600,29 +587,6 @@ a:hover {
 }
 .badge--neutral::before { background-color: #9ca3af; }
 
-/* ─── 6B. ID / Reference Chip (.badge-id) ───────────────────────────────── */
-/*
- * Used for: GPC-2026-0008, student IDs like 2021-0281
- * Design: Rectangular chip, monospace font, left colored accent border,
- *         neutral gray background — reads like a database key / code tag
- */
-.badge-id {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 8px;
-    border-radius: 5px;
-    border: 1px solid var(--chip-border);
-    border-left: 3px solid var(--chip-accent);
-    background-color: var(--chip-bg);
-    color: var(--chip-text);
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-    line-height: 1.4;
-}
-
 /* ─── 6C. Campus / Location Badge (.badge-campus) ───────────────────────── */
 /*
  * Used for: Main campus, Cabadbaran campus
@@ -648,18 +612,6 @@ a:hover {
     content: '⊙';
     font-size: 0.8em;
     opacity: 0.75;
-}
-
-.badge-campus--main {
-    background-color: var(--campus-main-bg);
-    color: var(--campus-main-text);
-    border-color: var(--campus-main-border);
-}
-
-.badge-campus--cabadbaran {
-    background-color: var(--campus-cabadbaran-bg);
-    color: var(--campus-cabadbaran-text);
-    border-color: var(--campus-cabadbaran-border);
 }
 
 /* ─── 6D. Role / Category Tag (.badge-role) ─────────────────────────────── */
@@ -1105,13 +1057,6 @@ a:hover {
     margin-top: 4px;
 }
 
-.form-error {
-    font-size: 0.8rem;
-    color: var(--color-danger);
-    margin-top: 4px;
-    font-weight: 500;
-}
-
 /* Filter bar inline forms */
 .filter-bar {
     display: flex;
@@ -1245,12 +1190,7 @@ a:hover {
     padding: 48px 24px;
 }
 
-.empty-state__icon {
-    width: 48px;
-    height: 48px;
-    margin: 0 auto 16px;
-    color: var(--color-text-light);
-}
+
 
 .empty-state__title {
     font-size: 1.1rem;
@@ -1288,8 +1228,7 @@ a:hover {
     gap: 6px;
 }
 
-.pagination__btn,
-.pagination__link {
+.pagination__btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1305,22 +1244,19 @@ a:hover {
     transition: all 0.15s ease;
 }
 
-.pagination__btn:hover:not(.pagination__btn--disabled),
-.pagination__link:hover:not(.pagination__link--disabled) {
+.pagination__btn:hover:not(.pagination__btn--disabled) {
     background-color: var(--color-bg-subtle);
     border-color: var(--color-border-dark);
 }
 
-.pagination__btn--active,
-.pagination__link--active {
+.pagination__btn--active {
     background-color: var(--color-csu-green) !important;
     color: #ffffff !important;
     border-color: var(--color-csu-green) !important;
     font-weight: 600;
 }
 
-.pagination__btn--disabled,
-.pagination__link--disabled {
+.pagination__btn--disabled {
     opacity: 0.4;
     cursor: not-allowed;
     pointer-events: none;
@@ -2316,15 +2252,7 @@ textarea.form-control {
     color: var(--gold-dark);
 }
 
-.btn-danger {
-    background: var(--error);
-    color: var(--white);
-}
 
-.btn-danger:hover {
-    background: #A93226;
-    transform: translateY(-1px);
-}
 
 .btn-green {
     background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
