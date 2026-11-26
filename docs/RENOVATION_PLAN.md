@@ -4,7 +4,8 @@
 **Scope:** `C:\xampp\HTDocs\GP_Collective`  
 **Basis:** read-only audit of the current tree, plus `docs/NEXT_STEPS_PLAN.md`,
 `docs/UX_IMPROVEMENT_PLAN.md`, and `docs/FINAL_STATUS.md`.  
-**Status:** proposed — documentation only; no application code changed by this plan.
+**Status:** Phase 0–1 complete (26 Nov 2026); Phase 2 pending. Phase 1 changed
+docs/setup files only — no application logic changed.
 
 ## Assumption
 
@@ -37,16 +38,16 @@ If a visual redesign is wanted, treat it as a separate Track B after this plan.
 
 **Goal:** make every later change reversible.
 
-- [ ] Confirm working tree is clean.
-- [ ] Create a local tag: `pre-renovation-2026-11-26`.
-- [ ] Back up the live database outside the repo (temp folder is fine).
-- [ ] Record the baseline:
-  - `php -l` on all PHP files,
-  - existing `tests/*` results,
+- [x] Confirm working tree is clean.
+- [x] Create a local tag: `pre-renovation-2026-11-26`.
+- [x] Back up the live database outside the repo (temp folder is fine).
+- [x] Record the baseline:
+  - `php -l` on all PHP files (64 files, 0 failures),
+  - existing `tests/*` results (registration 38/38; lockout 0 failures),
   - HTTP status for `/`, `login.php`, `register.php`, `forgot_password.php`,
-    `admin/login.php`,
+    `admin/login.php` (all 200),
   - no new PHP fatal/warning lines in Apache/PHP logs.
-- [ ] Confirm demo accounts from `docs/TEST_ACCOUNTS.md` still exist.
+- [x] Confirm demo accounts from `docs/TEST_ACCOUNTS.md` still exist.
 
 **Exit:** tag exists, baseline recorded, rollback is one command.
 
@@ -89,13 +90,21 @@ missing files or an outdated schema.
    app; real credentials live in `C:\xampp\secure_credentials`”. Current code
    never reads `.env`.
 
+**Completed (26 Nov 2026):** all seven tasks applied. `README.md` and
+`database/README.md` were rewritten around the current student-only system;
+`docs/STRUCTURE.md` no longer points at `database/seeds/`; the duplicate doc
+entry in `docs/FINAL_STATUS.md` was fixed and this plan was linked;
+`docs/AI_PROMPT_SECURITY.md` is marked archival; `database/schema.sql` and
+`database/sample_data.sql` moved to `database/legacy/` with a warning README;
+`.env.example` was removed because no code loads it.
+
 ### Acceptance
 
 - No README/database doc references a missing file.
 - A fresh setup can follow exactly one documented path.
 - `grep` for `seed_admin.php` and `database/seeds` returns only an intentional
   historical note (or nothing).
-- No code changes yet.
+- No application code changes.
 
 **Commit:** `docs: make setup and architecture docs match the current system`
 

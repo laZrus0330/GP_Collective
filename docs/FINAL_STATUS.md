@@ -2,8 +2,9 @@
 
 ## 1. Snapshot
 
-- **Repo:** `C:\xampp\HTdocs\GP_Collective`, branch `main` — 21+ commits (retrofit launch, Nov 18)
-- **Key docs:** `docs/SYSTEM_PROPOSAL.md` (Appendix A), `docs/THREAT_MODEL.md` (Appendix B), `docs/DESIGN_DECISIONS.md`, `docs/PRIVACY_NOTE.md`, `docs/ERROR_MESSAGE_MAPPING.md`, `docs/TEST_ACCOUNTS.md`, `docs/SYSTEM_PROPOSAL.md`
+- **Repo:** `C:\xampp\HTDocs\GP_Collective`, branch `main` — 21+ commits (retrofit launch, Nov 18)
+- **Key docs:** `docs/SYSTEM_PROPOSAL.md` (Appendix A), `docs/THREAT_MODEL.md` (Appendix B), `docs/DESIGN_DECISIONS.md`, `docs/PRIVACY_NOTE.md`, `docs/ERROR_MESSAGE_MAPPING.md`, `docs/TEST_ACCOUNTS.md`
+- **Renovation plan:** `docs/RENOVATION_PLAN.md` (26 Nov 2026)
 - **DB:** 9 users, 61 security_events, 1 active flag, `security_events` never deleted (append-only)
 
 ## 2. Handbook compliance, final per section

@@ -1,33 +1,76 @@
 # GP Collective — Database Documentation
 
-This directory contains the database structure, seed data, and schema migrations for GP Collective.
+This directory contains the canonical database snapshots, upgrade migrations,
+and archived pre-handbook files.
 
-## Directory Structure
+## Canonical files
 
 ```
 database/
-├── schema.sql                     # Full canonical database schema
-├── sample_data.sql                # Seed data for categories, products, test users, and orders
-├── migrations/
-│   └── admin_migration.sql        # Migration for admin activity logs, invitations, and soft-deletes
-└── seeds/
-    └── seed_admin.php             # Initial administrator account generator
+├── gp_collective_dump.sql          # Full restore: current schema + demo data
+├── gp_collective_schema_only.sql   # Empty schema only
+├── migrations/                     # Historical upgrade migrations
+├── legacy/                         # Old schema/seed (do not use for setup)
+└── README.md
 ```
 
-## Quick Setup
+- **`gp_collective_dump.sql`** — use this for a complete demo restore. It
+  includes the current table shape and the seeded demo accounts.
+- **`gp_collective_schema_only.sql`** — use this when you want an empty database
+  with the current structure.
+- **`migrations/`** — use these only when upgrading an older database. For a
+  fresh install, the two snapshots above already contain the final shape.
+- **`legacy/`** — `schema.sql` and `sample_data.sql` predate the IT 107
+  handbook retrofit. They are kept for history and must **not** be used to set
+  up the current system.
 
-### 1. Create the Database & Schema
-```bash
-mysql -u root -p < database/schema.sql
+## Restore
+
+```powershell
+# Full demo database
+C:\xampp\mysql\bin\mysql.exe -u root -p gp_collective < database\gp_collective_dump.sql
+
+# Empty schema
+C:\xampp\mysql\bin\mysql.exe -u root -p gp_collective < database\gp_collective_schema_only.sql
 ```
 
-### 2. Populate Sample Data (Optional)
-```bash
-mysql -u root -p gp_collective < database/sample_data.sql
+Create the database first if it does not exist:
+
+```sql
+CREATE DATABASE gp_collective
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
 ```
 
-### 3. Run the Admin Seeder
-```bash
-php database/seeds/seed_admin.php
-```
-Or in a web browser: `http://localhost/GP_Collective/seed_admin.php`
+The application connects with the runtime account from
+`C:\xampp\secure_credentials\gp_collective_credentials.php` (DML only:
+`SELECT`, `INSERT`, `UPDATE`, `DELETE`). Schema changes need a separate
+DDL-capable account.
+
+## Upgrades
+
+The live database records applied migrations in `schema_migrations`. If you are
+upgrading an existing installation, apply the files in `migrations/` in the
+order they were committed, and check `schema_migrations` before re-running
+anything. Each migration is written to be idempotent where practical.
+
+Notable migrations:
+
+| File | Purpose |
+|---|---|
+| `security_migration.sql` | OTPs, login attempts, lockouts, security events, settings |
+| `admin_migration.sql` | Admin activity logs, invitations, soft-deletes |
+| `handbook_registration_fields.sql` | Handbook registration columns |
+| `handbook_security_flags_shape.sql` | Security-flag dedupe/severity shape |
+| `add_inactive_status_migration.sql` | Adds the `inactive` account status |
+| `it107_upgrade_migration.sql` | IT 107 dual-key/security upgrade |
+| `phone_tag_varchar_migration.sql` | Widens `users.phone_tag` to `VARCHAR(64)` |
+
+## Demo accounts
+
+See `docs/TEST_ACCOUNTS.md`. Demo credentials are for local demonstration only.
+
+## Before publishing
+
+`gp_collective_dump.sql` contains demo accounts, password hashes, and security
+event history. Review/sanitize it before putting it in a public repository.

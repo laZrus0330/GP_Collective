@@ -71,7 +71,7 @@ views/ are consumed last by pages, never by handlers or services
 | Admin-only HTML partial | `admin/includes/views/` |
 | Deployment/AI/security constant set | `config/` |
 | A new DB table/adjustment | new numbered file in `database/migrations/` |
-| A one-shot seeder | `database/seeds/` (CLI guard + post-run deletion note) |
+| A one-shot seeder or repair script | `scripts/` (CLI guard; do not add a `database/seeds/` path) |
 | Scheduled/CLI automation | `scripts/` + CLI-only guard (see `scripts/monitor.php` header) |
 | Bundled third-party library (manual, no Composer) | `libs/<libname>/` |
 | Documentation | `docs/` |
@@ -80,8 +80,8 @@ views/ are consumed last by pages, never by handlers or services
 
 - Always `require_once __DIR__ . '/...'` with the explicit relative path —
   never bare `require 'includes/db.php'` (CWD-dependent; silently breaks under
-  CLI schedulers). Example: `database/seeds/seed_admin.php` uses
-  `__DIR__ . '/../../includes/core/db.php'` precisely for this reason.
+  CLI schedulers). Example: `scripts/monitor.php` uses
+  `__DIR__ . '/../config/security_config.php'` precisely for this reason.
 - Depth map for the private tree:
   - `includes/core|services|handlers/*.php` → project root is `../../`
   - `admin/includes/*` → project root is `../../`
