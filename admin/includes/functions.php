@@ -187,22 +187,6 @@ if (!function_exists('flash_set')) {
 }
 
 /**
- * Retrieve and clear a flash message from the session.
- * Returns null if no message with that key exists.
- */
-if (!function_exists('flash_get')) {
-    function flash_get(string $key): ?array
-    {
-        if (!isset($_SESSION['flash'][$key])) {
-            return null;
-        }
-        $flash = $_SESSION['flash'][$key];
-        unset($_SESSION['flash'][$key]);
-        return $flash;
-    }
-}
-
-/**
  * Render all pending flash messages as HTML and clear them.
  * Call inside header.php or at the top of the page content area.
  */

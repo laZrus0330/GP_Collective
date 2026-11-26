@@ -269,39 +269,6 @@ function insert_ip_block(PDO $pdo, string $actorType = 'user', int $blockMinutes
 }
 
 /**
- * Check whether the current client IP address has exceeded the hourly failure cap.
- *
- * @param PDO    $pdo
- * @param string $actorType 'user' | 'admin'
- * @return bool
- */
-function is_ip_throttled(PDO $pdo, string $actorType = 'user'): bool
-{
-    $limit = (int) get_security_setting($pdo, "ip_throttle_limit_users", '15');
-    if ($limit <= 0) {
-        return false;
-    }
-
-    $ip = client_ip();
-    $sql = 'SELECT COUNT(*) as fail_count
-            FROM login_attempts
-            WHERE actor_type = ?
-              AND ip_address = ?
-              AND success = 0
-              AND attempted_at >= (CURRENT_TIMESTAMP - INTERVAL 1 HOUR)';
-
-    try {
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([$actorType, $ip]);
-        $row = $stmt->fetch();
-        return $row && ((int) $row['fail_count'] >= $limit);
-    } catch (PDOException $e) {
-        error_log('[GP Collective] IP throttle error: ' . $e->getMessage());
-        return false;
-    }
-}
-
-/**
  * Check whether CAPTCHA challenge is required for an upcoming login attempt.
  *
  * @param PDO    $pdo

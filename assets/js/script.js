@@ -1,140 +1,8 @@
 /**
  * Campus Merch UX Script
  * Handles password visibility, live password strength meter, 
- * live campus detection based on CSU email domain, client-side
- * validation, and the registration role-toggle animation.
+ * live campus detection based on CSU email domain, and client-side validation.
  */
-
-/* ── Registration Role Toggle ─────────────────────────────────────────── */
-function switchRole(role) {
-    const slider      = document.getElementById('role-slider');
-    const btnStudent  = document.getElementById('toggle-student');
-    const btnFaculty  = document.getElementById('toggle-faculty');
-    const track       = document.getElementById('role-fields-track');
-    const roleInput   = document.getElementById('reg-role');
-
-    if (!slider || !track) return;
-
-    // Sync shared visible values (full name, email) between panels
-    const nameS  = document.getElementById('reg-full-name-s');
-    const nameF  = document.getElementById('reg-full-name-f');
-    const emailS = document.getElementById('reg-email-s');
-    const emailF = document.getElementById('reg-email-f');
-
-    if (role === 'student') {
-        // Carry over values from faculty panel -> student panel
-        if (nameF && nameS)   nameS.value  = nameF.value;
-        if (emailF && emailS) emailS.value = emailF.value;
-
-        slider.classList.remove('faculty');
-        btnStudent.classList.add('active');
-        btnFaculty.classList.remove('active');
-
-        // Smoothly slide track to 0% (Student panel)
-        track.classList.remove('faculty-active');
-
-        // Sync form fields that POST
-        syncStudentFields();
-
-        // Re-run campus detection on student email
-        triggerCampusDetection('reg-email-s', 'campus-detection-info');
-
-    } else {
-        // Carry over values from student panel -> faculty panel
-        if (nameS && nameF)   nameF.value  = nameS.value;
-        if (emailS && emailF) emailF.value = emailS.value;
-
-        slider.classList.add('faculty');
-        btnFaculty.classList.add('active');
-        btnStudent.classList.remove('active');
-
-        // Smoothly slide track to -50% (Faculty panel)
-        track.classList.add('faculty-active');
-
-        // Sync form fields that POST
-        syncFacultyFields();
-
-        // Re-run campus detection on faculty email
-        triggerCampusDetection('reg-email-f', 'campus-detection-info-f');
-    }
-
-    if (roleInput) roleInput.value = role;
-
-    // Re-init lucide icons (new icons may have appeared)
-    if (window.lucide) lucide.createIcons();
-
-    // Update submit button label
-    const submitBtn = document.getElementById('reg-submit-btn');
-    if (submitBtn) {
-        submitBtn.textContent = role === 'faculty_staff'
-            ? 'Create Account'
-            : 'Create Account';
-    }
-}
-
-/**
- * Copy faculty-panel input values into hidden POST-able fields.
- * We use the student panel's named inputs as the source of truth for POST.
- * So when faculty is active, we mirror faculty inputs -> student named inputs.
- */
-function syncFacultyFields() {
-    // full_name: student panel input has name="full_name" — mirror from faculty
-    const nameF  = document.getElementById('reg-full-name-f');
-    const nameS  = document.getElementById('reg-full-name-s');
-    const emailF = document.getElementById('reg-email-f');
-    const emailS = document.getElementById('reg-email-s');
-    const empId  = document.getElementById('reg-employee-id');
-    const stuId  = document.getElementById('reg-student-id');
-    const deptEl = document.getElementById('reg-department');
-    const courseEl = document.getElementById('reg-course');
-
-    if (nameF && nameS)     nameS.value  = nameF.value;
-    if (emailF && emailS)   emailS.value = emailF.value;
-    if (empId && stuId)     stuId.value  = empId.value;
-    if (deptEl && courseEl) courseEl.value = ''; // clear course when faculty
-}
-
-function syncStudentFields() {
-    const nameS  = document.getElementById('reg-full-name-s');
-    const nameF  = document.getElementById('reg-full-name-f');
-    const emailS = document.getElementById('reg-email-s');
-    const emailF = document.getElementById('reg-email-f');
-    if (nameS && nameF)   nameF.value  = nameS.value;
-    if (emailS && emailF) emailF.value = emailS.value;
-}
-
-/**
- * Live-sync faculty fields into named POST inputs on every keystroke
- * (so form submission always picks up the latest values).
- */
-function bindFacultyLiveSync() {
-    const fields = [
-        ['reg-full-name-f',  'reg-full-name-s'],
-        ['reg-email-f',      'reg-email-s'],
-        ['reg-employee-id',  'reg-student-id'],
-    ];
-    fields.forEach(([srcId, destId]) => {
-        const src  = document.getElementById(srcId);
-        const dest = document.getElementById(destId);
-        if (src && dest) {
-            src.addEventListener('input', () => {
-                const role = document.getElementById('reg-role');
-                if (role && role.value === 'faculty_staff') {
-                    dest.value = src.value;
-                }
-            });
-        }
-    });
-    // Also clear course when dept changes
-    const deptEl   = document.getElementById('reg-department');
-    const courseEl = document.getElementById('reg-course');
-    if (deptEl && courseEl) {
-        deptEl.addEventListener('change', () => {
-            const role = document.getElementById('reg-role');
-            if (role && role.value === 'faculty_staff') courseEl.value = '';
-        });
-    }
-}
 
 /** Trigger campus detection on a specific email input + badge pair */
 function triggerCampusDetection(emailId, badgeId) {
@@ -181,43 +49,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 2. Live Campus Detection on Email Inputs (student + faculty panels)
-    // Student panel
+    // 2. Live Campus Detection on the student email input
     const emailInputS = document.getElementById('reg-email-s');
     const campusBoxS  = document.getElementById('campus-detection-info');
     if (emailInputS && campusBoxS) {
         emailInputS.addEventListener('input', () => triggerCampusDetection('reg-email-s', 'campus-detection-info'));
         triggerCampusDetection('reg-email-s', 'campus-detection-info');
-    }
-    // Faculty panel
-    const emailInputF = document.getElementById('reg-email-f');
-    const campusBoxF  = document.getElementById('campus-detection-info-f');
-    if (emailInputF && campusBoxF) {
-        emailInputF.addEventListener('input', () => triggerCampusDetection('reg-email-f', 'campus-detection-info-f'));
-    }
-    // Admin registration email
-    const admEmailInput = document.getElementById('adm-email');
-    const admCampusBox  = document.getElementById('adm-campus-info');
-    if (admEmailInput && admCampusBox) {
-        const updateAdmCampusBadge = () => {
-            const email = admEmailInput.value.trim().toLowerCase();
-            if (email.endsWith('@carsu.edu.ph')) {
-                admCampusBox.className = 'adm-campus-chip detected-main';
-                admCampusBox.innerHTML = '<i data-lucide="map-pin" width="13" height="13"></i> <strong>Detected campus:</strong> CSU Main Campus (Ampayon, Butuan)';
-            } else if (email.endsWith('@csucc.edu.ph')) {
-                admCampusBox.className = 'adm-campus-chip detected-cabadbaran';
-                admCampusBox.innerHTML = '<i data-lucide="map-pin" width="13" height="13"></i> <strong>Detected campus:</strong> CSU Cabadbaran Campus';
-            } else if (email.length > 0) {
-                admCampusBox.className = 'adm-campus-chip detected-invalid';
-                admCampusBox.innerHTML = '<i data-lucide="alert-triangle" width="13" height="13"></i> <strong>Note:</strong> Email must be @carsu.edu.ph or @csucc.edu.ph';
-            } else {
-                admCampusBox.className = 'adm-campus-chip neutral';
-                admCampusBox.innerHTML = '<i data-lucide="info" width="13" height="13"></i> Enter your CSU email to detect your campus';
-            }
-            if (window.lucide) lucide.createIcons();
-        };
-        admEmailInput.addEventListener('input', updateAdmCampusBadge);
-        updateAdmCampusBadge();
     }
     // Legacy: login page (single email field)
     const emailInputLegacy = document.getElementById('reg-email');
@@ -242,15 +79,6 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         emailInputLegacy.addEventListener('input', updateCampusBadge);
         updateCampusBadge();
-    }
-
-    // 3. Bind live-sync for faculty form fields -> named POST inputs
-    bindFacultyLiveSync();
-
-    // 4. On page load, restore role toggle state (e.g. after PHP validation fails)
-    const storedRole = document.getElementById('reg-role');
-    if (storedRole && storedRole.value === 'faculty_staff') {
-        switchRole('faculty_staff');
     }
 
     // Helper function to show/hide field errors cleanly
@@ -407,9 +235,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const regNameS = document.getElementById('reg-full-name-s');
     const regIdS   = document.getElementById('reg-student-id');
     const regEmailS= document.getElementById('reg-email-s');
-    const regNameF = document.getElementById('reg-full-name-f');
-    const regIdF   = document.getElementById('reg-employee-id');
-    const regEmailF= document.getElementById('reg-email-f');
     const regPwd   = document.getElementById('reg-password');
     const regConfPwd = document.getElementById('reg-confirm-password');
     const regPrivacyCheck = document.getElementById('reg-privacy-consent');
@@ -417,9 +242,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (regNameS) regNameS.addEventListener('input', () => clearFieldError(regNameS, 'reg-full-name-s-error'));
     if (regIdS)   regIdS.addEventListener('input',   () => clearFieldError(regIdS,   'reg-student-id-error'));
     if (regEmailS)regEmailS.addEventListener('input', () => clearFieldError(regEmailS, 'reg-email-s-error'));
-    if (regNameF) regNameF.addEventListener('input', () => clearFieldError(regNameF, 'reg-full-name-f-error'));
-    if (regIdF)   regIdF.addEventListener('input',   () => clearFieldError(regIdF,   'reg-employee-id-error'));
-    if (regEmailF)regEmailF.addEventListener('input', () => clearFieldError(regEmailF, 'reg-email-f-error'));
     if (regPwd)   regPwd.addEventListener('input',   () => clearFieldError(regPwd,   'reg-password-error'));
     if (regConfPwd) regConfPwd.addEventListener('input', () => clearFieldError(regConfPwd, 'reg-confirm-password-error'));
     if (regPrivacyCheck) regPrivacyCheck.addEventListener('change', () => {
@@ -430,56 +252,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const registerForm = document.getElementById('register-form');
     if (registerForm) {
         registerForm.addEventListener('submit', (e) => {
-            const roleInput = document.getElementById('reg-role');
-            const role = roleInput ? roleInput.value : 'student';
-
-            // Ensure synchronization right before submit
-            if (role === 'faculty_staff') {
-                syncFacultyFields();
-            } else {
-                syncStudentFields();
-            }
-
             let isValid = true;
 
-            if (role === 'student') {
-                // Student: Full Name
-                if (regNameS && !regNameS.value.trim()) {
-                    showFieldError(regNameS, 'reg-full-name-s-error', 'Please enter your full name.');
-                    isValid = false;
-                }
-                // Student: ID Format (4-4 or 3-5)
-                const studentIdRegex = /^(\d{4}-\d{4}|\d{3}-\d{5})$/;
-                if (regIdS && !studentIdRegex.test(regIdS.value.trim())) {
-                    showFieldError(regIdS, 'reg-student-id-error', 'Invalid Student ID format. Use 0000-0000 (e.g. 2021-0281) or 000-00000.');
-                    isValid = false;
-                }
-                // Student: Email
-                const emailValS = regEmailS ? regEmailS.value.trim().toLowerCase() : '';
-                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (!emailValS || !emailRegex.test(emailValS) || (!emailValS.endsWith('@carsu.edu.ph') && !emailValS.endsWith('@csucc.edu.ph'))) {
-                    showFieldError(regEmailS, 'reg-email-s-error', 'Please enter your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).');
-                    isValid = false;
-                }
-            } else {
-                // Faculty: Full Name
-                if (regNameF && !regNameF.value.trim()) {
-                    showFieldError(regNameF, 'reg-full-name-f-error', 'Please enter your full name.');
-                    isValid = false;
-                }
-                // Faculty: Employee ID (alphanumeric + hyphen, 3-20)
-                const empIdRegex = /^[A-Za-z0-9\-]{3,20}$/;
-                if (regIdF && !empIdRegex.test(regIdF.value.trim())) {
-                    showFieldError(regIdF, 'reg-employee-id-error', 'Invalid Employee ID format. Use letters, numbers, or hyphens (3–20 characters).');
-                    isValid = false;
-                }
-                // Faculty: Email
-                const emailValF = regEmailF ? regEmailF.value.trim().toLowerCase() : '';
-                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (!emailValF || !emailRegex.test(emailValF) || (!emailValF.endsWith('@carsu.edu.ph') && !emailValF.endsWith('@csucc.edu.ph'))) {
-                    showFieldError(regEmailF, 'reg-email-f-error', 'Please enter your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).');
-                    isValid = false;
-                }
+            // Full Name
+            if (regNameS && !regNameS.value.trim()) {
+                showFieldError(regNameS, 'reg-full-name-s-error', 'Please enter your full name.');
+                isValid = false;
+            }
+            // Student ID format (4-4 or 3-5)
+            const studentIdRegex = /^(\d{4}-\d{4}|\d{3}-\d{5})$/;
+            if (regIdS && !studentIdRegex.test(regIdS.value.trim())) {
+                showFieldError(regIdS, 'reg-student-id-error', 'Invalid Student ID format. Use 0000-0000 (e.g. 2021-0281) or 000-00000.');
+                isValid = false;
+            }
+            // Official CSU email
+            const emailValS = regEmailS ? regEmailS.value.trim().toLowerCase() : '';
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailValS || !emailRegex.test(emailValS) || (!emailValS.endsWith('@carsu.edu.ph') && !emailValS.endsWith('@csucc.edu.ph'))) {
+                showFieldError(regEmailS, 'reg-email-s-error', 'Please enter your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).');
+                isValid = false;
             }
 
             // Password length check
@@ -519,7 +310,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const admEmail    = document.getElementById('adm-email');
         const admPwd      = document.getElementById('adm-password');
         const admConfPwd  = document.getElementById('adm-confirm-password');
-        const admKey      = document.getElementById('adm-secret-key');
 
         if (admFullName) admFullName.addEventListener('input', () => clearFieldError(admFullName, 'adm-full-name-error'));
         if (admId)       admId.addEventListener('input',       () => clearFieldError(admId,       'adm-admin-id-error'));
@@ -530,7 +320,6 @@ document.addEventListener('DOMContentLoaded', () => {
             checkAdminPasswordStrength();
         });
         if (admConfPwd)  admConfPwd.addEventListener('input',  () => clearFieldError(admConfPwd,  'adm-confirm-password-error'));
-        if (admKey)      admKey.addEventListener('input',      () => clearFieldError(admKey,      'adm-secret-key-error'));
 
         admForm.addEventListener('submit', (e) => {
             let isValid = true;
@@ -566,11 +355,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (admPwd && admConfPwd && admPwd.value !== admConfPwd.value) {
                 showFieldError(admConfPwd, 'adm-confirm-password-error', 'Passwords do not match.');
-                isValid = false;
-            }
-
-            if (admKey && !admKey.value.trim()) {
-                showFieldError(admKey, 'adm-secret-key-error', 'Please enter the admin registration key.');
                 isValid = false;
             }
 
@@ -973,39 +757,10 @@ document.addEventListener('DOMContentLoaded', () => {
         lucide.createIcons();
     }
 
-    // 2. Admin Registration Campus Detection
-    const admEmail = document.getElementById('adm-email');
-    const admChip  = document.getElementById('adm-campus-info');
-    if (admEmail && admChip) {
-        const updateAdmCampusBadge = () => {
-            const v = admEmail.value.trim().toLowerCase();
-            if (v.endsWith('@carsu.edu.ph')) {
-                admChip.className = 'adm-campus-chip main';
-                admChip.innerHTML = '<i data-lucide="map-pin" width="13" height="13"></i> Campus detected: <strong>CSU Main Campus</strong>';
-            } else if (v.endsWith('@csucc.edu.ph')) {
-                admChip.className = 'adm-campus-chip cab';
-                admChip.innerHTML = '<i data-lucide="map-pin" width="13" height="13"></i> Campus detected: <strong>CSU Cabadbaran Campus</strong>';
-            } else {
-                admChip.className = 'adm-campus-chip neutral';
-                admChip.innerHTML = '<i data-lucide="info" width="13" height="13"></i> Enter your CSU email to detect your campus';
-            }
-            if (window.lucide) lucide.createIcons();
-        };
-
-        admEmail.addEventListener('input', updateAdmCampusBadge);
-        updateAdmCampusBadge();
-    }
-
-    // 3. Admin Password Listener
+    // 2. Admin Password Listener
     const admPwd = document.getElementById('adm-password');
     if (admPwd) {
         admPwd.addEventListener('input', window.admCheckPwdStrength);
-    }
-
-    // 4. Admin Search Listener
-    const admSearch = document.getElementById('adm-search');
-    if (admSearch) {
-        admSearch.addEventListener('input', window.admFilter);
     }
 });
 
@@ -1046,32 +801,3 @@ window.admCheckPwdStrength = function() {
     const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
     if (txt) txt.textContent = pwd.length ? (labels[score] || 'Very weak') : 'Password strength';
 };
-
-// Admin Panel Switcher (Global)
-window.admSwitch = function(panelId) {
-    document.querySelectorAll('.adm-panel').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.adm-nav-btn').forEach(b => b.classList.remove('active'));
-    const panel = document.getElementById('panel-' + panelId);
-    if (panel) panel.classList.add('active');
-    document.querySelectorAll('[data-panel="' + panelId + '"]').forEach(b => b.classList.add('active'));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (window.lucide) lucide.createIcons();
-};
-
-// Admin Live Table Search (Global)
-window.admFilter = function() {
-    const input = document.getElementById('adm-search');
-    if (!input) return;
-    const q = input.value.toLowerCase().trim();
-    const rows = document.querySelectorAll('#adm-products-table tbody tr');
-    let shown = 0;
-    rows.forEach(r => {
-        const name = r.getAttribute('data-name') || '';
-        const show = name.includes(q);
-        r.style.display = show ? '' : 'none';
-        if (show) shown++;
-    });
-    const noMsg = document.getElementById('adm-no-results');
-    if (noMsg) noMsg.style.display = shown === 0 ? '' : 'none';
-};
-

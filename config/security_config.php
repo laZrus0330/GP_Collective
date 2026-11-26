@@ -106,7 +106,6 @@ if (!defined('SMTP_PASS'))        define('SMTP_PASS',        (string)$_creds['sm
 if (!defined('SMTP_FROM_EMAIL'))  define('SMTP_FROM_EMAIL',  (string)$_creds['smtp_from']);
 if (!defined('AES_MASTER_KEY'))   define('AES_MASTER_KEY',   $_aesKey);
 if (!defined('HMAC_SEARCH_KEY'))  define('HMAC_SEARCH_KEY',  $_hmacKey);
-if (!defined('KEY_VERSION'))      define('KEY_VERSION',      1);
 
 // Cleanup transient loader variables from global scope
 unset($_credFile, $_creds, $_k, $_requiredNonEmpty, $_smtpPort, $_aesKey, $_hmacKey);
@@ -149,22 +148,8 @@ if (!defined('OTP_RESEND_COOLDOWN_SECONDS')) {
 if (!defined('PASSWORD_MIN_LENGTH')) {
     define('PASSWORD_MIN_LENGTH', 8); // course value (handbook: min 8)
 }
-if (!defined('PASSWORD_MAX_LENGTH')) {
-    define('PASSWORD_MAX_LENGTH', 64); // handbook: maximum 64 characters
-}
-if (!defined('PASSWORD_RESET_MAX_PER_HOUR')) {
-    define('PASSWORD_RESET_MAX_PER_HOUR', 3);
-}
 
-// ── 5. Audit & Maintenance Retention (Days) ──────────────────────────────────
-if (!defined('LOG_RETENTION_DAYS')) {
-    define('LOG_RETENTION_DAYS', 90);
-}
-if (!defined('LOGIN_ATTEMPTS_RETENTION_DAYS')) {
-    define('LOGIN_ATTEMPTS_RETENTION_DAYS', 7);
-}
-
-// ── 6. Fallback Installation Defaults for Dynamic Security Settings ───────────
+// ── 5. Fallback Installation Defaults for Dynamic Security Settings ───────────
 // These act as hardcoded defaults if the security_settings table is unavailable.
 if (!defined('DEFAULT_LOCKOUT_ENABLED_USERS')) {
     define('DEFAULT_LOCKOUT_ENABLED_USERS', '1');
@@ -211,7 +196,7 @@ if (!defined('DEFAULT_SESSION_GENERATION')) {
     define('DEFAULT_SESSION_GENERATION', '1');
 }
 
-// ── 7. SMTP Mailer & Offline Local Fallback ────────────────────────────────
+// ── 6. SMTP Mailer & Offline Local Fallback ────────────────────────────────
 // SMTP credentials (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM_EMAIL)
 // are loaded from the external credentials file above. Only non-secret constants
 // are defined here.

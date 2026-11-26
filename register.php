@@ -111,12 +111,7 @@ function regFieldAnchor(string $field): string
                     <!-- Role is fixed to student in this build -->
                     <input type="hidden" name="role" id="reg-role" value="student">
 
-                    <!-- ── ROLE FIELDS SLIDER TRACK ── -->
-                    <div class="role-fields-viewport">
-                        <div class="role-fields-track <?php echo ($role === 'faculty_staff') ? 'faculty-active' : ''; ?>" id="role-fields-track">
-
-                            <!-- ── STUDENT FIELDS ── -->
-                            <div class="role-fields-pane" id="fields-student">
+                    <div id="fields-student">
                                 <div class="form-section-label">Personal Information</div>
 
                                 <!-- First Name -->
@@ -343,10 +338,7 @@ function regFieldAnchor(string $field): string
                                     <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.35rem;">Answers are stored encrypted and shown only to you.</small>
                                 </div>
 
-                            </div><!-- /fields-student -->
-
-                        </div><!-- /role-fields-track -->
-                    </div><!-- /role-fields-viewport -->
+                    </div><!-- /fields-student -->
 
                     <!-- ── Security ── -->
                     <div class="form-section-label">Security</div>

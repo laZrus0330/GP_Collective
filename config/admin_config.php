@@ -11,13 +11,6 @@ declare(strict_types=1);
  * To use: require_once __DIR__ . '/../config/admin_config.php';
  */
 
-// ── Admin Registration ───────────────────────────────────────────────────────
-// Secret key required to register a new admin account.
-// Change this immediately after first use.
-if (!defined('ADMIN_REGISTRATION_KEY')) {
-    define('ADMIN_REGISTRATION_KEY', 'CHANGE-ME-BEFORE-GOING-LIVE');
-}
-
 // ── Application ─────────────────────────────────────────────────────────────
 if (!defined('APP_NAME')) {
     define('APP_NAME', 'GP Collective Admin');

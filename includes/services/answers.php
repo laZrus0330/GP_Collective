@@ -50,16 +50,6 @@ function hash_security_answer(string $value): string
 }
 
 /**
- * Check whether the user already has answers stored (3, one per chosen question).
- */
-function security_answers_set(PDO $pdo, int $userId): bool
-{
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM user_security_answers WHERE user_id = ?');
-    $stmt->execute([$userId]);
-    return ((int) $stmt->fetchColumn()) >= 3;
-}
-
-/**
  * Verify an answer against the stored hash (case-insensitive via lowercase).
  */
 function verify_security_answer(PDO $pdo, int $userId, int $questionIndex, string $value): bool

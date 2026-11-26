@@ -299,32 +299,6 @@ function calculate_age(string $birthdate): int|false
 }
 
 /**
- * Check whether a user is at least 18 years old (handbook §4.6).
- *
- * @param string $birthdate
- * @return bool True when age ≥ 18 and not in the future.
- */
-function is_user_adult(string $birthdate): bool
-{
-    $age = calculate_age($birthdate);
-    return $age !== false && $age >= 18;
-}
-
-/**
- * Verify whether an email belongs to an official CSU domain.
- *
- * @param string $email
- * @return bool
- */
-function is_csu_email(string $email): bool
-{
-    $emailLower = strtolower(trim($email));
-    return str_ends_with($emailLower, '@carsu.edu.ph') 
-        || str_ends_with($emailLower, '@csucc.edu.ph')
-        || str_ends_with($emailLower, '@csu.edu.ph');
-}
-
-/**
  * Validate Student ID or Employee ID format.
  *
  * @param string $idNumber

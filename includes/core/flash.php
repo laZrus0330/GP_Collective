@@ -48,38 +48,6 @@ if (!function_exists('flash_set')) {
     }
 }
 
-if (!function_exists('flash_get')) {
-    /**
-     * Retrieve and remove a specific flash message from the session.
-     *
-     * @param string $key Identifier key
-     * @return array{message: string, type: string}|null
-     */
-    function flash_get(string $key): ?array
-    {
-        if (!isset($_SESSION['flash'][$key])) {
-            return null;
-        }
-
-        $flash = $_SESSION['flash'][$key];
-        unset($_SESSION['flash'][$key]);
-        return $flash;
-    }
-}
-
-if (!function_exists('flash_has')) {
-    /**
-     * Check if a flash message with the given key is queued.
-     *
-     * @param string $key Identifier key
-     * @return bool
-     */
-    function flash_has(string $key): bool
-    {
-        return isset($_SESSION['flash'][$key]);
-    }
-}
-
 if (!function_exists('render_storefront_alerts')) {
     /**
      * Render all queued flash messages using the Storefront design system:
