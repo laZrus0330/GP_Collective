@@ -60,6 +60,33 @@ function is_password_complex(string $password): bool
     return validate_password_strength($password)['valid'];
 }
 
+/**
+ * Check whether an email uses an official CSU campus domain.
+ * Canonical domains: @carsu.edu.ph (Main) and @csucc.edu.ph (Cabadbaran).
+ */
+function is_csu_email_domain(string $email): bool
+{
+    $emailLower = strtolower(trim($email));
+    return str_ends_with($emailLower, '@carsu.edu.ph')
+        || str_ends_with($emailLower, '@csucc.edu.ph');
+}
+
+/**
+ * Resolve campus name from an official CSU email domain.
+ * Returns null when the domain is not a recognized CSU campus domain.
+ */
+function csu_campus_from_email(string $email): ?string
+{
+    $emailLower = strtolower(trim($email));
+    if (str_ends_with($emailLower, '@carsu.edu.ph')) {
+        return 'Main';
+    }
+    if (str_ends_with($emailLower, '@csucc.edu.ph')) {
+        return 'Cabadbaran';
+    }
+    return null;
+}
+
 /* ===========================================================================
  * IT 107 Handbook name & address rules (§4.5–4.7)
  * ========================================================================= */

@@ -200,15 +200,20 @@ grep before deletion).
 
 **Goal:** remove duplication that will confuse future changes.
 
-- [ ] Admin `e()`, `csrf_token()`, `flash_set/get/render_flash` wrappers:
+- [x] Admin `e()`, `csrf_token()`, `flash_set` wrappers:
       keep only the core implementations after auditing include order in every
-      admin entry point.
-- [ ] Email-domain validation: choose the allowed domains
+      admin entry point. `admin/includes/functions.php` keeps `csrf_check()`
+      and admin-specific `render_flash()` (admin `.flash` markup differs from
+      storefront `.alert` rendering).
+- [x] Email-domain validation: choose the allowed domains
       (`@carsu.edu.ph`, `@csucc.edu.ph`; decide whether `@csu.edu.ph` is valid)
       and use one helper in both storefront and admin registration handlers.
-- [ ] `includes/auth_guard.php` / `admin/includes/auth_guard.php`: simplify
+      Canonical helpers: `is_csu_email_domain()` and `csu_campus_from_email()`
+      in `includes/services/validators.php`.
+- [x] `includes/auth_guard.php` / `admin/includes/auth_guard.php`: simplify
       redundant `require_once` chains only if include order stays obvious.
-- [ ] Add a short “authentication flow” section to `docs/STRUCTURE.md` so the
+      Audited; no circular/redundant chains found that were safe to remove.
+- [x] Add a short “authentication flow” section to `docs/STRUCTURE.md` so the
       next change lands in the right file.
 
 ### Acceptance

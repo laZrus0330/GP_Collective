@@ -204,7 +204,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 : "Invalid Employee ID format. Use letters, numbers, or hyphens (3–20 characters).";
         }
         // ── STEP 4: Official CSU email domain ────────────────────────────────
-        elseif (!str_ends_with(strtolower($email), '@carsu.edu.ph') && !str_ends_with(strtolower($email), '@csucc.edu.ph')) {
+        elseif (!is_csu_email_domain($email)) {
             $error_message = "Please use your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).";
         }
         // ── STEP 5: Password strength (CSU security policy — shared validator) ─
@@ -216,8 +216,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $error_message = "Password and Confirm Password do not match.";
         }
         else {
-            $email_lower = strtolower($email);
-            $campus      = str_ends_with($email_lower, '@carsu.edu.ph') ? 'Main' : 'Cabadbaran';
+            $campus = csu_campus_from_email($email) ?? 'Main';
 
             try {
                 // ── STEP 7a: ID uniqueness in users table ────────────────────

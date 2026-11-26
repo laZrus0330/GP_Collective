@@ -60,7 +60,33 @@ views/ are consumed last by pages, never by handlers or services
   mail dev-fallback; never move it — `MAIL_OFFLINE_LOG_PATH` in
   `config/security_config.php` pins the path.
 
-## 4. Where new things go (routing table)
+## 4. Authentication flow (quick map)
+
+- **Storefront pages**: `require_once includes/auth_guard.php` for protected
+  pages; login/register handlers live in `includes/handlers/`.
+- **Admin pages**: `require_once admin/includes/auth_guard.php`; it loads core
+  DB/security/flash, config, and `admin/includes/functions.php`.
+- **Core primitives** (`includes/core/`): `security.php` owns session/CSRF/escape,
+  `flash.php` owns flash storage/render, `db.php` owns PDO.
+- **Services** (`includes/services/`): domain logic (OTP, lockout, mailer,
+  validators, password history, answers/questions, crypto).
+- **Rule**: add reusable auth/security logic to `includes/core/` or
+  `includes/services/`; keep page handlers thin.
+
+## 4. Authentication flow (quick map)
+
+- **Storefront pages**: `require_once includes/auth_guard.php` for protected
+  pages; login/register handlers live in `includes/handlers/`.
+- **Admin pages**: `require_once admin/includes/auth_guard.php`; it loads core
+  DB/security/flash, config, and `admin/includes/functions.php`.
+- **Core primitives** (`includes/core/`): `security.php` owns session/CSRF/escape,
+  `flash.php` owns flash storage/render, `db.php` owns PDO.
+- **Services** (`includes/services/`): domain logic (OTP, lockout, mailer,
+  validators, password history, answers/questions, crypto).
+- **Rule**: add reusable auth/security logic to `includes/core/` or
+  `includes/services/`; keep page handlers thin.
+
+## 5. Where new things go (routing table)
 
 | You are adding… | Destination |
 |---|---|

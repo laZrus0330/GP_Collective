@@ -49,7 +49,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
         // Email domain verification
         $email_lower = strtolower($email);
-        if (!str_ends_with($email_lower, '@carsu.edu.ph') && !str_ends_with($email_lower, '@csucc.edu.ph')) {
+        if (!is_csu_email_domain($email_lower)) {
             flash_set('error', 'Please use an official CSU email address (@carsu.edu.ph or @csucc.edu.ph).', 'error');
             redirect('admins.php');
         }
@@ -103,7 +103,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
         if (!empty($email)) {
             $email_lower = strtolower($email);
-            if (!str_ends_with($email_lower, '@carsu.edu.ph') && !str_ends_with($email_lower, '@csucc.edu.ph')) {
+            if (!is_csu_email_domain($email_lower)) {
                 flash_set('error', 'Invited email must be an official CSU address (@carsu.edu.ph or @csucc.edu.ph).', 'error');
                 redirect('admins.php');
             }

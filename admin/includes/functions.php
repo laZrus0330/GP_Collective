@@ -14,21 +14,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../includes/core/security.php';
 require_once __DIR__ . '/../../includes/core/flash.php';
 
-
-// ============================================================================
-// OUTPUT HELPERS
-// ============================================================================
-
-/**
- * HTML-escape a string for safe output. Always use this for user data.
- */
-if (!function_exists('e')) {
-    function e(string $s): string
-    {
-        return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    }
-}
-
 /**
  * Return an HTML status badge for an order status.
  * Uses CSS classes defined in admin.css — never inline styles.
@@ -120,20 +105,6 @@ function star_rating(int $rating): string
 // ============================================================================
 
 /**
- * Return the per-session CSRF token, generating it on first call.
- * Embed in every POST form: <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
- */
-if (!function_exists('csrf_token')) {
-    function csrf_token(): string
-    {
-        if (empty($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
-        return $_SESSION['csrf_token'];
-    }
-}
-
-/**
  * Verify the CSRF token submitted in a POST request.
  * Kills the request with 403 if invalid. Call at the top of every POST handler.
  */
@@ -176,19 +147,9 @@ function require_role(string ...$allowed): void
 // ============================================================================
 
 /**
- * Store a flash message in the session.
- * $type: 'success' | 'error' | 'warning' | 'info'
- */
-if (!function_exists('flash_set')) {
-    function flash_set(string $key, string $message, string $type = 'success'): void
-    {
-        $_SESSION['flash'][$key] = ['message' => $message, 'type' => $type];
-    }
-}
-
-/**
  * Render all pending flash messages as HTML and clear them.
  * Call inside header.php or at the top of the page content area.
+ * Uses admin .flash classes (distinct from storefront .alert rendering).
  */
 if (!function_exists('render_flash')) {
     function render_flash(): void

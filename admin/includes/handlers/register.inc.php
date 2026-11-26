@@ -91,8 +91,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $invite_valid) {
         // Enforce CSU institutional email domain matching assigned campus
         $assigned_campus = $invitation['campus'];
         $expected_domain = ($assigned_campus === 'Main') ? 'carsu.edu.ph' : 'csucc.edu.ph';
+        $email_campus = csu_campus_from_email($email_val);
 
-        if (!str_ends_with($email_val, '@' . $expected_domain)) {
+        if ($email_campus !== $assigned_campus) {
             $error_message = "CSU {$assigned_campus} Campus moderators must use an official @{$expected_domain} email address.";
         } else {
             try {
