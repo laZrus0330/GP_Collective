@@ -153,7 +153,7 @@ function regFieldAnchor(string $field): string
                                     <label class="form-label" for="reg-name-ext"><i data-lucide="pencil-line"></i> Name Extension <span style="color:var(--text-secondary);">optional</span></label>
                                     <div class="input-wrapper">
                                         <input type="text" name="name_ext" id="reg-name-ext" class="form-control"
-                                            placeholder="Jr., Sr., I, II, III, IX, X — saved verbatim" maxlength="10"
+                                            placeholder="Jr., Sr., I, II, III, IX, X" maxlength="10"
                                             value="<?php echo htmlspecialchars($name_ext); ?>">
                                     </div>
                                     <?= regFieldError('name_ext') ?>
