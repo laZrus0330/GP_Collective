@@ -26,9 +26,13 @@ function validate_password_strength(string $password): array
 {
     $errors = [];
     $minLength = defined('PASSWORD_MIN_LENGTH') ? PASSWORD_MIN_LENGTH : 10;
+    $maxLength = defined('PASSWORD_MAX_LENGTH') ? PASSWORD_MAX_LENGTH : 64;
 
     if (strlen($password) < $minLength) {
         $errors[] = "Password must be at least {$minLength} characters long.";
+    }
+    if (strlen($password) > $maxLength) {
+        $errors[] = "Password must be at most {$maxLength} characters.";
     }
     if (!preg_match('/[A-Z]/', $password)) {
         $errors[] = "Password must include at least one uppercase letter (A–Z).";
@@ -94,13 +98,9 @@ function csu_campus_from_email(string $email): ?string
 /**
  * Validate a handbook name part (First / Middle / Family / Extension).
  *
- * Rules (handbook §4.5):
- *   - Letters only (no digits, no specials)
- *   - Length 2–50 characters (per agreement value in the course values)
- *   - No three identical letters in a row, upper or lower case
- *   - Not all capital letters
- *   - No double spaces
- *   - Title Case: first letter of each word capital, the rest small
+ * Rules (handbook §4.5, §4.10): letters/spaces only, 2–50 chars, no double
+ * spaces, no three consecutive identical letters, not all caps, and Title Case.
+ * Messages name the actual mistake (P6).
  *
  * @param string $value    Submitted value (trimmed by this validator)
  * @param string $label    Human label, used in messages
@@ -119,25 +119,36 @@ function validate_name_part(string $value, string $label, bool $required = true)
             : ['valid' => true, 'errors' => [], 'normalized' => ''];
     }
 
-    if (!preg_match('/^[A-Za-z][A-Za-z ]*$/', $v)) {
-        $errors[] = "{$label} must contain letters only.";
+    if (preg_match('/\d/', $v)) {
+        $errors[] = "Numbers are not allowed in {$label}.";
     }
-    if (strlen($v) < 2 || strlen($v) > 50) {
-        $errors[] = "{$label} must be between 2 and 50 characters.";
-    }
-    if ($v !== '' && preg_match('/(.)\1{2}/i', strtolower($v))) {
-        $errors[] = "{$label} must not have three identical letters in a row.";
+    if (preg_match('/[^A-Za-z ]/', $v)) {
+        $errors[] = "Special characters are not allowed in {$label}.";
     }
     if (strpos($v, '  ') !== false) {
-        $errors[] = "{$label} must not contain double spaces.";
+        $errors[] = "Double space is not allowed.";
     }
-    if ($v !== '' && ctype_upper($v)) {
-        $errors[] = "{$label} must not be all capital letters.";
+    if (preg_match('/(.)\1{2}/iu', $v)) {
+        $errors[] = "Three consecutive identical letters are not allowed.";
     }
-    foreach (explode(' ', $v) as $word) {
-        if ($word !== '' && !preg_match('/^[A-Z][a-z]*$/', $word)) {
-            $errors[] = "{$label} must be in Title Case (first letter capital, the rest small).";
-            break;
+
+    $lettersOnly = preg_replace('/[^A-Za-z]/', '', $v);
+    if ($lettersOnly !== '' && $lettersOnly === strtoupper($lettersOnly) && $lettersOnly !== strtolower($lettersOnly)) {
+        $errors[] = "Do not use all capital letters.";
+    }
+
+    $len = mb_strlen($v);
+    if ($len < 2 || $len > 50) {
+        $errors[] = "{$label} must be between 2 and 50 characters.";
+    }
+
+    // Title Case / first-letter-capital rule: only when characters are valid letters/spaces.
+    if (!preg_match('/[^A-Za-z ]/', $v)) {
+        foreach (preg_split('/\s+/', $v, -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            if ($word !== '' && !preg_match('/^[A-Z][a-z]*$/', $word)) {
+                $errors[] = "First letter of your name must be capital.";
+                break;
+            }
         }
     }
 

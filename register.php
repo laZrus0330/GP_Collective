@@ -181,7 +181,7 @@ function regFieldAnchor(string $field): string
                                     <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.25rem;">Format: 4-4 digits (e.g. 2020-0001) or 3-5 digits (e.g. 020-00001)</small>
                                     <div class="field-error-msg" id="reg-student-id-error">
                                         <i data-lucide="alert-circle"></i>
-                                        <span>Invalid Student ID format. Use 0000-0000 or 000-00000.</span>
+                                        <span>ID Number must follow the format 0000-0000 or 000-00000.</span>
                                     </div>
                                 </div>
 
@@ -198,7 +198,7 @@ function regFieldAnchor(string $field): string
                                     </div>
                                     <div class="field-error-msg" id="reg-email-s-error">
                                         <i data-lucide="alert-circle"></i>
-                                        <span>Please enter your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).</span>
+                                        <span>Please enter a valid email address.</span>
                                     </div>
                                 </div>
 
@@ -417,7 +417,7 @@ function regFieldAnchor(string $field): string
                         </label>
                         <div class="field-error-msg" id="reg-privacy-consent-error">
                             <i data-lucide="alert-circle"></i>
-                            <span>You must agree to the Data Privacy Notice to register.</span>
+                            <span>You must agree to the Privacy Notice to register.</span>
                         </div>
                     </div>
 

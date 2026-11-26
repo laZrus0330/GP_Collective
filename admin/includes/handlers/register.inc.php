@@ -84,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $invite_valid) {
     } elseif (empty($full_name) || empty($admin_id_val) || empty($username_val) || empty($email_val) || empty($password)) {
         $error_message = "Please complete all required fields.";
     } elseif ($password !== $password_conf) {
-        $error_message = "Password confirmation does not match.";
+        $error_message = "Passwords do not match.";
     } elseif (!is_password_complex($password)) {
         $error_message = validate_password_strength($password)['errors'][0];
     } else {

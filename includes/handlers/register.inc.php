@@ -74,6 +74,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $full_name        = trim($_POST['full_name']        ?? '');
     $id_number        = trim($_POST['id_number']        ?? '');
     $email            = trim($_POST['email']            ?? '');
+    $email_lower      = strtolower($email);
     $password         =      $_POST['password']         ?? '';
     $confirm_password =      $_POST['confirm_password'] ?? '';
     $course           = trim($_POST['course']           ?? '');
@@ -191,7 +192,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
         // ── STEP 2: Data Privacy Act Consent Check ───────────────────────────
         elseif (!$privacy_consent) {
-            $error_message = "You must agree to the Data Privacy Notice to register an account.";
+            $error_message = "You must agree to the Privacy Notice to register.";
         }
         // ── STEP 2b: CAPTCHA Verification ────────────────────────────────────
         elseif (!verify_captcha(trim($_POST['captcha'] ?? ''))) {
@@ -200,10 +201,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         // ── STEP 3: ID format validation (handbook: 4-4 or 3-5 digits) ─────
         elseif (!is_valid_id_number($id_number, $role)) {
             $error_message = ($role === 'student')
-                ? "Invalid Student ID format. Use 0000-0000 (e.g. 2021-0281) or 000-00000 (e.g. 021-00281)."
+                ? "ID Number must follow the format 0000-0000 or 000-00000."
                 : "Invalid Employee ID format. Use letters, numbers, or hyphens (3–20 characters).";
         }
-        // ── STEP 4: Official CSU email domain ────────────────────────────────
+        // ── STEP 4: Email format + official CSU domain ───────────────────────
+        elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error_message = "Please enter a valid email address.";
+        }
         elseif (!is_csu_email_domain($email)) {
             $error_message = "Please use your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).";
         }
@@ -213,7 +217,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
         // ── STEP 6: Password match ───────────────────────────────────────────
         elseif ($password !== $confirm_password) {
-            $error_message = "Password and Confirm Password do not match.";
+            $error_message = "Passwords do not match.";
         }
         else {
             $campus = csu_campus_from_email($email) ?? 'Main';

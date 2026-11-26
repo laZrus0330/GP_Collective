@@ -206,8 +206,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 isValid = false;
             } else if (emailVal.includes('@')) {
                 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (!emailRegex.test(emailVal) || (!emailVal.endsWith('@carsu.edu.ph') && !emailVal.endsWith('@csucc.edu.ph'))) {
-                    showFieldError(loginEmail, 'login-email-error', 'Please enter a valid CSU school email (@carsu.edu.ph or @csucc.edu.ph).');
+                if (!emailRegex.test(emailVal)) {
+                    showFieldError(loginEmail, 'login-email-error', 'Please enter a valid email address.');
+                    isValid = false;
+                } else if (!emailVal.endsWith('@carsu.edu.ph') && !emailVal.endsWith('@csucc.edu.ph')) {
+                    showFieldError(loginEmail, 'login-email-error', 'Please enter your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).');
                     isValid = false;
                 } else {
                     clearFieldError(loginEmail, 'login-email-error');
@@ -262,13 +265,16 @@ document.addEventListener('DOMContentLoaded', () => {
             // Student ID format (4-4 or 3-5)
             const studentIdRegex = /^(\d{4}-\d{4}|\d{3}-\d{5})$/;
             if (regIdS && !studentIdRegex.test(regIdS.value.trim())) {
-                showFieldError(regIdS, 'reg-student-id-error', 'Invalid Student ID format. Use 0000-0000 (e.g. 2021-0281) or 000-00000.');
+                showFieldError(regIdS, 'reg-student-id-error', 'ID Number must follow the format 0000-0000 or 000-00000.');
                 isValid = false;
             }
             // Official CSU email
             const emailValS = regEmailS ? regEmailS.value.trim().toLowerCase() : '';
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!emailValS || !emailRegex.test(emailValS) || (!emailValS.endsWith('@carsu.edu.ph') && !emailValS.endsWith('@csucc.edu.ph'))) {
+            if (!emailValS || !emailRegex.test(emailValS)) {
+                showFieldError(regEmailS, 'reg-email-s-error', 'Please enter a valid email address.');
+                isValid = false;
+            } else if (!emailValS.endsWith('@carsu.edu.ph') && !emailValS.endsWith('@csucc.edu.ph')) {
                 showFieldError(regEmailS, 'reg-email-s-error', 'Please enter your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).');
                 isValid = false;
             }
@@ -281,14 +287,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Password match check
             if (regPwd && regConfPwd && regPwd.value !== regConfPwd.value) {
-                showFieldError(regConfPwd, 'reg-confirm-password-error', 'Password and Confirm Password do not match.');
+                showFieldError(regConfPwd, 'reg-confirm-password-error', 'Passwords do not match.');
                 isValid = false;
             }
 
             // Data Privacy Act Consent check
             const privacyCheck = document.getElementById('reg-privacy-consent');
             if (privacyCheck && !privacyCheck.checked) {
-                showFieldError(privacyCheck, 'reg-privacy-consent-error', 'You must agree to the Data Privacy Notice to register.');
+                showFieldError(privacyCheck, 'reg-privacy-consent-error', 'You must agree to the Privacy Notice to register.');
                 isValid = false;
             } else if (privacyCheck) {
                 clearFieldError(privacyCheck, 'reg-privacy-consent-error');

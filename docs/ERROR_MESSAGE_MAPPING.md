@@ -1,77 +1,107 @@
-# P6 — Error Message Mapping (Appendix E) — Exact strings for every rule
+# P6 — Error Message Mapping (Appendix E)
 
-**Source of truth:** `includes/services/validators.php` + `includes/handlers/register.inc.php` + form pages. Every message names the actual mistake (handbook §4.10, P6).
+**Source of truth:** `includes/services/validators.php`, `includes/services/answers.php`, form handlers, and `assets/js/script.js`. Every validation message names the actual mistake (Handbook §4.10, P6). No “Invalid input”.
 
----
+**ID format decision (GP Collective):** both `0000-0000` and `000-00000` are accepted; message states the accepted formats explicitly.
 
-## 1. Core fields (§4.5)
+## 1. Core registration fields
 
-| Field | Rule (exact) | Error message (exact) |
-|---|---|---|
-| ID Number | Format `xxxx-xxxx` only (4-4, Student IDs) | `Invalid Student ID format. Use 0000-0000 (e.g. 2021-0281).` |
-| First Name | Required (2–50) | `First Name is required.` |
-| First Name | Letters only | `First Name must contain letters only.` |
-| First Name | Length 2–50 | `First Name must be between 2 and 50 characters.` |
-| First Name | No three identical letters in a row | `First Name must not have three identical letters in a row.` |
-| First Name | Not all capitals | `First Name must not be all capital letters.` |
-| First Name | Title Case | `First Name must be in Title Case (first letter capital, the rest small).` |
-| First Name | No double spaces | `First Name must not contain double spaces.` |
-| First Name | Digit/special rules are subsumed by letters-only | `First Name must contain letters only.` |
-| Middle Name | Optional; same rules apply if typed | Same messages as First Name |
-| Family Name | Required (2–50) | `Family Name is required.` |
-| Family Name | Title Case etc. | Same as First Name |
-| Name Extension | Optional; Roman numerals/initials | `Name Extension must use Roman numerals or initials (e.g. Jr., Sr., I, II, III).` |
-| Birthdate | Required | `Birthdate is required.` |
-| Birthdate | Format `YYYY-MM-DD` | `Birthdate must be in YYYY-MM-DD format.` |
-| Birthdate | Not future | `Birthdate cannot be in the future.` |
-| Birthdate | Minimum 18 | `You must be at least 18 years old to register.` |
-| Address Purok/Street | Required (3–50, letters+digits+spaces) | `Purok / Street is required.` / `Purok / Street may contain letters, digits and spaces.` / `Purok / Street must be between 3 and 50 characters.` / `Purok / Street must not contain double spaces.` |
-| Address Barangay | Required (2–50, Title Case) | `Barangay is required.` + generic address rules |
-| Address Municipality / City | Required | `Municipality / City is required.` |
-| Address Province | Required | `Province is required.` |
-| Address Country | Required | `Country is required.` |
-| ZIP Code | Exactly 4 digits | `ZIP code must be exactly 4 digits.` |
-| Email | Valid format, no spaces, ≤100, lowercased | `Please enter a valid email address.` (existing registration text) / `Email address '…' is already registered.` |
-| Username | 6–20, starts with letter | `Username must be between 6 and 20 characters.` / `Username must contain letters and numbers only, starting with a letter.` / `Username '…' is already registered.` |
+| Field / Context | Rule | Exact message | Enforced in |
+|---|---|---|---|
+| First/Middle/Family Name | Required (when applicable) | `{Field} is required.` | `validators.php:validate_name_part()` |
+| First/Middle/Family Name | Contains digits | `Numbers are not allowed in {Field}.` | `validators.php:validate_name_part()` |
+| First/Middle/Family Name | Contains special characters | `Special characters are not allowed in {Field}.` | `validators.php:validate_name_part()` |
+| First/Middle/Family Name | Double spaces | `Double space is not allowed.` | `validators.php:validate_name_part()` |
+| First/Middle/Family Name | Three consecutive identical letters | `Three consecutive identical letters are not allowed.` | `validators.php:validate_name_part()` |
+| First/Middle/Family Name | All capital letters | `Do not use all capital letters.` | `validators.php:validate_name_part()` |
+| First/Middle/Family Name | Length 2–50 | `{Field} must be between 2 and 50 characters.` | `validators.php:validate_name_part()` |
+| First/Middle/Family Name | First letter/title case rule | `First letter of your name must be capital.` | `validators.php:validate_name_part()` |
+| Name Extension | Optional; invalid format | `Name Extension must use Roman numerals or initials (e.g. Jr., Sr., I, II, III).` | `validators.php:validate_name_extension()` |
+| ID Number (student) | Invalid format | `ID Number must follow the format 0000-0000 or 000-00000.` | `register.inc.php`, `register.php`, `assets/js/script.js` |
+| ID Number (student) | Already registered | `Student ID '{id}' is already registered.` | `register.inc.php` |
+| Employee ID (faculty/staff) | Invalid format | `Invalid Employee ID format. Use letters, numbers, or hyphens (3–20 characters).` | `register.inc.php` |
+| Employee ID | Already registered | `Employee ID '{id}' is already registered.` | `register.inc.php` |
+| Birthdate | Required | `Birthdate is required.` | `validators.php:validate_birthdate()` |
+| Birthdate | Format | `Birthdate must be in YYYY-MM-DD format.` | `validators.php:validate_birthdate()` |
+| Birthdate | Future date | `Birthdate cannot be in the future.` | `validators.php:validate_birthdate()` |
+| Birthdate | Under 18 | `You must be at least 18 years old to register.` | `validators.php:validate_birthdate()` |
+| Email | Invalid format | `Please enter a valid email address.` | `register.inc.php`, `assets/js/script.js` |
+| Email | Not official CSU domain | `Please use your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).` | `register.inc.php`, `assets/js/script.js` |
+| Email | Already registered | `Email address '{email}' is already registered.` | `register.inc.php` |
+| Username | Required | `Username is required.` | `validators.php:validate_username()` |
+| Username | Invalid chars/start | `Username must contain letters and numbers only, starting with a letter.` | `validators.php:validate_username()` |
+| Username | Length 6–20 | `Username must be between 6 and 20 characters.` | `validators.php:validate_username()` |
+| Username | Already registered | `Username '{username}' is already registered.` | `register.inc.php` |
+| Password | Min length | `Password must be at least {n} characters long.` | `validators.php:validate_password_strength()` |
+| Password | Max length | `Password must be at most 64 characters.` | `validators.php:validate_password_strength()` |
+| Password | Missing uppercase | `Password must include at least one uppercase letter (A–Z).` | `validators.php:validate_password_strength()` |
+| Password | Missing lowercase | `Password must include at least one lowercase letter (a–z).` | `validators.php:validate_password_strength()` |
+| Password | Missing number | `Password must include at least one number (0–9).` | `validators.php:validate_password_strength()` |
+| Password | Missing symbol | `Password must include at least one special character or symbol (e.g. !@#$%^&*).` | `validators.php:validate_password_strength()` |
+| Confirm password | Mismatch | `Passwords do not match.` | `register.inc.php`, `admin/includes/handlers/register.inc.php`, `assets/js/script.js`, forms |
+| Privacy consent | Unchecked | `You must agree to the Privacy Notice to register.` | `register.inc.php`, `register.php`, `assets/js/script.js` |
 
-## 2. System fields (course, year level, contact number, username, address)
+## 2. System / address / contact fields
 
-| Field | Rule | Message |
-|---|---|---|
-| Course | Must be in approved dropdown | `Please select a valid course.` |
-| Year Level | 1–4 dropdown | `Please select a valid year level.` |
-| Contact Number | 11 digits, starts with 09 | `Contact number must be 11 digits and start with 09.` |
-| Purok / Street | 3–50 chars, letters/digits/spaces | `Purok / Street must be between 3 and 50 characters.` |
-| Barangay / Municipality / Province / Country | Letters+spaces, Title Case, 2–50 | `{Field} is required.` + "must be between 2 and 50 characters" + Title Case message |
-| ZIP | Exactly 4 digits | `ZIP code must be exactly 4 digits.` |
+| Field / Context | Rule | Exact message | Enforced in |
+|---|---|---|---|
+| Purok/Street, Barangay, Municipality/City, Province, Country | Required | `{Field} is required.` | `validators.php:validate_address_field()` |
+| Address fields | Invalid chars | `{Field} may contain letters, digits and spaces.` (Purok/Barangay) / `{Field} must contain letters and spaces only.` | `validators.php:validate_address_field()` |
+| Address fields | Double spaces | `{Field} must not contain double spaces.` | `validators.php:validate_address_field()` |
+| Address fields | Length | `{Field} must be between {min} and {max} characters.` | `validators.php:validate_address_field()` |
+| ZIP Code | Format | `ZIP code must be exactly 4 digits.` | `validators.php:validate_zip_code()` |
+| Contact Number | Format | `Contact number must be 11 digits and start with 09.` | `validators.php:validate_contact_number()` |
+| Year Level (student) | Not selected | `Please select your year level.` | `register.inc.php` |
 
-## 3. Security questions (§5)
+## 3. Security questions & answers
 
-| Rule | Message |
-|---|---|
-| Three different questions required | `Please choose three different security questions from the bank.` |
-| Answer length 2–50 | `Answer must be between 2 and 50 characters.` / `Answer may contain letters and spaces only.` |
-| No double spaces in answer | `Answer must not contain double spaces.` |
-| Duplicates (client-side JS) | `Pick a different question.` |
+| Field / Context | Rule | Exact message | Enforced in |
+|---|---|---|---|
+| Security questions | Not 3 different valid questions | `Please choose three different security questions from the bank.` | `register.inc.php` |
+| Security question pick (JS) | Duplicate selection | `Pick a different question.` | `assets/js/script.js` |
+| Security answer | Required/blank | `Answer is required.` | `answers.php:validate_security_answer()` |
+| Security answer | Invalid chars | `Answer may contain letters and spaces only.` | `answers.php` |
+| Security answer | Double spaces | `Answer must not contain double spaces.` | `answers.php` |
+| Security answer | Too long | `Answer must be at most 50 characters.` | `answers.php` |
+| Security answer | Too short | `Answer must be at least 2 characters.` | `answers.php` |
 
-## 4. Password (§4.9)
+## 4. CAPTCHA / CSRF / session
 
-| Rule | Message |
-|---|---|
-| Min length 8 | `Password must be at least 8 characters long.` |
-| Max length 64 | `Password must be at most 64 characters.` |
-| ≥1 upper, ≥1 lower, ≥1 digit, ≥1 symbol | `Password must include at least one uppercase letter (A–Z).` etc. |
-| Re-enter matches | `Passwords do not match.` |
-| Reuse of last 3 | `You cannot reuse a recent password.` |
-| Identical to current | `Your new password cannot be identical to your current password.` |
+| Context | Rule | Exact message | Enforced in |
+|---|---|---|---|
+| Registration CSRF | Missing/expired token | `Your session or security token has expired. Please try submitting again.` | `register.inc.php` |
+| Login CSRF | Missing/expired token | `Your security token has expired. Please try submitting again.` | `includes/handlers/login.inc.php` |
+| Admin login CSRF | Missing/expired token | `Your security token has expired. Please try submitting again.` | `admin/includes/handlers/login.inc.php` |
+| Registration CAPTCHA | Incorrect | `Security CAPTCHA verification incorrect. Please try again with the new characters shown.` | `register.inc.php` |
+| Login CAPTCHA | Incorrect | `Security CAPTCHA verification incorrect. Please try again.` | `includes/handlers/login.inc.php` |
+| Admin login CAPTCHA | Incorrect | `Security CAPTCHA verification incorrect. Please try again.` | `admin/includes/handlers/login.inc.php` |
+| Forgot/reset/change CSRF | Expired/invalid token | `Security token expired. Please try submitting again.` / flow-specific session messages | `forgot_password.php`, `reset_password.php`, `change_password.php` |
 
-## 5. CSRF / captcha
+## 5. Login / lockout / account state
 
-| Field | Message |
-|---|---|
-| Token missing/expired | `Your session or security token has expired. Please try submitting again.` |
-| CAPTCHA wrong | `Security CAPTCHA verification incorrect. Please try again with the new characters shown.` |
+| Context | Rule | Exact message | Enforced in |
+|---|---|---|---|
+| Login required fields | Missing identifier/password | `Please enter both your school email (or Student/Employee ID) and password.` | `includes/handlers/login.inc.php` |
+| Login credentials | Invalid credentials | `Invalid email/ID or password.` | `includes/handlers/login.inc.php` |
+| Login lockout | Account locked | `Account temporarily locked. Please try again later.` or lockout reason | `login.inc.php` / lockout service |
+| Login IP block | IP blocked | `Your network has been blocked from signing in due to repeated failures. Please try again later.` | `login.inc.php` |
+| Inactive session | Idle timeout | `You were logged out due to inactivity. Please sign in again.` | `login.inc.php`, `admin/includes/handlers/login.inc.php` |
+| Admin login required fields | Missing | `Please enter both your admin username/email and password.` | `admin/includes/handlers/login.inc.php` |
+| Admin login credentials | Invalid | `Invalid username or password.` | `admin/includes/handlers/login.inc.php` |
+| Admin account inactive | Deactivated | `This administrative account has been deactivated. Please contact a super administrator.` | `admin/includes/handlers/login.inc.php` |
 
-## 6. Method note
+## 6. Forgot/reset/change password
 
-Every message is displayed under its own field via `regFieldError()` (register.php) / inline `.field-error-msg` divs (login/forgot/etc.). A generic banner at top ("All required fields must be filled in.") is **not** the graded text for each rule — the per-field mapping above is.
+| Context | Rule | Exact message | Enforced in |
+|---|---|---|---|
+| Change password | Missing fields | `All password fields are required.` | `change_password.php` |
+| Change password | Current password wrong | `The current password you entered is incorrect.` | `change_password.php` |
+| Change password | New == current | `Your new password cannot be identical to your current password.` | `change_password.php` |
+| Change/reset password | Confirmation mismatch | `New password and confirmation password do not match.` / `New password and confirm password do not match.` (flow-specific) | `change_password.php`, `reset_password.php` |
+| Change/reset password | Reused recent password | `You cannot reuse a recent password.` / `You cannot reuse a recent password. Please choose one you have not used before.` | `change_password.php`, `reset_password.php` |
+| Reset password | Session invalid/expired | `Password reset session expired or invalid. Please request a new verification code.` | `reset_password.php` |
+| OTP verify/resend | Resend cap | `You have reached the resend limit (3 resends per 15 minutes). Please use your latest code or try again later.` | `verify_otp.php` |
+
+## 7. Client-side (JS) parity notes
+
+`assets/js/script.js` mirrors key user-facing messages for fast feedback (email format/domain split, ID format, password min/match, privacy consent, login required fields). Server-side validation remains authoritative; JS messages should stay specific and consistent with this mapping.
