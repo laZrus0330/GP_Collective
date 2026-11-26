@@ -117,16 +117,16 @@ security behaviour.
 
 ### 2.1 PHP dead helpers
 
-- [ ] `includes/core/flash.php`: remove `flash_get()` and `flash_has()`
+- [x] `includes/core/flash.php`: remove `flash_get()` and `flash_has()`
       (keep `flash_set()` and the render functions).
-- [ ] `admin/includes/functions.php`: remove its duplicate `flash_get()` shim
+- [x] `admin/includes/functions.php`: remove its duplicate `flash_get()` shim
       after confirming admin include order.
-- [ ] `includes/services/validators.php`: remove `is_user_adult()` and
+- [x] `includes/services/validators.php`: remove `is_user_adult()` and
       `is_csu_email()` **only after** deciding the canonical CSU-domain policy;
       age validation stays in `validate_birthdate()`.
-- [ ] `includes/services/answers.php`: remove `security_answers_set()` (live path
+- [x] `includes/services/answers.php`: remove `security_answers_set()` (live path
       uses `set_security_answers()`).
-- [ ] `includes/services/lockout.php`: remove `is_ip_throttled()` only; keep
+- [x] `includes/services/lockout.php`: remove `is_ip_throttled()` only; keep
       `is_ip_blocked_login()`, `count_ip_failures_10m()`, `insert_ip_block()`,
       and all lockout tiers.
 
@@ -134,12 +134,12 @@ security behaviour.
 
 Remove only the constants with no literal and no dynamic use:
 
-- `KEY_VERSION`
-- `PASSWORD_MAX_LENGTH`
-- `PASSWORD_RESET_MAX_PER_HOUR`
-- `LOG_RETENTION_DAYS`
-- `LOGIN_ATTEMPTS_RETENTION_DAYS`
-- `ADMIN_REGISTRATION_KEY` (admin onboarding is invite-token based)
+- [x] `KEY_VERSION`
+- [x] `PASSWORD_MAX_LENGTH`
+- [x] `PASSWORD_RESET_MAX_PER_HOUR`
+- [x] `LOG_RETENTION_DAYS`
+- [x] `LOGIN_ATTEMPTS_RETENTION_DAYS`
+- [x] `ADMIN_REGISTRATION_KEY` (admin onboarding is invite-token based)
 
 **Do not remove** `DEFAULT_LOCKOUT_*`, `DEFAULT_CAPTCHA_*`,
 `DEFAULT_SESSION_TIMEOUT_*`, `DEFAULT_IP_THROTTLE_LIMIT_USERS`: these are
@@ -148,19 +148,19 @@ resolved dynamically by `get_security_setting()` via
 
 ### 2.3 JavaScript
 
-- [ ] `assets/js/script.js`: remove the dead faculty-registration block
+- [x] `assets/js/script.js`: remove the dead faculty-registration block
       (`switchRole`, `syncFacultyFields`, `syncStudentFields`,
       `bindFacultyLiveSync`, faculty field lookups, and the
       `role === 'faculty_staff'` validation branch).
-- [ ] Remove stale admin branches only after grep confirmation:
+- [x] Remove stale admin branches only after grep confirmation:
       `admSwitch`, `admFilter`, `adm-secret-key` handling, and unused
       `adm-campus-chip` class assignments.
-- [ ] Keep `openSidebar` — it is used as an event callback, not called with
+- [x] Keep `openSidebar` — it is used as an event callback, not called with
       parentheses.
 
 ### 2.4 CSS
 
-- [ ] `assets/css/styles.css`: remove faculty-only selectors
+- [x] `assets/css/styles.css`: remove faculty-only selectors
       (`.faculty-active`, `#fields-faculty`, old role-slider/toggle layout) but
       keep base `.role-fields-track` / `#fields-student` if the student pane
       still uses them.
@@ -172,11 +172,17 @@ resolved dynamically by `get_security_setting()` via
 
 ### 2.5 Assets and tooling
 
-- [ ] Archive/remove `assets/logo/gp-boat-logo.png` and
+- [x] Archive/remove `assets/logo/gp-boat-logo.png` and
       `assets/logo/v-logo.png` if no doc/branding use remains; keep
       `gp-logo.png` (used).
-- [ ] Decide whether `.impeccable/` belongs in the deliverable. If not needed
+- [x] Decide whether `.impeccable/` belongs in the deliverable. If not needed
       for the demo, remove it from the repo (or move it outside the project).
+
+**Progress (26 Nov 2026):** dead PHP helpers, unused config constants, dead
+faculty/admin JS, stale role-toggle/faculty CSS in `styles.css` and the same
+dead block in `admin.css`, unused logos, and `.impeccable/` removed. Remaining
+Phase 2 work is the broader admin-CSS legacy audit (needs page-by-page class
+grep before deletion).
 
 ### Acceptance
 

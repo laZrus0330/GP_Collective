@@ -8,7 +8,7 @@
 # Prevent directory listing anywhere under the app
 Options -Indexes
 
-# Block dotfiles (.env, .gitignore, .git, .impeccable, ...)
+# Block dotfiles (.env, .gitignore, .git, ...)
 <FilesMatch "^\.">
     Order allow,deny
     Deny from all
