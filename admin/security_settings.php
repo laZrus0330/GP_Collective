@@ -166,7 +166,7 @@ require_once __DIR__ . '/includes/views/header.php';
                     <span style="font-size:0.75rem;color:var(--color-text-muted);display:block;margin-bottom:0.5rem;">
                         Current Session Generation: <strong>#<?= $sessionGeneration ?></strong>
                     </span>
-                    <button type="button" class="btn btn--danger btn--sm" onclick="confirmGlobalLogout()" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;">
+                    <button type="submit" form="global-logout-form" class="btn btn--danger btn--sm" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
                             <line x1="12" y1="2" x2="12" y2="12"></line>
@@ -198,7 +198,8 @@ require_once __DIR__ . '/includes/views/header.php';
 </form>
 
 <!-- ── Separate Global Session Reset Form ── -->
-<form action="security_settings.php" method="POST" id="global-logout-form" style="display:none;">
+<form action="security_settings.php" method="POST" id="global-logout-form" style="display:none;"
+      data-confirm="Sign out everyone? Every student and admin except you will have to sign in again.">
     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
     <input type="hidden" name="action" value="global_session_reset">
 </form>
@@ -266,7 +267,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                     </span>
                                 </td>
                                 <td class="u-text-right">
-                                    <form action="security_settings.php" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to unlock <?= e(addslashes($lock['identifier'])) ?> immediately?');">
+                                    <form action="security_settings.php" method="POST" style="display:inline;" data-confirm="<?= e("Unlock {$lock['identifier']}? They can try to sign in again right away.") ?>">
                                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                         <input type="hidden" name="action" value="unlock_account">
                                         <input type="hidden" name="actor_type" value="<?= e($lock['actor_type']) ?>">
@@ -284,14 +285,6 @@ require_once __DIR__ . '/includes/views/header.php';
         <?php endif; ?>
     </div>
 </div>
-
-<script>
-function confirmGlobalLogout() {
-    if (confirm("WARNING: Are you sure you want to invalidate ALL active sessions across both the storefront and admin portal?\n\nEvery student, faculty member, and staff member will be required to re-authenticate immediately.")) {
-        document.getElementById('global-logout-form').submit();
-    }
-}
-</script>
 
 <?php
 require_once __DIR__ . '/includes/views/footer.php';

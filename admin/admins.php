@@ -192,7 +192,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
                                         <!-- Deactivate / Activate Button (disabled for self) -->
                                         <?php if (!$is_self): ?>
-                                            <form method="POST" action="admins.php" style="display: inline;" onsubmit="return confirm('<?= $is_act ? 'Deactivate ' . e($a['username']) . '? They will be barred from signing in.' : 'Reactivate ' . e($a['username']) . '?' ?>');">
+                                            <form method="POST" action="admins.php" style="display: inline;" data-confirm="<?= e($is_act ? "Deactivate {$a['username']}? They won't be able to sign in." : "Reactivate {$a['username']}? They will be able to sign in again.") ?>">
                                                 <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                                 <input type="hidden" name="action" value="toggle_active">
                                                 <input type="hidden" name="admin_db_id" value="<?= (int)$a['id'] ?>">
@@ -293,7 +293,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                                 <button type="button" class="btn btn--outline btn--sm" onclick="copyInviteLink('<?= $input_id ?>', this)" title="Copy link to clipboard">
                                                     Copy Link
                                                 </button>
-                                                <form class="u-inline" method="POST" action="admins.php" onsubmit="return confirm('Revoke this invitation link? It will become invalid immediately.');">
+                                                <form class="u-inline" method="POST" action="admins.php" data-confirm="Revoke this invite link? It stops working right away.">
                                                     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                                     <input type="hidden" name="action" value="revoke_invite">
                                                     <input type="hidden" name="invite_id" value="<?= (int)$inv['id'] ?>">

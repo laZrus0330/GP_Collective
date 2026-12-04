@@ -100,6 +100,10 @@ views/ are consumed last by pages, never by handlers or services
   - Toasts (storefront JS): `showToast(msg, type)` with type success |
     danger | warning | info. Write success copy short and past tense
     (see the style guide in `docs/UI_UX_PLAN.md`).
+  - Confirmations (admin): put `data-confirm="<?= e($msg) ?>"` on the form
+    (or link). Never write names into inline `onsubmit`/`onclick` JS.
+  - Security events in admin tables: `event_label($code)` and
+    `event_details($json)`; keep the raw value in a `title` tooltip.
   - Passwords: `validate_password_strength()` in `services/validators.php`
     for every create, reset or change. Length limits are
     `PASSWORD_MIN_LENGTH` / `PASSWORD_MAX_LENGTH` in

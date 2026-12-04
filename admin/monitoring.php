@@ -564,17 +564,17 @@ require_once __DIR__ . '/includes/views/header.php';
         <?php else: ?>
             <div class="table-wrapper">
                 <table class="table">
-                    <thead><tr><th>Time</th><th>Severity</th><th>Event Type</th><th>Username / ID</th><th>IP</th><th>Details</th></tr></thead>
+                    <thead><tr><th>Time</th><th>Severity</th><th>Event</th><th>Username / ID</th><th>IP</th><th>Details</th></tr></thead>
                     <tbody>
                         <?php foreach ($recentRows as $ev): ?>
                         <tr>
                             <td style="font-size:0.8rem;color:var(--color-text-muted,#64748b);white-space:nowrap;"><?= date('M j, g:i A', strtotime($ev['created_at'])) ?></td>
                             <td><span class="badge badge--<?= e($ev['severity'] ?? 'info') ?>"><?= e($ev['severity'] ?? 'info') ?></span></td>
-                            <td><?= e($ev['event_type'] ?? '') ?></td>
+                            <td title="<?= e($ev['event_type'] ?? '') ?>"><?= e(event_label((string) ($ev['event_type'] ?? ''))) ?></td>
                             <td><strong><?= e($ev['identifier'] ?? $ev['actor_id'] ?? '') ?></strong></td>
                             <td><code><?= e($ev['ip_address'] ?? '') ?></code></td>
-                            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.8rem;">
-                                <?= isset($ev['metadata']) && $ev['metadata'] !== '' ? e($ev['metadata']) : '' ?>
+                            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.8rem;" title="<?= e($ev['metadata'] ?? '') ?>">
+                                <?= e(event_details($ev['metadata'] ?? null)) ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -607,7 +607,7 @@ require_once __DIR__ . '/includes/views/header.php';
             <select name="event_type" class="form-control" style="width:auto;padding:0.35rem 0.65rem;font-size:0.85rem;" onchange="this.form.submit()">
                 <option value="all" <?= $event_filter === 'all' ? 'selected' : '' ?>>All Event Types</option>
                 <?php foreach ($distinct_events as $ev): ?>
-                    <option value="<?= e($ev) ?>" <?= $event_filter === $ev ? 'selected' : '' ?>><?= e($ev) ?></option>
+                    <option value="<?= e($ev) ?>" <?= $event_filter === $ev ? 'selected' : '' ?>><?= e(event_label($ev)) ?></option>
                 <?php endforeach; ?>
             </select>
 
@@ -633,7 +633,7 @@ require_once __DIR__ . '/includes/views/header.php';
                         <tr>
                             <th>Timestamp</th>
                             <th>Severity</th>
-                            <th>Event Type</th>
+                            <th>Event</th>
                             <th>Actor / Target</th>
                             <th>IP Address</th>
                             <th>Details &amp; Metadata</th>
@@ -655,8 +655,8 @@ require_once __DIR__ . '/includes/views/header.php';
                                 <td>
                                     <span class="badge <?= $badgeClass ?>"><?= strtoupper(e($sev)) ?></span>
                                 </td>
-                                <td>
-                                    <code><?= e($event['event_type']) ?></code>
+                                <td title="<?= e($event['event_type']) ?>">
+                                    <?= e(event_label($event['event_type'])) ?>
                                 </td>
                                 <td>
                                     <span style="font-weight:600;"><?= e($event['identifier'] ?: 'Guest / Unknown') ?></span>
@@ -667,8 +667,8 @@ require_once __DIR__ . '/includes/views/header.php';
                                 <td>
                                     <code style="font-size:0.8rem;"><?= e($event['ip_address'] ?: '—') ?></code>
                                 </td>
-                                <td style="font-size:0.8rem;color:var(--color-text-muted,#64748b);max-width:320px;word-break:break-all;">
-                                    <?= e($event['metadata'] ?: '—') ?>
+                                <td style="font-size:0.8rem;color:var(--color-text-muted,#64748b);max-width:320px;word-break:break-word;" title="<?= e($event['metadata'] ?? '') ?>">
+                                    <?= e(event_details($event['metadata'] ?? null) ?: '—') ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

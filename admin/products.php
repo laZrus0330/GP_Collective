@@ -499,7 +499,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
                                     <?php if (!$is_arch): ?>
                                         <!-- Archive Button -->
-                                        <form class="u-inline" method="POST" action="products.php" onsubmit="return confirm('Archive this product? It will be hidden from buyers but preserved for order records.');">
+                                        <form class="u-inline" method="POST" action="products.php" data-confirm="<?= e("Archive \"{$p['name']}\"? Buyers won't see it, but past orders keep it.") ?>">
                                             <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                             <input type="hidden" name="action" value="archive_product">
                                             <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
@@ -520,7 +520,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
                                         <?php if ($is_super_admin && (int)$p['orders_count'] === 0): ?>
                                             <!-- Purge Button if zero orders -->
-                                            <form class="u-inline" method="POST" action="products.php" onsubmit="return confirm('Permanently purge this product? This action is irreversible.');">
+                                            <form class="u-inline" method="POST" action="products.php" data-confirm="<?= e("Delete \"{$p['name']}\"? This can't be undone.") ?>">
                                                 <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                                 <input type="hidden" name="action" value="delete_product">
                                                 <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">

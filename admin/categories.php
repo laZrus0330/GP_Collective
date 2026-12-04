@@ -102,7 +102,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                     <div class="u-inline-flex-gap6">
                                         <a href="categories.php?edit=<?= (int)$cat['id'] ?>" class="btn btn--outline btn--sm">Edit</a>
                                         <?php if ($is_super_admin): ?>
-                                            <form class="u-inline" method="POST" action="categories.php" onsubmit="return confirm('Are you sure you want to delete this category? Products in this category will become uncategorized.');">
+                                            <form class="u-inline" method="POST" action="categories.php" data-confirm="<?= e("Delete category \"{$cat['name']}\"? Its products will become uncategorized.") ?>">
                                                 <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                                 <input type="hidden" name="action" value="delete_category">
                                                 <input type="hidden" name="category_id" value="<?= (int)$cat['id'] ?>">

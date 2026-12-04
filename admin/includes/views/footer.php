@@ -102,11 +102,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // ── Confirmation Modal / Prompts for destructive actions ──
+    // ── Confirm destructive actions: data-confirm="Delete X? This can't be undone." ──
+    // On a <form> it asks on submit (also for buttons outside it with form="id");
+    // on a link or button it asks on click.
     document.querySelectorAll('[data-confirm]').forEach(function (el) {
-        el.addEventListener('click', function (e) {
-            const message = el.getAttribute('data-confirm') || 'Are you sure you want to perform this action?';
-            if (!confirm(message)) {
+        const eventName = (el.tagName === 'FORM') ? 'submit' : 'click';
+        el.addEventListener(eventName, function (e) {
+            if (!confirm(el.getAttribute('data-confirm') || 'Continue?')) {
                 e.preventDefault();
             }
         });

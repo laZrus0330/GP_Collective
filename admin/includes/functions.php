@@ -512,3 +512,98 @@ function csv_safe(mixed $value): string
     $value = (string) ($value ?? '');
     return ($value !== '' && strpbrk($value[0], "=+-@\t\r") !== false) ? "'" . $value : $value;
 }
+
+
+// ============================================================================
+// READABLE SECURITY EVENTS (monitoring.php)
+// ============================================================================
+
+/**
+ * Plain-language name for a security_events.event_type code, e.g.
+ * 'admin_login_failed' → "Admin sign-in failed". Unknown codes are shown as
+ * words ("some_new_event" → "Some new event"). The CSV export keeps raw codes.
+ */
+function event_label(string $code): string
+{
+    static $labels = [
+        'account_locked_manual'           => 'Account locked by an admin',
+        'account_unlocked_manual'         => 'Account unlocked by an admin',
+        'admin_access_denied'             => 'Admin blocked from monitoring',
+        'admin_captcha_failed'            => 'Admin CAPTCHA failed',
+        'admin_login_attempt_deactivated' => 'Sign-in to a deactivated admin account',
+        'admin_login_blocked_locked'      => 'Admin sign-in blocked (locked out)',
+        'admin_login_failed'              => 'Admin sign-in failed',
+        'admin_login_success'             => 'Admin signed in',
+        'admin_otp_failed'                => 'Admin entered a wrong code',
+        'admin_otp_issued'                => 'Admin code sent',
+        'admin_otp_resend'                => 'Admin code resent',
+        'admin_viewed_dashboard'          => 'Admin viewed monitoring',
+        'alert_email_sent'                => 'Security alert email sent',
+        'captcha_failed_login'            => 'CAPTCHA failed at sign-in',
+        'global_session_invalidated'      => 'Signed out by global reset',
+        'global_session_invalidation'     => 'Everyone signed out (global reset)',
+        'ip_blocked'                      => 'IP address blocked',
+        'login_attempt_suspended'         => 'Sign-in to a suspended account',
+        'login_blocked_locked'            => 'Sign-in blocked (locked out)',
+        'login_failed'                    => 'Sign-in failed',
+        'login_otp_issued'                => 'Sign-in code sent',
+        'login_success'                   => 'Signed in',
+        'logout'                          => 'Signed out',
+        'maintenance_completed'           => 'Security monitor run',
+        'otp_failed'                      => 'Wrong code entered',
+        'otp_issued'                      => 'Code sent',
+        'otp_resend'                      => 'Code resent',
+        'otp_verified'                    => 'Code verified',
+        'password_change_failed'          => 'Password change failed',
+        'password_change_success'         => 'Password changed',
+        'password_reset_requested'        => 'Password reset requested',
+        'password_reset_success'          => 'Password reset',
+        'privacy_consent_granted'         => 'Privacy notice accepted',
+        'security_settings_updated'       => 'Security settings changed',
+        'session_expired'                 => 'Session timed out',
+        'session_revoked'                 => 'Session ended by the system',
+        'user_registered_pending_otp'     => 'Registered, waiting for code',
+    ];
+    $key = strtolower(trim($code));
+    if (isset($labels[$key])) {
+        return $labels[$key];
+    }
+    if (preg_match('/^lockout_tier_(\d+)$/', $key, $m)) {
+        return "Account locked out (level {$m[1]})";
+    }
+    return ucfirst(str_replace('_', ' ', $key));
+}
+
+/**
+ * Turn an event's details JSON into short text: {"scanned":20,"flags_written":0}
+ * → "Scanned: 20 · Flags written: 0". Text that is not a JSON object is
+ * returned unchanged; an empty value returns ''.
+ */
+function event_details(?string $raw): string
+{
+    $raw = trim((string) $raw);
+    if ($raw === '') {
+        return '';
+    }
+    $data = json_decode($raw, true);
+    if (!is_array($data)) {
+        return $raw;
+    }
+    $parts = [];
+    foreach ($data as $key => $value) {
+        if (is_bool($value)) {
+            $value = $value ? 'yes' : 'no';
+        } elseif ($value === null) {
+            $value = '—';
+        } elseif (is_array($value)) {
+            $value = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+        $label   = is_int($key) ? '' : preg_replace_callback(
+            '/\b(ip|id|otp|url|uri)\b/i',
+            static fn(array $m): string => strtoupper($m[1]),
+            ucfirst(str_replace('_', ' ', (string) $key))
+        ) . ': ';
+        $parts[] = $label . $value;
+    }
+    return implode(' · ', $parts);
+}

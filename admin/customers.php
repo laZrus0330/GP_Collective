@@ -92,7 +92,7 @@ if ($user_id > 0) {
 
             <!-- Suspension / Reactivation Button -->
             <div>
-                <form method="POST" action="customers.php?id=<?= (int)$customer['id'] ?>" onsubmit="return confirm('<?= $customer['status'] === 'active' ? 'Suspend this account? User will be locked out of the campus store.' : 'Reactivate this customer account?' ?>');">
+                <form method="POST" action="customers.php?id=<?= (int)$customer['id'] ?>" data-confirm="<?= e($customer['status'] === 'active' ? "Suspend {$customer['full_name']}? They won't be able to sign in." : "Reactivate {$customer['full_name']}? They will be able to sign in again.") ?>">
                     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                     <input type="hidden" name="action" value="toggle_status">
                     <input type="hidden" name="user_id" value="<?= (int)$customer['id'] ?>">
@@ -520,7 +520,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                         Profile
                                     </a>
 
-                                    <form method="POST" action="customers.php" style="display: inline;" onsubmit="return confirm('<?= $u['status'] === 'active' ? 'Suspend account for ' . e($u['full_name']) . '?' : 'Reactivate account for ' . e($u['full_name']) . '?' ?>');">
+                                    <form method="POST" action="customers.php" style="display: inline;" data-confirm="<?= e($u['status'] === 'active' ? "Suspend {$u['full_name']}? They won't be able to sign in." : "Reactivate {$u['full_name']}? They will be able to sign in again.") ?>">
                                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                         <input type="hidden" name="action" value="toggle_status">
                                         <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">

@@ -260,6 +260,31 @@ from one component, and every filtered-empty state offers Clear filters.
 | U5.1 | **9 native `confirm()` prompts** with uneven wording ("Are you sure…", "Permanently purge…"). | `admins.php`, `categories.php`, `customers.php`, `products.php`, `reviews.php`, `security_settings.php`, admin footer | Keep the native dialog (simple, works without JS frameworks) but one pattern: "Delete review #12? This can't be undone." / "Suspend Miguel Santos? They won't be able to sign in." Move them from inline `onsubmit` to `data-confirm="…"` handled in `script.js`. |
 | U5.2 | **Raw event codes and JSON in the monitoring tables:** `ADMIN_VIEWED_DASHBOARD`, `maintenance_completed`, `{"scanned":20,"flags_written":0…}`. | `admin/monitoring.php`, `activity_log.php` | Map event codes to labels ("Admin viewed dashboard", "Monitor run") and show details as `key: value` text, with the raw JSON in a `title` tooltip. |
 
+**Status (2026-12-04): done.**
+
+- U5.1: all 10 prompts use one pattern, "<Verb> <thing>? <what happens>."
+  (for example "Delete review #12? This can't be undone." / "Suspend Miguel
+  Santos? They won't be able to sign in."). The text is in `data-confirm`
+  (escaped with `e()`), and the admin footer asks on submit for forms and on
+  click for links and buttons. No inline `confirm()` is left in the admin.
+  This also fixes a silent bug: names were pasted into inline JavaScript, so
+  a name with an apostrophe broke the script and the form submitted without
+  asking.
+- U5.2: `event_label()` and `event_details()` in
+  `admin/includes/functions.php` show events as "Admin viewed monitoring",
+  "Security monitor run", "Account locked out (level 2)" and details as
+  "Scanned: 20 · Flags written: 0". The raw code and JSON stay in a `title`
+  tooltip, and the CSV export keeps raw values. The event filter lists
+  labels too. The activity log already showed readable action names.
+- **Found and fixed: admins could not stay signed in.** After the OTP step,
+  `admin/includes/handlers/verify_otp.inc.php` stored the storefront key
+  `auth_session_generation`, but the admin guard checks
+  `admin_auth_session_generation`, so the first admin page ended the session
+  with "Your administrative session was ended by a global security reset."
+  (the database had no `admin_login_success` event at all). The global
+  sign-out button had the same wrong key, so it also signed out the admin
+  who pressed it. Both now set `admin_auth_session_generation`.
+
 ---
 
 ## Explicitly out of scope
