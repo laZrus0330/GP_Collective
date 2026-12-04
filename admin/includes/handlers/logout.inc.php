@@ -41,25 +41,11 @@ unset(
     $_SESSION['admin_last_activity']
 );
 
-// 3. Invalidate cookie & destroy session if no customer session is active
+// 3. Destroy the whole session only if no customer session shares it
 if (empty($_SESSION['user_id'])) {
-    $_SESSION = [];
-    if (ini_get("session.use_cookies")) {
-        $params = session_get_cookie_params();
-        setcookie(
-            session_name(),
-            '',
-            time() - 42000,
-            $params["path"],
-            $params["domain"],
-            $params["secure"],
-            $params["httponly"]
-        );
-    }
-    session_destroy();
-    secure_session_start();
+    destroy_session();
 }
 
 flash_set('info', 'You have been safely logged out of the admin portal.');
-header('Location: login.php?logged_out=1');
+header('Location: login.php');
 exit();

@@ -111,6 +111,44 @@ if (!function_exists('secure_session_start')) {
     }
 }
 
+if (!function_exists('destroy_session')) {
+    /**
+     * Fully end the current session: clear its data, expire the session
+     * cookie, destroy the server-side record, then start a fresh empty
+     * session so a flash message can still reach the next page.
+     */
+    function destroy_session(): void
+    {
+        secure_session_start();
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        }
+        session_destroy();
+        secure_session_start();
+    }
+}
+
+if (!function_exists('end_session_and_redirect')) {
+    /**
+     * destroy_session(), queue one flash message, and redirect.
+     * Callers must have loaded includes/core/flash.php (both auth guards
+     * and the logout handlers do).
+     *
+     * @param string $location  Redirect target (relative to the current portal)
+     * @param string $flashType 'success' | 'danger' | 'warning' | 'info'
+     * @param string $message   User-facing message
+     */
+    function end_session_and_redirect(string $location, string $flashType, string $message): never
+    {
+        destroy_session();
+        flash_set($flashType, $message);
+        header('Location: ' . $location);
+        exit();
+    }
+}
+
 // ============================================================================
 // 4. CSRF (CROSS-SITE REQUEST FORGERY) DEFENSE
 // ============================================================================

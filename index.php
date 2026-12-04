@@ -10,17 +10,13 @@ $student_course = $_SESSION['course'] ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GP Campus Merch &amp; Essentials — Caraga State University</title>
-    <meta name="description" content="Official campus merchandise and everyday student essentials for CSU Main Campus (Ampayon) and CSU Cabadbaran Campus.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="assets/css/styles.css">
-</head>
+<?php
+$page_title      = 'GP Campus Merch & Essentials — Caraga State University';
+$page_description = 'Official campus merchandise and everyday student essentials for CSU Main Campus (Ampayon) and CSU Cabadbaran Campus.';
+$page_fonts      = ['Plus+Jakarta+Sans:wght@500;600;700;800', 'Inter:wght@400;500;600;700'];
+$page_stylesheet = 'assets/css/styles.css';
+require __DIR__ . '/includes/views/head.php';
+?>
 <body>
 
 <!-- ── Announcement Top Bar ── -->
@@ -133,11 +129,11 @@ $student_course = $_SESSION['course'] ?? '';
 
             <div class="hero-campus-meta">
                 <div class="meta-pill">
-                    <i data-lucide="map-pin" width="15" height="15" style="color:var(--gold-light);"></i>
+                    <i class="u-text-gold-light" data-lucide="map-pin" width="15" height="15"></i>
                     <span>CSU Main (Ampayon, Butuan)</span>
                 </div>
                 <div class="meta-pill">
-                    <i data-lucide="map-pin" width="15" height="15" style="color:var(--gold-light);"></i>
+                    <i class="u-text-gold-light" data-lucide="map-pin" width="15" height="15"></i>
                     <span>CSU Cabadbaran Campus</span>
                 </div>
             </div>
@@ -617,6 +613,14 @@ $student_course = $_SESSION['course'] ?? '';
         </div>
 
     </div>
+
+    <!-- Shown by filterCategory() when a category has no products -->
+    <div class="empty-state" id="products-empty" hidden>
+        <i data-lucide="package-search" width="32" height="32"></i>
+        <h3>No products in this category yet</h3>
+        <p>New campus merch is added often.</p>
+        <button type="button" class="btn btn-secondary" data-show-all-products>Show all products</button>
+    </div>
 </section>
 
 <!-- ── Student Essentials Section ── -->
@@ -730,9 +734,9 @@ $student_course = $_SESSION['course'] ?? '';
             * Campus fulfillment pickup available at your registered CSU campus.
         </p>
         <?php if ($is_logged_in): ?>
-            <a href="dashboard.php" class="btn btn-primary btn-block" style="text-align:center;">Proceed to Checkout</a>
+            <a href="dashboard.php" class="btn btn-primary btn-block u-text-center">Proceed to Checkout</a>
         <?php else: ?>
-            <a href="login.php" class="btn btn-primary btn-block" style="text-align:center;">Log In to Checkout</a>
+            <a href="login.php" class="btn btn-primary btn-block u-text-center">Log In to Checkout</a>
         <?php endif; ?>
     </div>
 </aside>
@@ -765,7 +769,7 @@ $student_course = $_SESSION['course'] ?? '';
     <div class="modal-card" style="max-width:520px;">
         <button type="button" class="close-modal-btn" onclick="closeSearchModal()">&times;</button>
         <h3 style="font-family:var(--font-display);font-size:1.2rem;margin-bottom:1rem;">Search Campus Store</h3>
-        <div class="input-wrapper" style="margin-bottom:1rem;">
+        <div class="input-wrapper u-mb-1">
             <input type="text" id="search-input" class="form-control" placeholder="Search hoodies, notebooks, lanyards..." oninput="handleLiveSearch()">
         </div>
         <div id="search-results-list" style="max-height:300px;overflow-y:auto;">
@@ -818,11 +822,11 @@ $student_course = $_SESSION['course'] ?? '';
         <div class="footer-col">
             <h4>Campus Locations</h4>
             <div class="footer-campus-info">
-                <strong style="color:var(--gold-light);">CSU Main Campus</strong><br>
+                <strong class="u-text-gold-light">CSU Main Campus</strong><br>
                 Ampayon, Butuan City, Agusan del Norte 8600
             </div>
-            <div class="footer-campus-info" style="margin-top:1rem;">
-                <strong style="color:var(--gold-light);">CSU Cabadbaran Campus</strong><br>
+            <div class="footer-campus-info u-mt-1">
+                <strong class="u-text-gold-light">CSU Cabadbaran Campus</strong><br>
                 T. Curato St, Cabadbaran City, Agusan del Norte 8605
             </div>
         </div>
@@ -837,6 +841,5 @@ $student_course = $_SESSION['course'] ?? '';
 </footer>
 
 <script src="assets/js/script.js"></script>
-<script>lucide.createIcons();</script>
 </body>
 </html>

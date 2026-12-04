@@ -30,20 +30,11 @@ if (!empty($_SESSION['user_id'])) {
             'user_gen'     => $userGen,
         ], 'warning');
 
-        $_SESSION = [];
-        if (ini_get("session.use_cookies")) {
-            $params = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $params["path"], $params["domain"], $params["secure"], $params["httponly"]);
-        }
-        session_destroy();
-        secure_session_start();
-        flash_set('warning', 'Your session was ended by a system security update. Please sign in again.');
-        header('Location: login.php');
-        exit();
+        end_session_and_redirect('login.php', 'warning', 'Your session was ended by a system security update. Please sign in again.');
     }
 
     // 2. Check Dynamic Idle Timeout
-    $timeoutMin = (int) get_security_setting($pdo, 'session_timeout_users', '30');
+    $timeoutMin = (int) get_security_setting($pdo, 'session_timeout_users');
     $timeoutSec = max(300, $timeoutMin * 60);
     $lastAct    = (int) ($_SESSION['last_activity'] ?? time());
 
@@ -54,16 +45,7 @@ if (!empty($_SESSION['user_id'])) {
             'limit'        => $timeoutSec,
         ]);
 
-        $_SESSION = [];
-        if (ini_get("session.use_cookies")) {
-            $params = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $params["path"], $params["domain"], $params["secure"], $params["httponly"]);
-        }
-        session_destroy();
-        secure_session_start();
-        flash_set('warning', 'Your session has expired due to inactivity (' . $timeoutMin . ' min). Please sign in again.');
-        header('Location: login.php');
-        exit();
+        end_session_and_redirect('login.php', 'warning', 'Your session has expired due to inactivity (' . $timeoutMin . ' min). Please sign in again.');
     }
     $_SESSION['last_activity'] = time();
 
@@ -83,16 +65,7 @@ if (!empty($_SESSION['user_id'])) {
             'status' => $activeUser['status'] ?? 'deleted'
         ], 'warning');
 
-        $_SESSION = [];
-        if (ini_get("session.use_cookies")) {
-            $params = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $params["path"], $params["domain"], $params["secure"], $params["httponly"]);
-        }
-        session_destroy();
-        secure_session_start();
-        flash_set('danger', 'Your account has been deactivated or requires administrative verification.');
-        header('Location: login.php');
-        exit();
+        end_session_and_redirect('login.php', 'danger', 'Your account has been deactivated or requires administrative verification.');
     }
 
     // Keep session attributes current

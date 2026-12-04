@@ -9,17 +9,13 @@ secure_session_start();
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Your Privacy Matters — GP Collective Data Privacy Notice</title>
-    <meta name="description" content="How GP Collective collects, uses, protects, and shares personal information for Caraga State University students and employees — under the Data Privacy Act of 2012 (RA 10173).">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="assets/css/styles.css">
-</head>
+<?php
+$page_title      = 'Your Privacy Matters — GP Collective Data Privacy Notice';
+$page_description = 'How GP Collective collects, uses, protects, and shares personal information for Caraga State University students and employees — under the Data Privacy Act of 2012 (RA 10173).';
+$page_fonts      = ['Sora:wght@600;700;800', 'Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400'];
+$page_stylesheet = 'assets/css/styles.css';
+require __DIR__ . '/includes/views/head.php';
+?>
 <body class="privacy-page">
 
     <!-- Top Brand Header -->

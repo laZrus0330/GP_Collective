@@ -56,56 +56,6 @@ document.addEventListener('DOMContentLoaded', () => {
         emailInputS.addEventListener('input', () => triggerCampusDetection('reg-email-s', 'campus-detection-info'));
         triggerCampusDetection('reg-email-s', 'campus-detection-info');
     }
-    // Legacy: login page (single email field)
-    const emailInputLegacy = document.getElementById('reg-email');
-    const campusBoxLegacy  = document.getElementById('campus-detection-info');
-    if (emailInputLegacy && campusBoxLegacy && !emailInputS) {
-        const updateCampusBadge = () => {
-            const email = emailInputLegacy.value.trim().toLowerCase();
-            if (email.endsWith('@carsu.edu.ph')) {
-                campusBoxLegacy.className = 'campus-detection detected-main';
-                campusBoxLegacy.innerHTML = '<i data-lucide="map-pin" width="14" height="14"></i> <strong>Detected campus:</strong> CSU Main Campus (Ampayon, Butuan)';
-            } else if (email.endsWith('@csucc.edu.ph')) {
-                campusBoxLegacy.className = 'campus-detection detected-cabadbaran';
-                campusBoxLegacy.innerHTML = '<i data-lucide="map-pin" width="14" height="14"></i> <strong>Detected campus:</strong> CSU Cabadbaran Campus';
-            } else if (email.length > 0) {
-                campusBoxLegacy.className = 'campus-detection detected-invalid';
-                campusBoxLegacy.innerHTML = '<i data-lucide="alert-triangle" width="14" height="14"></i> <strong>Note:</strong> Email must be @carsu.edu.ph or @csucc.edu.ph';
-            } else {
-                campusBoxLegacy.className = 'campus-detection neutral';
-                campusBoxLegacy.innerHTML = '<i data-lucide="info" width="14" height="14"></i> Enter your CSU email to detect your campus';
-            }
-            if (window.lucide) lucide.createIcons();
-        };
-        emailInputLegacy.addEventListener('input', updateCampusBadge);
-        updateCampusBadge();
-    }
-
-    // Helper function to show/hide field errors cleanly
-    function showFieldError(input, errorElementId, message) {
-        if (!input) return;
-        input.classList.add('is-invalid');
-        input.setAttribute('aria-invalid', 'true');
-        const errorEl = document.getElementById(errorElementId);
-        if (errorEl) {
-            if (message) {
-                const textSpan = errorEl.querySelector('span');
-                if (textSpan) textSpan.textContent = message;
-            }
-            errorEl.classList.add('is-visible');
-        }
-        input.focus();
-    }
-
-    function clearFieldError(input, errorElementId) {
-        if (!input) return;
-        input.classList.remove('is-invalid');
-        input.removeAttribute('aria-invalid');
-        const errorEl = document.getElementById(errorElementId);
-        if (errorEl) {
-            errorEl.classList.remove('is-visible');
-        }
-    }
 
     // ── Username availability (handbook §4.9 — check while typing) ─────────
     const usernameInput  = document.getElementById('reg-username');
@@ -136,9 +86,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let _lockoutLeft = 0;
     let _lockoutTimer = null;
     function initLockout() {
-        const locked = (window.lockoutLocked === true);
-        const retry  = (window.lockoutRetry || 0);
         const countdown = document.getElementById('lockout-countdown');
+        const locked = countdown?.dataset.locked === 'true';
+        const retry  = parseInt(countdown?.dataset.retryAfter ?? '0', 10) || 0;
         const timerText = document.getElementById('lockout-timer-text');
         const submit    = document.getElementById('login-submit');
         const register  = document.getElementById('register-link');
@@ -160,383 +110,60 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (document.getElementById('login-form')) initLockout();
 
-    // ── Three different security questions (handbook §5) ────────────────────
-    function checkDistinctQuestions() {
-        const picks = [];
-        let ok = true;
-        ['a','b','c'].forEach((slot, i) => {
-            const sel = document.getElementById('reg-security-q-' + slot);
-            const err = document.getElementById('reg-security-q-' + slot + '-error');
-            const val = (sel && sel.value) ? sel.value : '0';
-            const dup = picks.includes(val) && val !== '0';
-            if (dup) { ok = false; if (err) err.textContent = 'Pick a different question.'; }
-            else if (err) { err.textContent = ''; }
-            picks.push(val);
-        });
-        const span = document.getElementById('reg-security-questions-error');
-        if (span) span.style.display = ok ? 'none' : 'block';
-    }
-    // Inline onchange/onblur handlers need these on the global object.
-    window.checkUsernameAvailability = checkUsernameAvailability;
-    window.checkDistinctQuestions = checkDistinctQuestions;
-    if (document.getElementById('reg-security-q-a')) checkDistinctQuestions();
-
-    // ── Clear field errors on input for Login ──────────────────────────────
-    const loginEmail = document.getElementById('login-email');
-    const loginPassword = document.getElementById('login-password');
-
-    if (loginEmail) {
-        loginEmail.addEventListener('input', () => clearFieldError(loginEmail, 'login-email-error'));
-    }
-    if (loginPassword) {
-        loginPassword.addEventListener('input', () => clearFieldError(loginPassword, 'login-password-error'));
-    }
-
-    // ── 5. Client-side Login Form Validation ───────────────────────────────
-    const loginForm = document.getElementById('login-form');
-    if (loginForm) {
-        loginForm.addEventListener('submit', (e) => {
-            let isValid = true;
-            const emailVal = loginEmail ? loginEmail.value.trim().toLowerCase() : '';
-            const passVal = loginPassword ? loginPassword.value : '';
-
-            // Identifier check (Email or Student/Employee ID)
-            if (!emailVal) {
-                showFieldError(loginEmail, 'login-email-error', 'Please enter your email or Student/Employee ID.');
-                isValid = false;
-            } else if (emailVal.includes('@')) {
-                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (!emailRegex.test(emailVal)) {
-                    showFieldError(loginEmail, 'login-email-error', 'Please enter a valid email address.');
-                    isValid = false;
-                } else if (!emailVal.endsWith('@carsu.edu.ph') && !emailVal.endsWith('@csucc.edu.ph')) {
-                    showFieldError(loginEmail, 'login-email-error', 'Please enter your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).');
-                    isValid = false;
-                } else {
-                    clearFieldError(loginEmail, 'login-email-error');
-                }
-            } else {
-                clearFieldError(loginEmail, 'login-email-error');
-            }
-
-            // Password check
-            if (!passVal) {
-                showFieldError(loginPassword, 'login-password-error', 'Please enter your password.');
-                isValid = false;
-            } else {
-                clearFieldError(loginPassword, 'login-password-error');
-            }
-
-            if (!isValid) {
-                e.preventDefault();
-                return false;
-            }
-        });
-    }
-
-    // ── Clear field errors on input for Registration ───────────────────────
-    const regNameS = document.getElementById('reg-full-name-s');
-    const regIdS   = document.getElementById('reg-student-id');
-    const regEmailS= document.getElementById('reg-email-s');
-    const regPwd   = document.getElementById('reg-password');
-    const regConfPwd = document.getElementById('reg-confirm-password');
-    const regPrivacyCheck = document.getElementById('reg-privacy-consent');
-
-    if (regNameS) regNameS.addEventListener('input', () => clearFieldError(regNameS, 'reg-full-name-s-error'));
-    if (regIdS)   regIdS.addEventListener('input',   () => clearFieldError(regIdS,   'reg-student-id-error'));
-    if (regEmailS)regEmailS.addEventListener('input', () => clearFieldError(regEmailS, 'reg-email-s-error'));
-    if (regPwd)   regPwd.addEventListener('input',   () => clearFieldError(regPwd,   'reg-password-error'));
-    if (regConfPwd) regConfPwd.addEventListener('input', () => clearFieldError(regConfPwd, 'reg-confirm-password-error'));
-    if (regPrivacyCheck) regPrivacyCheck.addEventListener('change', () => {
-        if (regPrivacyCheck.checked) clearFieldError(regPrivacyCheck, 'reg-privacy-consent-error');
-    });
-
-    // ── 6. Client-side Registration Form Validation ────────────────────────
-    const registerForm = document.getElementById('register-form');
-    if (registerForm) {
-        registerForm.addEventListener('submit', (e) => {
-            let isValid = true;
-
-            // Full Name
-            if (regNameS && !regNameS.value.trim()) {
-                showFieldError(regNameS, 'reg-full-name-s-error', 'Please enter your full name.');
-                isValid = false;
-            }
-            // Student ID format (4-4 or 3-5)
-            const studentIdRegex = /^(\d{4}-\d{4}|\d{3}-\d{5})$/;
-            if (regIdS && !studentIdRegex.test(regIdS.value.trim())) {
-                showFieldError(regIdS, 'reg-student-id-error', 'ID Number must follow the format 0000-0000 or 000-00000.');
-                isValid = false;
-            }
-            // Official CSU email
-            const emailValS = regEmailS ? regEmailS.value.trim().toLowerCase() : '';
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!emailValS || !emailRegex.test(emailValS)) {
-                showFieldError(regEmailS, 'reg-email-s-error', 'Please enter a valid email address.');
-                isValid = false;
-            } else if (!emailValS.endsWith('@carsu.edu.ph') && !emailValS.endsWith('@csucc.edu.ph')) {
-                showFieldError(regEmailS, 'reg-email-s-error', 'Please enter your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).');
-                isValid = false;
-            }
-
-            // Password length check
-            if (regPwd && regPwd.value.length < 8) {
-                showFieldError(regPwd, 'reg-password-error', 'Password must be at least 8 characters long.');
-                isValid = false;
-            }
-
-            // Password match check
-            if (regPwd && regConfPwd && regPwd.value !== regConfPwd.value) {
-                showFieldError(regConfPwd, 'reg-confirm-password-error', 'Passwords do not match.');
-                isValid = false;
-            }
-
-            // Data Privacy Act Consent check
-            const privacyCheck = document.getElementById('reg-privacy-consent');
-            if (privacyCheck && !privacyCheck.checked) {
-                showFieldError(privacyCheck, 'reg-privacy-consent-error', 'You must agree to the Privacy Notice to register.');
-                isValid = false;
-            } else if (privacyCheck) {
-                clearFieldError(privacyCheck, 'reg-privacy-consent-error');
-            }
-
-            if (!isValid) {
-                e.preventDefault();
-                return false;
-            }
-        });
-    }
-
-    // ── 7. Admin Registration Validation ───────────────────────────────────
-    const admForm = document.getElementById('admin-register-form');
-    if (admForm) {
-        const admFullName = document.getElementById('adm-full-name');
-        const admId       = document.getElementById('adm-admin-id');
-        const admUser     = document.getElementById('adm-username');
-        const admEmail    = document.getElementById('adm-email');
-        const admPwd      = document.getElementById('adm-password');
-        const admConfPwd  = document.getElementById('adm-confirm-password');
-
-        if (admFullName) admFullName.addEventListener('input', () => clearFieldError(admFullName, 'adm-full-name-error'));
-        if (admId)       admId.addEventListener('input',       () => clearFieldError(admId,       'adm-admin-id-error'));
-        if (admUser)     admUser.addEventListener('input',     () => clearFieldError(admUser,     'adm-username-error'));
-        if (admEmail)    admEmail.addEventListener('input',    () => clearFieldError(admEmail,    'adm-email-error'));
-        if (admPwd)      admPwd.addEventListener('input',      () => {
-            clearFieldError(admPwd, 'adm-password-error');
-            checkAdminPasswordStrength();
-        });
-        if (admConfPwd)  admConfPwd.addEventListener('input',  () => clearFieldError(admConfPwd,  'adm-confirm-password-error'));
-
-        admForm.addEventListener('submit', (e) => {
-            let isValid = true;
-
-            if (admFullName && !admFullName.value.trim()) {
-                showFieldError(admFullName, 'adm-full-name-error', 'Please enter your full name.');
-                isValid = false;
-            }
-
-            const adminIdRegex = /^(\d{4}-\d{4}|\d{3}-\d{5})$/;
-            if (admId && !adminIdRegex.test(admId.value.trim())) {
-                showFieldError(admId, 'adm-admin-id-error', 'Invalid Admin ID format. Allowed: 0000-0000 or 000-00000.');
-                isValid = false;
-            }
-
-            const usernameRegex = /^[a-zA-Z0-9_]{4,20}$/;
-            if (admUser && !usernameRegex.test(admUser.value.trim())) {
-                showFieldError(admUser, 'adm-username-error', 'Username must be 4–20 characters (letters, numbers, underscores).');
-                isValid = false;
-            }
-
-            const emailVal = admEmail ? admEmail.value.trim().toLowerCase() : '';
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!emailVal || !emailRegex.test(emailVal) || (!emailVal.endsWith('@carsu.edu.ph') && !emailVal.endsWith('@csucc.edu.ph'))) {
-                showFieldError(admEmail, 'adm-email-error', 'Please enter your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).');
-                isValid = false;
-            }
-
-            if (admPwd && admPwd.value.length < 8) {
-                showFieldError(admPwd, 'adm-password-error', 'Password must be at least 8 characters long.');
-                isValid = false;
-            }
-
-            if (admPwd && admConfPwd && admPwd.value !== admConfPwd.value) {
-                showFieldError(admConfPwd, 'adm-confirm-password-error', 'Passwords do not match.');
-                isValid = false;
-            }
-
-            if (!isValid) {
-                e.preventDefault();
-                return false;
-            }
-        });
-    }
-
-    // ── 8. Admin Login Validation ──────────────────────────────────────────
-    const admLoginForm = document.getElementById('admin-login-form');
-    if (admLoginForm) {
-        const admLogUser = document.getElementById('admin-username');
-        const admLogPass = document.getElementById('admin-password');
-
-        if (admLogUser) admLogUser.addEventListener('input', () => clearFieldError(admLogUser, 'admin-username-error'));
-        if (admLogPass) admLogPass.addEventListener('input', () => clearFieldError(admLogPass, 'admin-password-error'));
-
-        admLoginForm.addEventListener('submit', (e) => {
-            let isValid = true;
-            if (admLogUser && !admLogUser.value.trim()) {
-                showFieldError(admLogUser, 'admin-username-error', 'Please enter your admin username or email.');
-                isValid = false;
-            }
-            if (admLogPass && !admLogPass.value) {
-                showFieldError(admLogPass, 'admin-password-error', 'Please enter your password.');
-                isValid = false;
-            }
-            if (!isValid) {
-                e.preventDefault();
-                return false;
-            }
-        });
-    }
-
-    // ── 9. Server-rendered errors: mark the field and jump to the first one ──
-    const serverErrors = document.querySelectorAll('.field-error-msg.is-visible');
-    if (serverErrors.length) {
-        serverErrors.forEach(err => {
-            const group = err.closest('.form-group');
-            const control = group ? group.querySelector('input, select, textarea') : null;
-            if (control) {
-                control.classList.add('is-invalid');
-                control.setAttribute('aria-invalid', 'true');
-            }
-        });
-        const first = serverErrors[0];
-        const firstControl = first.closest('.form-group')?.querySelector('input, select, textarea');
-        window.requestAnimationFrame(() => {
-            first.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            if (firstControl) firstControl.focus({ preventScroll: true });
-        });
-    }
+    // ── Password strength meters (register + admin register) ───────────────
+    const regPwd = document.getElementById('reg-password');
+    if (regPwd) regPwd.addEventListener('input', () => updateStrengthMeter(regPwd, ''));
+    const admPwd = document.getElementById('adm-password');
+    if (admPwd) admPwd.addEventListener('input', () => updateStrengthMeter(admPwd, 'adm-'));
+    // Field validation lives in assets/js/forms.js (UI/UX plan U2).
 });
 
-// ── Password Strength Checkers ─────────────────────────────────────────────
-function checkPasswordStrength() {
-    const pwdInput = document.getElementById('reg-password');
-    if (!pwdInput) return;
-
-    const pwd = pwdInput.value;
-    const container = document.getElementById('pwd-strength-container');
-    const text = document.getElementById('pwd-strength-text');
-
-    const reqLength = document.getElementById('req-length');
-    const reqUpper = document.getElementById('req-upper');
-    const reqNum = document.getElementById('req-num');
-    const reqSpec = document.getElementById('req-spec');
-
-    let strength = 0;
-
-    if (pwd.length >= 8) {
-        strength += 1;
-        if (reqLength) reqLength.classList.add('met');
-    } else {
-        if (reqLength) reqLength.classList.remove('met');
-    }
-
-    if (/[A-Z]/.test(pwd)) {
-        strength += 1;
-        if (reqUpper) reqUpper.classList.add('met');
-    } else {
-        if (reqUpper) reqUpper.classList.remove('met');
-    }
-
-    if (/\d/.test(pwd)) {
-        strength += 1;
-        if (reqNum) reqNum.classList.add('met');
-    } else {
-        if (reqNum) reqNum.classList.remove('met');
-    }
-
-    if (/[^A-Za-z0-9]/.test(pwd)) {
-        strength += 1;
-        if (reqSpec) reqSpec.classList.add('met');
-    } else {
-        if (reqSpec) reqSpec.classList.remove('met');
-    }
-
-    if (container && text) {
-        container.className = 'password-strength';
-
-        if (pwd.length === 0) {
-            text.textContent = 'Password strength';
-        } else if (strength <= 2) {
-            container.classList.add('strength-weak');
-            text.textContent = 'Weak';
-        } else if (strength === 3) {
-            container.classList.add('strength-medium');
-            text.textContent = 'Medium';
-        } else if (strength >= 4) {
-            container.classList.add('strength-strong');
-            text.textContent = 'Strong';
-        }
-    }
+// ── Password Strength Meter (shared by student + admin registration) ───────
+/** Minimum length comes from the input's minlength (rendered from PHP
+ *  PASSWORD_MIN_LENGTH), so the server stays the single source of truth. */
+function passwordMinLength(input) {
+    return (input && input.minLength > 0) ? input.minLength : 8;
 }
 
-function checkAdminPasswordStrength() {
-    const pwdInput = document.getElementById('adm-password');
-    if (!pwdInput) return;
+/**
+ * Update a strength meter. `prefix` selects the element set:
+ *   ''     → #pwd-strength-container, #pwd-strength-text, #req-*
+ *   'adm-' → #adm-pwd-strength-container, #adm-pwd-strength-text, #adm-req-*
+ * Checks mirror validate_password_strength() in includes/services/validators.php.
+ */
+function updateStrengthMeter(input, prefix) {
+    if (!input) return;
+    const pwd = input.value;
+    const checks = {
+        length: pwd.length >= passwordMinLength(input),
+        upper:  /[A-Z]/.test(pwd),
+        lower:  /[a-z]/.test(pwd),
+        num:    /\d/.test(pwd),
+        spec:   /[^A-Za-z0-9]/.test(pwd),
+    };
 
-    const pwd = pwdInput.value;
-    const container = document.getElementById('adm-pwd-strength-container');
-    const text = document.getElementById('adm-pwd-strength-text');
+    Object.entries(checks).forEach(([key, met]) => {
+        const req = document.getElementById(prefix + 'req-' + key);
+        if (req) req.classList.toggle('met', met);
+    });
 
-    const reqLength = document.getElementById('adm-req-length');
-    const reqUpper = document.getElementById('adm-req-upper');
-    const reqNum = document.getElementById('adm-req-num');
-    const reqSpec = document.getElementById('adm-req-spec');
+    const container = document.getElementById(prefix + 'pwd-strength-container');
+    const text = document.getElementById(prefix + 'pwd-strength-text');
+    if (!container || !text) return;
 
-    let strength = 0;
-
-    if (pwd.length >= 8) {
-        strength += 1;
-        if (reqLength) reqLength.classList.add('met');
+    const score = Object.values(checks).filter(Boolean).length;
+    container.className = 'password-strength';
+    if (pwd.length === 0) {
+        text.textContent = 'Password strength';
+    } else if (score <= 2) {
+        container.classList.add('strength-weak');
+        text.textContent = 'Weak';
+    } else if (score <= 4) {
+        container.classList.add('strength-medium');
+        text.textContent = 'Medium';
     } else {
-        if (reqLength) reqLength.classList.remove('met');
-    }
-
-    if (/[A-Z]/.test(pwd)) {
-        strength += 1;
-        if (reqUpper) reqUpper.classList.add('met');
-    } else {
-        if (reqUpper) reqUpper.classList.remove('met');
-    }
-
-    if (/\d/.test(pwd)) {
-        strength += 1;
-        if (reqNum) reqNum.classList.add('met');
-    } else {
-        if (reqNum) reqNum.classList.remove('met');
-    }
-
-    if (/[^A-Za-z0-9]/.test(pwd)) {
-        strength += 1;
-        if (reqSpec) reqSpec.classList.add('met');
-    } else {
-        if (reqSpec) reqSpec.classList.remove('met');
-    }
-
-    if (container && text) {
-        container.className = 'password-strength';
-
-        if (pwd.length === 0) {
-            text.textContent = 'Password strength';
-        } else if (strength <= 2) {
-            container.classList.add('strength-weak');
-            text.textContent = 'Weak';
-        } else if (strength === 3) {
-            container.classList.add('strength-medium');
-            text.textContent = 'Medium';
-        } else if (strength >= 4) {
-            container.classList.add('strength-strong');
-            text.textContent = 'Strong';
-        }
+        container.classList.add('strength-strong');
+        text.textContent = 'Strong';
     }
 }
 
@@ -564,10 +191,10 @@ function checkAdminPasswordStrength() {
         if (listEl) {
             if (cart.length === 0) {
                 listEl.innerHTML = `
-                    <div style="text-align:center;padding:2.5rem 1rem;color:var(--text-secondary);">
-                        <i data-lucide="shopping-bag" width="40" height="40" style="margin-bottom:0.5rem;opacity:0.5;"></i>
-                        <p style="font-weight:600;margin-bottom:0.25rem;">Your cart is empty</p>
-                        <p style="font-size:0.8rem;">Explore products and add campus essentials!</p>
+                    <div class="empty-state empty-state--compact">
+                        <i data-lucide="shopping-bag" width="36" height="36"></i>
+                        <h3>Your cart is empty</h3>
+                        <p>Browse campus merch to add items.</p>
                     </div>
                 `;
             } else {
@@ -665,15 +292,26 @@ function checkAdminPasswordStrength() {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
 
+        let shown = 0;
         document.querySelectorAll('.product-card').forEach(card => {
             const cardCat = card.getAttribute('data-category');
             if (catName === 'all' || cardCat === catName) {
                 card.style.display = 'flex';
+                shown++;
             } else {
                 card.style.display = 'none';
             }
         });
+        // A category with no products gets a deliberate empty state.
+        const empty = document.getElementById('products-empty');
+        if (empty) empty.hidden = shown > 0;
     };
+
+    // "Show all products" inside that empty state
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-show-all-products]')) return;
+        window.filterCategory('all', document.querySelector('.product-filter-tabs .tab-btn'));
+    });
 
     // Quick View Modal
     window.openQuickView = function(name, price, category, desc, badge) {
@@ -730,7 +368,11 @@ function checkAdminPasswordStrength() {
         });
 
         if (matches.length === 0) {
-            resultsEl.innerHTML = `<p style="color:var(--text-secondary);font-size:0.85rem;">No merchandise found matching "${escapeHTML(query)}".</p>`;
+            resultsEl.innerHTML = `
+                <div class="empty-state empty-state--compact">
+                    <h3>No products match "${escapeHTML(query)}"</h3>
+                    <p>Try a shorter word, or browse the categories.</p>
+                </div>`;
         } else {
             resultsEl.innerHTML = matches.map(card => {
                 const title = card.querySelector('.product-title')?.textContent || '';
@@ -757,53 +399,76 @@ function checkAdminPasswordStrength() {
 /* ==========================================================================
    Global Icon Initialization & Admin Portal Scripts
    ========================================================================== */
+/* ==========================================================================
+   Page widgets driven by data-* attributes (replaced per-page inline scripts)
+   ========================================================================== */
+
+// Dismiss an alert: <button data-dismiss="alert"> inside .alert (see render_alert()).
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dismiss="alert"]');
+    if (!btn) return;
+    const box = btn.closest('.alert');
+    if (box) box.remove();
+});
+
+// CAPTCHA refresh: <button data-captcha-reload="<img id>"> reloads that image.
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-captcha-reload]');
+    if (!btn) return;
+    const img = document.getElementById(btn.dataset.captchaReload);
+    if (img) img.src = img.getAttribute('src').split('?')[0] + '?v=' + Date.now();
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    // OTP resend cooldown: <button data-cooldown="secs" data-cooldown-text="<label span id>">
+    document.querySelectorAll('[data-cooldown]').forEach((btn) => {
+        let left = parseInt(btn.dataset.cooldown, 10) || 0;
+        const text = document.getElementById(btn.dataset.cooldownText);
+        if (left <= 0 || !text) return;
+        const timer = setInterval(() => {
+            left--;
+            if (left <= 0) {
+                clearInterval(timer);
+                btn.removeAttribute('disabled');
+                text.textContent = 'Resend Code';
+            } else {
+                text.textContent = `Resend in ${left}s`;
+            }
+        }, 1000);
+    });
+
+    // OTP input: digits only, submit the form once 6 digits are typed.
+    document.querySelectorAll('[data-otp-autosubmit]').forEach((input) => {
+        input.addEventListener('input', () => {
+            input.value = input.value.replace(/\D/g, '');
+            if (input.value.length === 6 && input.form) input.form.submit();
+        });
+    });
+
+    // OTP expiry countdown (display only; the server enforces real expiry).
+    const expiryEl = document.querySelector('[data-expires-in]');
+    if (expiryEl) {
+        let secs = parseInt(expiryEl.dataset.expiresIn, 10) || 0;
+        const render = () => {
+            const left = Math.max(0, secs);
+            const m = Math.floor(left / 60);
+            const s = left % 60;
+            expiryEl.textContent = secs > 0
+                ? `Expires in ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+                : 'Code may have expired. Request a new code.';
+        };
+        render();
+        const timer = setInterval(() => {
+            secs--;
+            render();
+            if (secs <= 0) clearInterval(timer);
+        }, 1000);
+    }
+});
+
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Initialize Lucide Icons globally
     if (window.lucide) {
         lucide.createIcons();
     }
-
-    // 2. Admin Password Listener
-    const admPwd = document.getElementById('adm-password');
-    if (admPwd) {
-        admPwd.addEventListener('input', window.admCheckPwdStrength);
-    }
 });
-
-// Admin Password Strength Checker (Global)
-window.admCheckPwdStrength = function() {
-    const pwdInput = document.getElementById('adm-password');
-    if (!pwdInput) return;
-
-    const pwd = pwdInput.value;
-    const bars = document.querySelectorAll('#adm-pwd-strength-container .strength-bar');
-    const txt = document.getElementById('adm-pwd-strength-text');
-
-    const reqLength = document.getElementById('adm-req-length');
-    const reqUpper = document.getElementById('adm-req-upper');
-    const reqNum = document.getElementById('adm-req-num');
-    const reqSpec = document.getElementById('adm-req-spec');
-
-    const checks = {
-        length: pwd.length >= 8,
-        upper: /[A-Z]/.test(pwd),
-        num: /[0-9]/.test(pwd),
-        spec: /[^A-Za-z0-9]/.test(pwd),
-    };
-
-    if (reqLength) reqLength.classList.toggle('met', checks.length);
-    if (reqUpper) reqUpper.classList.toggle('met', checks.upper);
-    if (reqNum) reqNum.classList.toggle('met', checks.num);
-    if (reqSpec) reqSpec.classList.toggle('met', checks.spec);
-
-    const score = Object.values(checks).filter(Boolean).length;
-    bars.forEach((b, i) => {
-        b.className = 'strength-bar bar-' + (i + 1);
-        if (i < score) {
-            b.classList.add(score === 1 ? 'weak' : score <= 3 ? 'medium' : 'strong');
-        }
-    });
-
-    const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
-    if (txt) txt.textContent = pwd.length ? (labels[score] || 'Very weak') : 'Password strength';
-};

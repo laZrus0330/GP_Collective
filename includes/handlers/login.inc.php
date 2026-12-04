@@ -31,15 +31,8 @@ $error_message   = '';
 $success_message = '';
 $email           = '';
 
-// Flash message from redirect
-if (isset($_SESSION['success_message'])) {
-    $success_message = $_SESSION['success_message'];
-    unset($_SESSION['success_message']);
-}
-
-if (isset($_GET['reason']) && $_GET['reason'] === 'timeout') {
-    $error_message = "You were logged out due to inactivity. Please sign in again.";
-}
+// Session-end notices (idle timeout, deactivation, global reset) arrive as
+// flash messages from includes/auth_guard.php, not as ?reason= flags.
 
 // Determine if CAPTCHA is triggered for this session or IP
 $show_captcha = is_captcha_required($pdo, 'user', '');
@@ -73,7 +66,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
     // 3. Presence Check
     elseif (empty($email) || empty($password)) {
-        $error_message = "Please enter both your school email (or Student/Employee ID) and password.";
+        $error_message = "Please enter your school email or Student ID, and your password.";
     }
     // 4. IP Block Check (handbook §5)
     elseif ($ipBlocked['blocked']) {
@@ -175,7 +168,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
                     // ── IP block (handbook §5): 10 failures / 10 min → 10 min ─
                     $ipFailCount = count_ip_failures_10m($pdo, 'user');
-                    if ($ipFailCount >= 10) {
+                    if ($ipFailCount >= IP_BLOCK_THRESHOLD) {
                         insert_ip_block($pdo, 'user');
                         log_event($pdo, 'IP_BLOCKED', 'user', null, $email, ['failures' => $ipFailCount, 'ip' => client_ip()], 'warning');
                     }
@@ -185,7 +178,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 }
             } catch (PDOException $e) {
                 error_log('[GP Collective] Login database error: ' . $e->getMessage());
-                $error_message = "A database error occurred. Please try again later.";
+                $error_message = "Something went wrong on our side. Please try again in a moment.";
             }
         }
     }

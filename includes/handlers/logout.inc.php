@@ -27,28 +27,5 @@ if (!headers_sent()) {
 }
 send_no_cache_headers();
 
-// 2. Unset all session variables
-$_SESSION = [];
-
-// 3. Invalidate session cookie
-if (ini_get("session.use_cookies")) {
-    $params = session_get_cookie_params();
-    setcookie(
-        session_name(),
-        '',
-        time() - 42000,
-        $params["path"],
-        $params["domain"],
-        $params["secure"],
-        $params["httponly"]
-    );
-}
-
-// 4. Destroy server session
-session_destroy();
-
-// 5. Initialize clean guest session solely for flash message
-secure_session_start();
-flash_set('info', 'You have been safely signed out of your account.');
-header('Location: login.php');
-exit();
+// 2. Wipe session data + cookie, destroy it, and carry one flash to login
+end_session_and_redirect('login.php', 'info', 'You have been safely signed out of your account.');

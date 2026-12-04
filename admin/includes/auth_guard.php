@@ -47,20 +47,11 @@ if ($adminGen !== $currentGen) {
         'admin_gen'    => $adminGen,
     ], 'warning');
 
-    $_SESSION = [];
-    if (ini_get("session.use_cookies")) {
-        $params = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000, $params["path"], $params["domain"], $params["secure"], $params["httponly"]);
-    }
-    session_destroy();
-    secure_session_start();
-    flash_set('warning', 'Your administrative session was ended by a global security reset. Please sign in again.');
-    header('Location: login.php');
-    exit();
+    end_session_and_redirect('login.php', 'warning', 'Your administrative session was ended by a global security reset. Please sign in again.');
 }
 
 // ── 5. Check Dynamic Idle Timeout ───────────────────────────────────────────
-$timeoutMin = (int) get_security_setting($pdo, 'session_timeout_admins', '15');
+$timeoutMin = (int) get_security_setting($pdo, 'session_timeout_admins');
 $timeoutSec = max(300, $timeoutMin * 60);
 $lastAct    = (int) ($_SESSION['admin_last_activity'] ?? time());
 
@@ -70,16 +61,7 @@ if ((time() - $lastAct) > $timeoutSec) {
         'limit'        => $timeoutSec,
     ]);
 
-    $_SESSION = [];
-    if (ini_get("session.use_cookies")) {
-        $params = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000, $params["path"], $params["domain"], $params["secure"], $params["httponly"]);
-    }
-    session_destroy();
-    secure_session_start();
-    flash_set('warning', 'Your admin session expired after ' . $timeoutMin . ' minutes of inactivity. Please sign in again.');
-    header('Location: login.php');
-    exit();
+    end_session_and_redirect('login.php', 'warning', 'Your admin session expired after ' . $timeoutMin . ' minutes of inactivity. Please sign in again.');
 }
 $_SESSION['admin_last_activity'] = time();
 
@@ -103,23 +85,13 @@ if (!$current_admin || !(bool) $current_admin['is_active']) {
         'reason' => !$current_admin ? 'admin_deleted' : 'admin_deactivated',
     ], 'warning');
 
-    $_SESSION = [];
-    if (ini_get("session.use_cookies")) {
-        $params = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000, $params["path"], $params["domain"], $params["secure"], $params["httponly"]);
-    }
-    session_destroy();
-    secure_session_start();
-    flash_set('danger', 'Your administrator access has been revoked or deactivated.');
-    header('Location: login.php?reason=session_expired');
-    exit();
+    end_session_and_redirect('login.php', 'danger', 'Your administrator access has been revoked or deactivated.');
 }
 
 // ── 7. Keep Session Details Synchronized ────────────────────────────────────
 $_SESSION['admin_role']      = $current_admin['role'];
 $_SESSION['admin_username']  = $current_admin['username'];
 $_SESSION['admin_full_name'] = $current_admin['full_name'];
-$_SESSION['admin_name']      = $current_admin['full_name'];
 $_SESSION['admin_campus']    = $current_admin['campus'];
 
 // ── 8. Periodic Session ID Regeneration (every 15 minutes) ──────────────────
