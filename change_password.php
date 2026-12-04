@@ -1,95 +1,12 @@
-<?php
-declare(strict_types=1);
-
-require_once __DIR__ . '/includes/auth_guard.php';
-require_once __DIR__ . '/includes/services/validators.php';
-require_once __DIR__ . '/includes/services/mailer.php';
-require_once __DIR__ . '/includes/services/password_history.php';
-require_once __DIR__ . '/includes/services/alerts.php';
-
-send_no_cache_headers();
-require_login('login.php');
-
-$userId    = (int) ($_SESSION['user_id'] ?? 0);
-$userEmail = $_SESSION['email'] ?? '';
-$userName  = $_SESSION['full_name'] ?? 'CSU Member';
-
-$error_message   = '';
-$success_message = '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!empty($_POST['website'])) {
-        exit();
-    }
-
-    if (!csrf_verify()) {
-        $error_message = 'Security token expired. Please try submitting again.';
-    } else {
-        $currentPassword = $_POST['current_password'] ?? '';
-        $newPassword     = $_POST['new_password'] ?? '';
-        $confirmPassword = $_POST['confirm_password'] ?? '';
-
-        if (empty($currentPassword) || empty($newPassword) || empty($confirmPassword)) {
-            $error_message = 'All password fields are required.';
-        } else {
-            $user = null;
-            try {
-                $stmt = $pdo->prepare('SELECT id, full_name, email, password FROM users WHERE id = ? LIMIT 1');
-                $stmt->execute([$userId]);
-                $user = $stmt->fetch();
-
-                if (!$user || !password_verify($currentPassword, $user['password'])) {
-                    $error_message = 'The current password you entered is incorrect.';
-                    log_event($pdo, 'password_change_failed', 'user', $userId, $userEmail, [
-                        'reason' => 'incorrect_current_password',
-                    ], 'warning');
-                } else {
-                    $strength = validate_password_strength($newPassword);
-                    if (!$strength['valid']) {
-                        $error_message = implode(' ', $strength['errors']);
-                    } elseif ($currentPassword === $newPassword) {
-                        $error_message = 'Your new password cannot be identical to your current password.';
-                    } elseif ($newPassword !== $confirmPassword) {
-                        $error_message = 'New password and confirmation password do not match.';
-                    } elseif (is_password_in_history($pdo, $userId, $newPassword)) {
-                        // Handbook §11: refuse reuse of the last 3 passwords (P3-17)
-                        $error_message = 'You cannot reuse a recent password.';
-                    } else {
-                        $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
-                        $updateStmt = $pdo->prepare('UPDATE users SET password = ? WHERE id = ?');
-                        $updateStmt->execute([$newHash, $userId]);
-                        record_password_history($pdo, $userId, $newPassword);
-
-                        log_event($pdo, 'password_change_success', 'user', $userId, $userEmail);
-
-                        // Send owner alert: "Your password was changed" (handbook §9)
-                        send_password_changed_alert($pdo, $user);
-
-                        flash_set('success', 'Your password has been changed successfully.');
-                        header('Location: change_password.php');
-                        exit();
-                    }
-                }
-            } catch (PDOException $e) {
-                error_log('[GP Collective] change_password error: ' . $e->getMessage());
-                $error_message = 'A database error occurred while updating your password. Please try again.';
-            }
-        }
-    }
-}
-?>
+<?php require_once __DIR__ . '/includes/handlers/change_password.inc.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Change Password — GP Collective</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="assets/css/styles.css">
-</head>
+<?php
+$page_title      = 'Change Password — GP Collective';
+$page_fonts      = ['Inter:wght@400;500;600;700', 'Playfair+Display:wght@700'];
+$page_stylesheet = 'assets/css/styles.css';
+require __DIR__ . '/includes/views/head.php';
+?>
 <body>
 
 <!-- ── Navigation Bar ── -->
@@ -118,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <!-- ── Main Form Section ── -->
 <main class="page-container" style="max-width: 580px; margin: 3rem auto; padding: 0 1.25rem;">
-    <?php render_flash(); ?>
+    <?php render_storefront_alerts(); ?>
 
     <div class="auth-card" style="background:var(--white, #ffffff); border-radius:16px; border:1px solid var(--border,#e2e8f0); padding:2.25rem; box-shadow:0 4px 20px rgba(0,0,0,0.06);">
         <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.5rem;">
@@ -131,14 +48,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
 
-        <?php if (!empty($error_message)): ?>
-            <div class="alert alert-danger" style="margin-bottom: 1.25rem; padding: 0.85rem 1rem; border-radius: 8px; font-size: 0.875rem; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; display: flex; align-items: flex-start; gap: 0.6rem;">
-                <i data-lucide="alert-circle" width="18" height="18" style="flex-shrink:0;margin-top:2px;"></i>
-                <span><?= htmlspecialchars($error_message) ?></span>
-            </div>
-        <?php endif; ?>
+        <?php render_alert('danger', $error_message ?? ''); ?>
 
-        <form action="change_password.php" method="POST" autocomplete="off">
+        <form action="change_password.php" method="POST" autocomplete="off" novalidate data-validate-form>
             <?= csrf_field() ?>
 
             <!-- Honeypot anti-bot protection -->
@@ -147,40 +59,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
             <!-- Current Password -->
-            <div class="form-group" style="margin-bottom: 1.25rem;">
+            <div class="form-group u-mb-125">
                 <label for="current_password" style="display:block;font-weight:600;font-size:0.875rem;color:var(--text-dark,#0f172a);margin-bottom:0.4rem;">
                     Current Password <span style="color:#ef4444;">*</span>
                 </label>
                 <div style="position:relative;">
-                    <input type="password" id="current_password" name="current_password" required autocomplete="current-password"
+                    <input type="password" id="current_password" name="current_password" data-validate="required" data-msg-required="Please enter your current password." required autocomplete="current-password"
                            class="form-control" style="width:100%;padding:0.7rem 2.5rem 0.7rem 0.9rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.95rem;"
                            placeholder="••••••••••••">
                     <button type="button" onclick="togglePass('current_password', this)" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;">
                         <i data-lucide="eye" width="18" height="18"></i>
                     </button>
                 </div>
+                <?php field_error('current_password', $field_errors['current_password'] ?? []); ?>
             </div>
 
             <!-- New Password -->
-            <div class="form-group" style="margin-bottom: 1.25rem;">
+            <div class="form-group u-mb-125">
                 <label for="new_password" style="display:block;font-weight:600;font-size:0.875rem;color:var(--text-dark,#0f172a);margin-bottom:0.4rem;">
                     New Password <span style="color:#ef4444;">*</span>
                 </label>
                 <div style="position:relative;">
-                    <input type="password" id="new_password" name="new_password" required minlength="8" autocomplete="new-password"
+                    <input type="password" id="new_password" name="new_password" data-validate="new-password" data-label="New password" data-msg-required="Please enter a new password." required minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password"
                            class="form-control" style="width:100%;padding:0.7rem 2.5rem 0.7rem 0.9rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.95rem;"
-                           placeholder="At least 8 characters">
+                           placeholder="At least <?= PASSWORD_MIN_LENGTH ?> characters">
                     <button type="button" onclick="togglePass('new_password', this)" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;">
                         <i data-lucide="eye" width="18" height="18"></i>
                     </button>
                 </div>
+                <?php field_error('new_password', $field_errors['new_password'] ?? []); ?>
             </div>
 
             <!-- Password Policy Hints -->
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.85rem;margin-bottom:1.25rem;font-size:0.8rem;color:#475569;">
                 <span style="font-weight:600;display:block;margin-bottom:0.35rem;color:#0f172a;">Password Requirements:</span>
                 <ul style="margin:0;padding-left:1.2rem;line-height:1.5;">
-                    <li>Minimum 8 characters in length</li>
+                    <li>Minimum <?= PASSWORD_MIN_LENGTH ?> characters in length</li>
                     <li>At least one uppercase letter (A-Z) and one lowercase (a-z)</li>
                     <li>At least one numeric digit (0-9)</li>
                     <li>At least one special character symbol (!@#$%^&*...)</li>
@@ -194,13 +108,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     Confirm New Password <span style="color:#ef4444;">*</span>
                 </label>
                 <div style="position:relative;">
-                    <input type="password" id="confirm_password" name="confirm_password" required minlength="8" autocomplete="new-password"
+                    <input type="password" id="confirm_password" name="confirm_password" data-validate="match" data-match="new_password" data-msg-required="Please re-enter your new password." required minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password"
                            class="form-control" style="width:100%;padding:0.7rem 2.5rem 0.7rem 0.9rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.95rem;"
                            placeholder="Re-type new password exactly">
                     <button type="button" onclick="togglePass('confirm_password', this)" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;">
                         <i data-lucide="eye" width="18" height="18"></i>
                     </button>
                 </div>
+                <?php field_error('confirm_password', $field_errors['confirm_password'] ?? []); ?>
             </div>
 
             <!-- Action buttons -->
@@ -215,6 +130,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 </main>
 
+<script src="assets/js/forms.js"></script>
+<script src="assets/js/script.js"></script>
 <script>
     lucide.createIcons();
 

@@ -17,327 +17,7 @@ $is_super_admin = ($current_admin['role'] === 'super_admin');
 $admin_campus   = $current_admin['campus'] ?? 'Main';
 
 // ── 1. POST: Process Create, Update, Stock, Toggle & Archive ─────────────────
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-    csrf_check();
-
-    $action = trim($_POST['action'] ?? '');
-
-    // ── Helper: Upload and Validate Image Asset ──
-    $handle_image_upload = static function(string $existing_path = ''): ?string {
-        if (!isset($_FILES['product_image']) || $_FILES['product_image']['error'] === UPLOAD_ERR_NO_FILE) {
-            return !empty($existing_path) ? $existing_path : null;
-        }
-
-        $file = $_FILES['product_image'];
-
-        if ($file['error'] !== UPLOAD_ERR_OK) {
-            flash_set('error', 'File upload error code: ' . $file['error'], 'error');
-            return null;
-        }
-
-        if ($file['size'] > MAX_UPLOAD_BYTES) {
-            flash_set('error', 'Uploaded image exceeds maximum 2 MB limit.', 'error');
-            return null;
-        }
-
-        // Validate MIME type with finfo
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime  = $finfo->file($file['tmp_name']);
-
-        if (!in_array($mime, ALLOWED_MIME_TYPES, true)) {
-            flash_set('error', 'Invalid file type. Only JPEG, PNG, and WebP images are permitted.', 'error');
-            return null;
-        }
-
-        // Generate safe randomized filename
-        $ext_map = [
-            'image/jpeg' => 'jpg',
-            'image/png'  => 'png',
-            'image/webp' => 'webp',
-        ];
-        $ext      = $ext_map[$mime] ?? 'jpg';
-        $filename = 'prod_' . bin2hex(random_bytes(12)) . '.' . $ext;
-        $dest     = UPLOADS_PATH . DIRECTORY_SEPARATOR . $filename;
-
-        if (!move_uploaded_file($file['tmp_name'], $dest)) {
-            flash_set('error', 'Failed to store uploaded file on the server.', 'error');
-            return null;
-        }
-
-        // Relative path for database storage
-        $rel_path = 'uploads/products/' . $filename;
-
-        // Clean up previous uploaded image if not a default seed asset
-        if (!empty($existing_path) && str_starts_with($existing_path, 'uploads/products/')) {
-            $old_full = BASE_PATH . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $existing_path);
-            if (file_exists($old_full)) {
-                @unlink($old_full);
-            }
-        }
-
-        return $rel_path;
-    };
-
-    // ── Action: Create Product ──
-    if ($action === 'create_product') {
-        $name        = trim($_POST['name'] ?? '');
-        $category_id = safe_id($_POST['category_id'] ?? 0);
-        $price       = (float)($_POST['price'] ?? 0);
-        $stock       = max(0, (int)($_POST['stock_quantity'] ?? 0));
-        $threshold   = max(0, (int)($_POST['low_stock_threshold'] ?? 10));
-        $campus      = whitelisted($_POST['campus'] ?? 'Both', ['Main', 'Cabadbaran', 'Both'], 'Both');
-        $description = trim($_POST['description'] ?? '');
-        $is_active   = isset($_POST['is_active']) ? 1 : 0;
-
-        if (empty($name) || $price <= 0) {
-            flash_set('error', 'Product name and a valid positive price are required.', 'error');
-            redirect('products.php?action=create');
-        }
-
-        $image_path = $handle_image_upload('');
-        $slug       = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $name), '-'));
-
-        try {
-            $stmt = $pdo->prepare(
-                'INSERT INTO products 
-                    (category_id, name, slug, description, price, stock_quantity, 
-                     low_stock_threshold, campus, image_path, is_active, is_archived, 
-                     created_by, created_at)
-                 VALUES 
-                    (?, ?, ?, ?, ?, ?, 
-                     ?, ?, ?, ?, 0, 
-                     ?, CURRENT_TIMESTAMP)'
-            );
-            $cat_val      = $category_id > 0 ? $category_id : null;
-            $desc_val     = !empty($description) ? $description : null;
-            $admin_id_val = (int)$current_admin['id'];
-
-            $stmt->execute([
-                $cat_val, $name, $slug, $desc_val, $price, $stock,
-                $threshold, $campus, $image_path, $is_active,
-                $admin_id_val
-            ]);
-
-            $new_id = (int) $pdo->lastInsertId();
-
-            log_activity($pdo, 'product_created', 'product', $new_id, "Created product '{$name}' at " . format_currency($price) . " (Stock: {$stock}).");
-
-            flash_set('success', "Product '{$name}' successfully added to catalog.", 'success');
-            redirect('products.php');
-
-        } catch (Exception $e) {
-            error_log('[GP Collective] Product creation error: ' . $e->getMessage());
-            flash_set('error', 'Database error creating product.', 'error');
-            redirect('products.php?action=create');
-        }
-    }
-
-    // ── Action: Update Product ──
-    if ($action === 'update_product') {
-        $product_id  = safe_id($_POST['product_id'] ?? 0);
-        $name        = trim($_POST['name'] ?? '');
-        $category_id = safe_id($_POST['category_id'] ?? 0);
-        $price       = (float)($_POST['price'] ?? 0);
-        $stock       = max(0, (int)($_POST['stock_quantity'] ?? 0));
-        $threshold   = max(0, (int)($_POST['low_stock_threshold'] ?? 10));
-        $campus      = whitelisted($_POST['campus'] ?? 'Both', ['Main', 'Cabadbaran', 'Both'], 'Both');
-        $description = trim($_POST['description'] ?? '');
-        $is_active   = isset($_POST['is_active']) ? 1 : 0;
-
-        if ($product_id <= 0 || empty($name) || $price <= 0) {
-            flash_set('error', 'Valid product ID, name, and positive price are required.', 'error');
-            redirect('products.php?action=edit&id=' . $product_id);
-        }
-
-        // Fetch current product to check existing image
-        $cur_stmt = $pdo->prepare('SELECT image_path, name, stock_quantity FROM products WHERE id = ? LIMIT 1');
-        $cur_stmt->execute([$product_id]);
-        $current_prod = $cur_stmt->fetch();
-
-        if (!$current_prod) {
-            flash_set('error', 'Product not found.', 'error');
-            redirect('products.php');
-        }
-
-        $image_path = $handle_image_upload($current_prod['image_path'] ?? '');
-        $slug       = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $name), '-'));
-
-        try {
-            $stmt = $pdo->prepare(
-                'UPDATE products
-                 SET category_id = ?,
-                     name = ?,
-                     slug = ?,
-                     description = ?,
-                     price = ?,
-                     stock_quantity = ?,
-                     low_stock_threshold = ?,
-                     campus = ?,
-                     image_path = ?,
-                     is_active = ?,
-                     updated_at = CURRENT_TIMESTAMP
-                 WHERE id = ?'
-            );
-            $cat_val  = $category_id > 0 ? $category_id : null;
-            $desc_val = !empty($description) ? $description : null;
-
-            $stmt->execute([
-                $cat_val, $name, $slug, $desc_val, $price, $stock,
-                $threshold, $campus, $image_path, $is_active,
-                $product_id
-            ]);
-
-            log_activity(
-                $pdo,
-                'product_updated',
-                'product',
-                $product_id,
-                "Updated product '{$name}'. Price: " . format_currency($price) . ", Stock: {$stock} (was {$current_prod['stock_quantity']})."
-            );
-
-            flash_set('success', "Product '{$name}' was updated successfully.", 'success');
-            redirect('products.php');
-
-        } catch (Exception $e) {
-            error_log('[GP Collective] Product update error: ' . $e->getMessage());
-            flash_set('error', 'Database error updating product.', 'error');
-            redirect('products.php?action=edit&id=' . $product_id);
-        }
-    }
-
-    // ── Action: Quick Stock Adjustment ──
-    if ($action === 'quick_stock_adjust') {
-        $product_id = safe_id($_POST['product_id'] ?? 0);
-        $new_stock  = max(0, (int)($_POST['new_stock'] ?? 0));
-
-        try {
-            $stmt = $pdo->prepare('SELECT name, stock_quantity FROM products WHERE id = ? LIMIT 1');
-            $stmt->execute([$product_id]);
-            $prod = $stmt->fetch();
-
-            if ($prod) {
-                $upd = $pdo->prepare('UPDATE products SET stock_quantity = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-                $upd->execute([$new_stock, $product_id]);
-
-                log_activity($pdo, 'product_stock_adjusted', 'product', $product_id, "Stock adjusted for '{$prod['name']}': {$prod['stock_quantity']} → {$new_stock}.");
-                flash_set('success', "Stock updated for '{$prod['name']}' to {$new_stock}.", 'success');
-            }
-        } catch (Exception $e) {
-            error_log('[GP Collective] Stock adjustment error: ' . $e->getMessage());
-            flash_set('error', 'Failed to update stock.', 'error');
-        }
-        redirect('products.php');
-    }
-
-    // ── Action: Toggle Active / Hidden ──
-    if ($action === 'toggle_visibility') {
-        $product_id = safe_id($_POST['product_id'] ?? 0);
-        try {
-            $stmt = $pdo->prepare('SELECT name, is_active FROM products WHERE id = ? LIMIT 1');
-            $stmt->execute([$product_id]);
-            $prod = $stmt->fetch();
-
-            if ($prod) {
-                $new_state = (int)$prod['is_active'] === 1 ? 0 : 1;
-                $upd = $pdo->prepare('UPDATE products SET is_active = ? WHERE id = ?');
-                $upd->execute([$new_state, $product_id]);
-
-                $label = $new_state === 1 ? 'visible' : 'hidden';
-                log_activity($pdo, 'product_visibility_toggled', 'product', $product_id, "Product '{$prod['name']}' is now {$label}.");
-                flash_set('success', "Product '{$prod['name']}' is now {$label}.", 'success');
-            }
-        } catch (Exception $e) {
-            error_log('[GP Collective] Toggle visibility error: ' . $e->getMessage());
-            flash_set('error', 'Failed to change visibility.', 'error');
-        }
-        redirect('products.php');
-    }
-
-    // ── Action: Archive Product (Soft-Delete) ──
-    if ($action === 'archive_product') {
-        $product_id = safe_id($_POST['product_id'] ?? 0);
-        try {
-            $stmt = $pdo->prepare('SELECT name FROM products WHERE id = ? LIMIT 1');
-            $stmt->execute([$product_id]);
-            $prod = $stmt->fetch();
-
-            if ($prod) {
-                $upd = $pdo->prepare('UPDATE products SET is_archived = 1, is_active = 0 WHERE id = ?');
-                $upd->execute([$product_id]);
-
-                log_activity($pdo, 'product_archived', 'product', $product_id, "Archived product '{$prod['name']}'.");
-                flash_set('success', "Product '{$prod['name']}' was archived.", 'success');
-            }
-        } catch (Exception $e) {
-            error_log('[GP Collective] Archive error: ' . $e->getMessage());
-            flash_set('error', 'Failed to archive product.', 'error');
-        }
-        redirect('products.php');
-    }
-
-    // ── Action: Restore Product ──
-    if ($action === 'restore_product') {
-        $product_id = safe_id($_POST['product_id'] ?? 0);
-        try {
-            $stmt = $pdo->prepare('SELECT name FROM products WHERE id = ? LIMIT 1');
-            $stmt->execute([$product_id]);
-            $prod = $stmt->fetch();
-
-            if ($prod) {
-                $upd = $pdo->prepare('UPDATE products SET is_archived = 0, is_active = 1 WHERE id = ?');
-                $upd->execute([$product_id]);
-
-                log_activity($pdo, 'product_restored', 'product', $product_id, "Restored product '{$prod['name']}' to active catalog.");
-                flash_set('success', "Product '{$prod['name']}' restored successfully.", 'success');
-            }
-        } catch (Exception $e) {
-            error_log('[GP Collective] Restore error: ' . $e->getMessage());
-            flash_set('error', 'Failed to restore product.', 'error');
-        }
-        redirect('products.php?filter=archived');
-    }
-
-    // ── Action: Permanent Delete (Super Admin only, strictly if 0 orders) ──
-    if ($action === 'delete_product') {
-        require_role('super_admin');
-
-        $product_id = safe_id($_POST['product_id'] ?? 0);
-        try {
-            // Check if product is in order_items
-            $ord_check = $pdo->prepare('SELECT COUNT(*) FROM order_items WHERE product_id = ?');
-            $ord_check->execute([$product_id]);
-            $order_count = (int) $ord_check->fetchColumn();
-
-            if ($order_count > 0) {
-                flash_set('error', "Cannot permanently delete: This product is part of {$order_count} purchase orders. It must remain archived for audit compliance.", 'error');
-                redirect('products.php?filter=archived');
-            }
-
-            $stmt = $pdo->prepare('SELECT name, image_path FROM products WHERE id = ? LIMIT 1');
-            $stmt->execute([$product_id]);
-            $prod = $stmt->fetch();
-
-            if ($prod) {
-                if (!empty($prod['image_path']) && str_starts_with($prod['image_path'], 'uploads/products/')) {
-                    $file_to_del = BASE_PATH . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $prod['image_path']);
-                    if (file_exists($file_to_del)) {
-                        @unlink($file_to_del);
-                    }
-                }
-
-                $del = $pdo->prepare('DELETE FROM products WHERE id = ?');
-                $del->execute([$product_id]);
-
-                log_activity($pdo, 'product_deleted_permanently', 'product', $product_id, "Permanently purged product '{$prod['name']}'.");
-                flash_set('success', "Product '{$prod['name']}' permanently removed.", 'success');
-            }
-        } catch (Exception $e) {
-            error_log('[GP Collective] Product permanent delete error: ' . $e->getMessage());
-            flash_set('error', 'Database error removing product.', 'error');
-        }
-        redirect('products.php?filter=archived');
-    }
-}
+require_once __DIR__ . '/includes/handlers/products.inc.php';
 
 // ── 2. Determine Mode: Create / Edit Form vs Product List ────────────────────
 $action_mode = trim($_GET['action'] ?? '');
@@ -368,12 +48,22 @@ if ($action_mode === 'create' || ($action_mode === 'edit' && $edit_id > 0)) {
         }
 
         if (!$product) {
-            flash_set('error', 'Product not found.', 'error');
+            flash_set('error', 'That product no longer exists. It may have been deleted.');
             redirect('products.php');
         }
         $page_title = 'Edit ' . $product['name'];
     } else {
         $page_title = 'Add New Product';
+    }
+
+    // After a failed save the handler redirects here with the field errors
+    // and what was typed (form_state_set('product', ...)).
+    $is_edit    = ($action_mode === 'edit');
+    $orig_name  = $product['name'] ?? '';
+    $form_state = form_state('product');
+    $fe         = $form_state['errors'];
+    if (!empty($form_state['old'])) {
+        $product = array_merge($product ?? [], $form_state['old']);
     }
 
     require_once __DIR__ . '/includes/views/header.php';
@@ -385,22 +75,23 @@ if ($action_mode === 'create' || ($action_mode === 'edit' && $edit_id > 0)) {
                 <div>
                     <a href="products.php" class="btn btn--outline btn--sm" style="margin-bottom: 8px;">&larr; Back to Catalog</a>
                     <h2 class="card__title" style="font-size: 1.3rem;">
-                        <?= $product ? 'Edit Merchandise: ' . e($product['name']) : 'Create New Merchandise Item' ?>
+                        <?= $is_edit ? 'Edit Merchandise: ' . e($orig_name) : 'Create New Merchandise Item' ?>
                     </h2>
                 </div>
             </div>
 
             <div class="card__body">
-                <form method="POST" action="products.php" enctype="multipart/form-data">
+                <form method="POST" action="products.php" enctype="multipart/form-data" novalidate data-validate-form>
                     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
-                    <input type="hidden" name="action" value="<?= $product ? 'update_product' : 'create_product' ?>">
-                    <?php if ($product): ?>
+                    <input type="hidden" name="action" value="<?= $is_edit ? 'update_product' : 'create_product' ?>">
+                    <?php if ($is_edit): ?>
                         <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
                     <?php endif; ?>
 
                     <div class="form-group">
-                        <label for="name" class="form-label">Product Name <span style="color: var(--color-danger);">*</span></label>
-                        <input type="text" name="name" id="name" class="form-control" required placeholder="e.g. CSU Gold & Green Embroidered Hoodie" value="<?= e($product['name'] ?? '') ?>">
+                        <label for="name" class="form-label">Product Name <span class="u-text-danger">*</span></label>
+                        <input type="text" name="name" id="name" class="form-control" required data-validate="required" data-label="Product name" placeholder="e.g. CSU Gold & Green Embroidered Hoodie" value="<?= e($product['name'] ?? '') ?>">
+                        <?php field_error('name', $fe['name'] ?? []); ?>
                     </div>
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
@@ -428,12 +119,13 @@ if ($action_mode === 'create' || ($action_mode === 'edit' && $edit_id > 0)) {
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;">
                         <div class="form-group">
-                            <label for="price" class="form-label">Unit Price (₱) <span style="color: var(--color-danger);">*</span></label>
-                            <input type="number" step="0.01" min="0.01" name="price" id="price" class="form-control" required placeholder="0.00" value="<?= e(isset($product['price']) ? (string)$product['price'] : '') ?>">
+                            <label for="price" class="form-label">Unit Price (₱) <span class="u-text-danger">*</span></label>
+                            <input type="number" step="0.01" min="0.01" name="price" id="price" class="form-control" required data-validate="positive" data-label="Price" data-msg-required="Enter a price above 0." data-msg-invalid="Enter a price above 0." placeholder="0.00" value="<?= e(isset($product['price']) ? (string)$product['price'] : '') ?>">
+                            <?php field_error('price', $fe['price'] ?? []); ?>
                         </div>
 
                         <div class="form-group">
-                            <label for="stock_quantity" class="form-label">Current Stock <span style="color: var(--color-danger);">*</span></label>
+                            <label for="stock_quantity" class="form-label">Current Stock <span class="u-text-danger">*</span></label>
                             <input type="number" min="0" name="stock_quantity" id="stock_quantity" class="form-control" required placeholder="0" value="<?= (int)($product['stock_quantity'] ?? 0) ?>">
                         </div>
 
@@ -457,11 +149,12 @@ if ($action_mode === 'create' || ($action_mode === 'edit' && $edit_id > 0)) {
                                 <img src="../<?= e($product['image_path']) ?>" alt="<?= e($product['name']) ?>" style="width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
                                 <div>
                                     <span style="font-size: 0.82rem; font-weight: 600; color: var(--color-text-main); display: block;">Current Image Asset</span>
-                                    <span style="font-size: 0.75rem; color: var(--color-text-muted);"><?= e($product['image_path']) ?></span>
+                                    <span class="u-hint-xs"><?= e($product['image_path']) ?></span>
                                 </div>
                             </div>
                         <?php endif; ?>
                         <input type="file" name="product_image" id="product_image" class="form-control" accept="image/jpeg,image/png,image/webp">
+                        <?php field_error('product_image', $fe['product_image'] ?? []); ?>
                         <div class="form-hint">Accepted formats: JPG, PNG, WebP. Maximum file size: 2 MB.</div>
                     </div>
 
@@ -477,7 +170,7 @@ if ($action_mode === 'create' || ($action_mode === 'edit' && $edit_id > 0)) {
                     <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--color-border);">
                         <a href="products.php" class="btn btn--outline">Cancel</a>
                         <button type="submit" class="btn btn--primary">
-                            <?= $product ? 'Save Changes' : 'Create Product' ?>
+                            <?= $is_edit ? 'Save Changes' : 'Create Product' ?>
                         </button>
                     </div>
                 </form>
@@ -587,7 +280,7 @@ try {
     $tab_counts = [
         'active' => 0, 'low_stock' => 0, 'out_of_stock' => 0, 'hidden' => 0, 'archived' => 0
     ];
-    flash_set('error', 'Database error loading product catalog.', 'error');
+    flash_set('error', "We couldn't load the products. Refresh the page to try again.");
 }
 
 require_once __DIR__ . '/includes/views/header.php';
@@ -625,12 +318,12 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── Filter & Search Bar ── -->
-<div class="card" style="margin-bottom: 24px;">
-    <div class="card__body" style="padding: 16px 20px;">
-        <form method="GET" action="products.php" class="filter-bar" style="margin-bottom: 0;">
+<div class="card u-mb-24px">
+    <div class="card__body u-p-16-20">
+        <form method="GET" action="products.php" class="filter-bar u-mb-0">
             <input type="hidden" name="filter" value="<?= e($filter_view) ?>">
 
-            <div style="flex: 1; min-width: 220px;">
+            <div class="u-flex-fill-220">
                 <input type="text" name="search" class="form-control" placeholder="Search product name or keyword..." value="<?= e($filter_search) ?>">
             </div>
 
@@ -654,7 +347,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </select>
             </div>
 
-            <div style="width: 90px;">
+            <div class="u-w-90px">
                 <select name="per_page" class="form-select">
                     <?php foreach (ALLOWED_PER_PAGE as $opt): ?>
                         <option value="<?= $opt ?>" <?= $per_page === $opt ? 'selected' : '' ?>><?= $opt ?>/pg</option>
@@ -688,20 +381,32 @@ require_once __DIR__ . '/includes/views/header.php';
                     <th>Category</th>
                     <th>Campus</th>
                     <th>Price</th>
-                    <th style="min-width: 140px;">Stock Level</th>
+                    <th class="u-minw-140px">Stock Level</th>
                     <th>Visibility</th>
-                    <th style="text-align: right;">Actions</th>
+                    <th class="u-text-right">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($products)): ?>
                     <tr>
                         <td colspan="8">
-                            <div class="empty-state">
-                                <p class="empty-state__title">No products found</p>
-                                <p class="empty-state__desc">Try adjusting your active filters or add a new merchandise item.</p>
-                                <a href="products.php?action=create" class="btn btn--primary btn--sm">Add New Product</a>
-                            </div>
+                            <?php
+                            if ($filter_search !== '' || $filter_category > 0 || $filter_campus !== 'all') {
+                                render_no_matches('products', 'products.php?filter=' . urlencode($filter_view), $filter_search);
+                            } elseif ($filter_view === 'low_stock') {
+                                render_empty_state('No products are low on stock', 'A product shows here when its stock falls to its low-stock threshold.');
+                            } elseif ($filter_view === 'out_of_stock') {
+                                render_empty_state('Nothing is out of stock', 'A product shows here when its stock reaches 0.');
+                            } elseif ($filter_view === 'hidden') {
+                                render_empty_state('No hidden products', 'Products you hide from the storefront show here.');
+                            } elseif ($filter_view === 'archived') {
+                                render_empty_state('No archived products', 'Products you archive show here, where you can restore them.');
+                            } elseif (($tab_counts['archived'] ?? 0) > 0) {
+                                render_empty_state('No active products', 'Restore an archived product or add a new one.', 'Add product', 'products.php?action=create');
+                            } else {
+                                render_empty_state('No products yet', 'Add your first product to start selling campus merch.', 'Add product', 'products.php?action=create');
+                            }
+                            ?>
                         </td>
                     </tr>
                 <?php else: ?>
@@ -730,7 +435,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                         <span class="badge badge--danger" style="font-size: 0.65rem; margin-left: 4px;">Archived</span>
                                     <?php endif; ?>
                                 </div>
-                                <div class="table-code" style="font-size: 0.75rem; color: var(--color-text-muted);">
+                                <div class="table-code u-hint-xs">
                                     <?= e($p['slug']) ?>
                                 </div>
                             </td>
@@ -757,7 +462,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                     </button>
                                 </form>
 
-                                <div style="margin-top: 4px;">
+                                <div class="u-mt-4px">
                                     <?php if ($stock === 0): ?>
                                         <span class="badge badge--danger" style="font-size: 0.7rem;">Out of Stock</span>
                                     <?php elseif ($stock <= $threshold): ?>
@@ -769,7 +474,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             </td>
 
                             <td>
-                                <form method="POST" action="products.php" style="display: inline;">
+                                <form class="u-inline" method="POST" action="products.php">
                                     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                     <input type="hidden" name="action" value="toggle_visibility">
                                     <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
@@ -786,7 +491,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                 </form>
                             </td>
 
-                            <td style="text-align: right;">
+                            <td class="u-text-right">
                                 <div style="display: inline-flex; gap: 6px; align-items: center;">
                                     <a href="products.php?action=edit&id=<?= (int)$p['id'] ?>" class="btn btn--outline btn--sm" title="Edit merchandise">
                                         Edit
@@ -794,28 +499,28 @@ require_once __DIR__ . '/includes/views/header.php';
 
                                     <?php if (!$is_arch): ?>
                                         <!-- Archive Button -->
-                                        <form method="POST" action="products.php" style="display: inline;" onsubmit="return confirm('Archive this product? It will be hidden from buyers but preserved for order records.');">
+                                        <form class="u-inline" method="POST" action="products.php" onsubmit="return confirm('Archive this product? It will be hidden from buyers but preserved for order records.');">
                                             <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                             <input type="hidden" name="action" value="archive_product">
                                             <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
-                                            <button type="submit" class="btn btn--outline btn--sm" style="color: var(--color-warning);" title="Archive product">
+                                            <button type="submit" class="btn btn--outline btn--sm u-text-warning" title="Archive product">
                                                 Archive
                                             </button>
                                         </form>
                                     <?php else: ?>
                                         <!-- Restore Button -->
-                                        <form method="POST" action="products.php" style="display: inline;">
+                                        <form class="u-inline" method="POST" action="products.php">
                                             <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                             <input type="hidden" name="action" value="restore_product">
                                             <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
-                                            <button type="submit" class="btn btn--outline btn--sm" style="color: var(--color-success);" title="Restore to active catalog">
+                                            <button type="submit" class="btn btn--outline btn--sm u-text-success" title="Restore to active catalog">
                                                 Restore
                                             </button>
                                         </form>
 
                                         <?php if ($is_super_admin && (int)$p['orders_count'] === 0): ?>
                                             <!-- Purge Button if zero orders -->
-                                            <form method="POST" action="products.php" style="display: inline;" onsubmit="return confirm('Permanently purge this product? This action is irreversible.');">
+                                            <form class="u-inline" method="POST" action="products.php" onsubmit="return confirm('Permanently purge this product? This action is irreversible.');">
                                                 <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                                 <input type="hidden" name="action" value="delete_product">
                                                 <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
@@ -836,7 +541,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
     <!-- ── Pagination ── -->
     <?php if ($pager['total_pages'] > 1): ?>
-        <div class="card__footer" style="background-color: var(--color-bg-surface); padding: 0 24px 20px;">
+        <div class="card__footer u-surface-pad">
             <?= pagination_links($pager, $_GET) ?>
         </div>
     <?php endif; ?>

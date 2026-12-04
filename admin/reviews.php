@@ -16,80 +16,7 @@ $active_page = 'reviews';
 $is_super_admin = ($current_admin['role'] === 'super_admin');
 
 // ── 1. POST: Process Moderation Actions (Hide / Unhide / Delete) ─────────────
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-    csrf_check();
-
-    $action = trim($_POST['action'] ?? '');
-
-    // ── Action: Toggle Review Visibility (Hide / Unhide) ──
-    if ($action === 'toggle_visibility') {
-        $review_id = safe_id($_POST['review_id'] ?? 0);
-
-        try {
-            $stmt = $pdo->prepare(
-                'SELECT r.id, r.is_hidden, p.name AS product_name, u.full_name AS reviewer_name
-                 FROM reviews r
-                 JOIN products p ON r.product_id = p.id
-                 JOIN users u ON r.user_id = u.id
-                 WHERE r.id = ?
-                 LIMIT 1'
-            );
-            $stmt->execute([$review_id]);
-            $rev = $stmt->fetch();
-
-            if (!$rev) {
-                flash_set('error', 'Review not found.', 'error');
-                redirect('reviews.php');
-            }
-
-            $new_hidden = (int)$rev['is_hidden'] === 1 ? 0 : 1;
-            $upd = $pdo->prepare('UPDATE reviews SET is_hidden = ? WHERE id = ?');
-            $upd->execute([$new_hidden, $review_id]);
-
-            $action_label = $new_hidden === 1 ? 'hidden' : 'restored to visible';
-            $log_key      = $new_hidden === 1 ? 'review_hidden' : 'review_unhidden';
-
-            log_activity(
-                $pdo,
-                $log_key,
-                'review',
-                $review_id,
-                "Review #{$review_id} for '{$rev['product_name']}' by {$rev['reviewer_name']} is now {$action_label}."
-            );
-
-            flash_set('success', "Review #{$review_id} has been {$action_label}.", 'success');
-        } catch (PDOException $e) {
-            error_log('[GP Collective] Review toggle error: ' . $e->getMessage());
-            flash_set('error', 'Database error updating review visibility.', 'error');
-        }
-        redirect('reviews.php');
-    }
-
-    // ── Action: Delete Review (Super Admin only) ──
-    if ($action === 'delete_review') {
-        require_role('super_admin');
-
-        $review_id = safe_id($_POST['review_id'] ?? 0);
-
-        try {
-            $stmt = $pdo->prepare('SELECT id, product_id, user_id FROM reviews WHERE id = ? LIMIT 1');
-            $stmt->execute([$review_id]);
-            $rev = $stmt->fetch();
-
-            if ($rev) {
-                $del = $pdo->prepare('DELETE FROM reviews WHERE id = ?');
-                $del->execute([$review_id]);
-
-                log_activity($pdo, 'review_deleted', 'review', $review_id, "Permanently purged review #{$review_id}.");
-                flash_set('success', "Review #{$review_id} was permanently removed.", 'success');
-            }
-        } catch (PDOException $e) {
-            error_log('[GP Collective] Review delete error: ' . $e->getMessage());
-            flash_set('error', 'Database error deleting review.', 'error');
-        }
-        redirect('reviews.php');
-    }
-}
+require_once __DIR__ . '/includes/handlers/reviews.inc.php';
 
 // ── 2. Filters & Paginated Review List ───────────────────────────────────────
 $filter_search  = trim($_GET['search'] ?? '');
@@ -176,7 +103,7 @@ try {
     $total_hidden      = 0;
     $five_star_count   = 0;
     $products_list     = [];
-    flash_set('error', 'Database error loading product reviews.', 'error');
+    flash_set('error', "We couldn't load the reviews. Refresh the page to try again.");
 }
 
 require_once __DIR__ . '/includes/views/header.php';
@@ -216,14 +143,14 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── Search & Filter Controls ── -->
-<div class="card" style="margin-bottom: 24px;">
-    <div class="card__body" style="padding: 16px 20px;">
-        <form method="GET" action="reviews.php" class="filter-bar" style="margin-bottom: 0;">
-            <div style="flex: 1; min-width: 220px;">
+<div class="card u-mb-24px">
+    <div class="card__body u-p-16-20">
+        <form method="GET" action="reviews.php" class="filter-bar u-mb-0">
+            <div class="u-flex-fill-220">
                 <input type="text" name="search" class="form-control" placeholder="Search feedback text, merchandise, or reviewer..." value="<?= e($filter_search) ?>">
             </div>
 
-            <div style="min-width: 140px;">
+            <div class="u-minw-140px">
                 <select name="rating" class="form-select">
                     <option value="0">All Ratings</option>
                     <option value="5" <?= $filter_rating === 5 ? 'selected' : '' ?>>5 Stars (★★★★★)</option>
@@ -234,7 +161,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </select>
             </div>
 
-            <div style="min-width: 140px;">
+            <div class="u-minw-140px">
                 <select name="status" class="form-select">
                     <option value="all">All Visibility</option>
                     <option value="visible" <?= $filter_status === 'visible' ? 'selected' : '' ?>>Visible Only</option>
@@ -253,7 +180,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </select>
             </div>
 
-            <div style="width: 90px;">
+            <div class="u-w-90px">
                 <select name="per_page" class="form-select">
                     <?php foreach (ALLOWED_PER_PAGE as $opt): ?>
                         <option value="<?= $opt ?>" <?= $per_page === $opt ? 'selected' : '' ?>><?= $opt ?>/pg</option>
@@ -284,10 +211,10 @@ require_once __DIR__ . '/includes/views/header.php';
                 <tr>
                     <th style="width: 180px;">Merchandise</th>
                     <th style="width: 160px;">Reviewer</th>
-                    <th style="width: 110px;">Rating</th>
+                    <th class="u-w-110px">Rating</th>
                     <th>Customer Feedback</th>
-                    <th style="width: 110px;">Status</th>
-                    <th style="width: 110px;">Date</th>
+                    <th class="u-w-110px">Status</th>
+                    <th class="u-w-110px">Date</th>
                     <th style="text-align: right; width: 140px;">Actions</th>
                 </tr>
             </thead>
@@ -295,11 +222,13 @@ require_once __DIR__ . '/includes/views/header.php';
                 <?php if (empty($reviews)): ?>
                     <tr>
                         <td colspan="7">
-                            <div class="empty-state">
-                                <p class="empty-state__title">No reviews found</p>
-                                <p class="empty-state__desc">Try modifying your active rating or search filters.</p>
-                                <a href="reviews.php" class="btn btn--outline btn--sm">View All Reviews</a>
-                            </div>
+                            <?php
+                            if ($filter_search !== '' || $filter_rating > 0 || $filter_status !== 'all' || $filter_product > 0) {
+                                render_no_matches('reviews', 'reviews.php', $filter_search);
+                            } else {
+                                render_empty_state('No reviews yet', 'Reviews that customers write about products will show here.');
+                            }
+                            ?>
                         </td>
                     </tr>
                 <?php else: ?>
@@ -342,23 +271,23 @@ require_once __DIR__ . '/includes/views/header.php';
 
                             <td>
                                 <div title="<?= e($rev['created_at']) ?>"><?= format_date($rev['created_at']) ?></div>
-                                <div style="font-size: 0.75rem; color: var(--color-text-muted);"><?= time_ago($rev['created_at']) ?></div>
+                                <div class="u-hint-xs"><?= time_ago($rev['created_at']) ?></div>
                             </td>
 
-                            <td style="text-align: right;">
-                                <div style="display: inline-flex; gap: 6px;">
+                            <td class="u-text-right">
+                                <div class="u-inline-flex-gap6">
                                     <!-- Toggle Visibility Form -->
-                                    <form method="POST" action="reviews.php" style="display: inline;">
+                                    <form class="u-inline" method="POST" action="reviews.php">
                                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                         <input type="hidden" name="action" value="toggle_visibility">
                                         <input type="hidden" name="review_id" value="<?= (int)$rev['id'] ?>">
 
                                         <?php if ($is_hid): ?>
-                                            <button type="submit" class="btn btn--outline btn--sm" style="color: var(--color-success);" title="Restore review visibility">
+                                            <button type="submit" class="btn btn--outline btn--sm u-text-success" title="Restore review visibility">
                                                 Unhide
                                             </button>
                                         <?php else: ?>
-                                            <button type="submit" class="btn btn--outline btn--sm" style="color: var(--color-warning);" title="Hide review from catalog">
+                                            <button type="submit" class="btn btn--outline btn--sm u-text-warning" title="Hide review from catalog">
                                                 Hide
                                             </button>
                                         <?php endif; ?>
@@ -366,7 +295,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
                                     <!-- Delete Button (Super Admin Only) -->
                                     <?php if ($is_super_admin): ?>
-                                        <form method="POST" action="reviews.php" style="display: inline;" onsubmit="return confirm('Permanently remove this review? This action cannot be undone.');">
+                                        <form class="u-inline" method="POST" action="reviews.php" onsubmit="return confirm('Permanently remove this review? This action cannot be undone.');">
                                             <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                             <input type="hidden" name="action" value="delete_review">
                                             <input type="hidden" name="review_id" value="<?= (int)$rev['id'] ?>">
@@ -386,7 +315,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
     <!-- ── Pagination ── -->
     <?php if ($pager['total_pages'] > 1): ?>
-        <div class="card__footer" style="background-color: var(--color-bg-surface); padding: 0 24px 20px;">
+        <div class="card__footer u-surface-pad">
             <?= pagination_links($pager, $_GET) ?>
         </div>
     <?php endif; ?>

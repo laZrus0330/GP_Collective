@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/includes/auth_guard.php';
+require_once __DIR__ . '/../includes/services/validators.php';
 
 // Strict server-side role gate: Only Super Admins can access
 require_role('super_admin');
@@ -27,263 +28,7 @@ $count_active_super_admins = static function(PDO $pdo): int {
 };
 
 // ── 1. POST: Process Create, Update, Reset Password, Status & Invites ────────
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-    csrf_check();
-
-    $action = trim($_POST['action'] ?? '');
-
-    // ── Action: Create Admin Account (Direct Manual) ──
-    if ($action === 'create_admin') {
-        $admin_id_val = trim($_POST['admin_id'] ?? '');
-        $username     = trim($_POST['username'] ?? '');
-        $email        = trim($_POST['email'] ?? '');
-        $full_name    = trim($_POST['full_name'] ?? '');
-        $password     = $_POST['password'] ?? '';
-        $campus       = whitelisted($_POST['campus'] ?? 'Main', ['Main', 'Cabadbaran'], 'Main');
-        $role         = whitelisted($_POST['role'] ?? 'moderator', ['super_admin', 'moderator', 'store_manager'], 'moderator');
-
-        if (empty($admin_id_val) || empty($username) || empty($email) || empty($full_name) || empty($password)) {
-            flash_set('error', 'All fields are required to create an admin account.', 'error');
-            redirect('admins.php');
-        }
-
-        // Email domain verification
-        $email_lower = strtolower($email);
-        if (!is_csu_email_domain($email_lower)) {
-            flash_set('error', 'Please use an official CSU email address (@carsu.edu.ph or @csucc.edu.ph).', 'error');
-            redirect('admins.php');
-        }
-
-        // Password length check
-        if (strlen($password) < 8) {
-            flash_set('error', 'Admin password must be at least 8 characters long.', 'error');
-            redirect('admins.php');
-        }
-
-        try {
-            // Uniqueness checks
-            $chk = $pdo->prepare('SELECT id FROM admins WHERE admin_id = ? OR username = ? OR email = ? LIMIT 1');
-            $chk->execute([$admin_id_val, $username, $email]);
-            $exists = $chk->fetch();
-
-            if ($exists) {
-                flash_set('error', 'An administrator with that Admin ID, username, or email already exists.', 'error');
-                redirect('admins.php');
-            }
-
-            $pw_hash = password_hash($password, PASSWORD_BCRYPT);
-            $stmt = $pdo->prepare(
-                'INSERT INTO admins (admin_id, username, email, password, full_name, campus, role, is_active, created_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)'
-            );
-            $stmt->execute([$admin_id_val, $username, $email, $pw_hash, $full_name, $campus, $role]);
-            $new_id = (int) $pdo->lastInsertId();
-
-            log_activity($pdo, 'admin_created', 'admin', $new_id, "Created admin account '{$username}' ({$full_name}) as {$role} for CSU {$campus}.");
-
-            flash_set('success', "Administrator account for {$full_name} ({$username}) was created successfully.", 'success');
-            redirect('admins.php');
-
-        } catch (Exception $e) {
-            error_log('[GP Collective] Admin creation error: ' . $e->getMessage());
-            flash_set('error', 'Database error creating admin account.', 'error');
-            redirect('admins.php');
-        }
-    }
-
-    // ── Action: Generate Moderator Invite Link ──
-    if ($action === 'create_invite') {
-        $campus = whitelisted($_POST['campus'] ?? 'Main', ['Main', 'Cabadbaran'], 'Main');
-        $role   = whitelisted($_POST['role'] ?? 'moderator', ['moderator'], 'moderator');
-        $email  = trim($_POST['invited_email'] ?? '');
-        $hours  = (int)($_POST['expiry_hours'] ?? 48);
-        if ($hours < 1 || $hours > 168) {
-            $hours = 48;
-        }
-
-        if (!empty($email)) {
-            $email_lower = strtolower($email);
-            if (!is_csu_email_domain($email_lower)) {
-                flash_set('error', 'Invited email must be an official CSU address (@carsu.edu.ph or @csucc.edu.ph).', 'error');
-                redirect('admins.php');
-            }
-            $target_email = $email_lower;
-        } else {
-            $target_email = null;
-        }
-
-        try {
-            $token      = bin2hex(random_bytes(32));
-            $creator_id = (int)($_SESSION['admin_id'] ?? 0);
-            $expires_at = date('Y-m-d H:i:s', time() + ($hours * 3600));
-
-            $stmt = $pdo->prepare('
-                INSERT INTO admin_invitations (token, campus, role, invited_email, created_by, expires_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-            ');
-            $stmt->execute([$token, $campus, $role, $target_email, $creator_id, $expires_at]);
-            $inv_id = (int) $pdo->lastInsertId();
-
-            log_activity($pdo, 'invite_generated', 'admin', $inv_id, "Generated moderator invite link for CSU {$campus} (expires {$expires_at}).");
-
-            $_SESSION['new_invite_token'] = $token;
-            flash_set('success', "Moderator invitation link generated! (Valid for {$hours} hours)", 'success');
-            redirect('admins.php');
-
-        } catch (Exception $e) {
-            error_log('[GP Collective] Invite generation error: ' . $e->getMessage());
-            flash_set('error', 'Database error generating invitation.', 'error');
-            redirect('admins.php');
-        }
-    }
-
-    // ── Action: Revoke Unused Invite Link ──
-    if ($action === 'revoke_invite') {
-        $inv_id = safe_id($_POST['invite_id'] ?? 0);
-        if ($inv_id > 0) {
-            try {
-                $stmt = $pdo->prepare('DELETE FROM admin_invitations WHERE id = ? AND used_at IS NULL');
-                $stmt->execute([$inv_id]);
-
-                log_activity($pdo, 'invite_revoked', 'admin', $inv_id, "Revoked unused invitation token ID #{$inv_id}.");
-                flash_set('success', 'Invitation link was successfully revoked and can no longer be used.', 'success');
-            } catch (Exception $e) {
-                flash_set('error', 'Database error revoking invitation.', 'error');
-            }
-        }
-        redirect('admins.php');
-    }
-
-    // ── Action: Update Admin Details ──
-    if ($action === 'update_admin') {
-        $target_id = safe_id($_POST['admin_db_id'] ?? 0);
-        $full_name = trim($_POST['full_name'] ?? '');
-        $campus    = whitelisted($_POST['campus'] ?? 'Main', ['Main', 'Cabadbaran'], 'Main');
-        $role      = whitelisted($_POST['role'] ?? 'moderator', ['super_admin', 'moderator', 'store_manager'], 'moderator');
-
-        if ($target_id <= 0 || empty($full_name)) {
-            flash_set('error', 'Valid admin record and full name are required.', 'error');
-            redirect('admins.php');
-        }
-
-        try {
-            $stmt = $pdo->prepare('SELECT id, username, role, is_active FROM admins WHERE id = ? LIMIT 1');
-            $stmt->execute([$target_id]);
-            $target_admin = $stmt->fetch();
-
-            if (!$target_admin) {
-                flash_set('error', 'Administrator record not found.', 'error');
-                redirect('admins.php');
-            }
-
-            // Guard: Cannot downgrade the last active super_admin
-            if ($target_admin['role'] === 'super_admin' && $role !== 'super_admin') {
-                if ($count_active_super_admins($pdo) <= 1) {
-                    flash_set('error', 'Protection Guard: Cannot downgrade the last active Super Admin in the system.', 'error');
-                    redirect('admins.php');
-                }
-            }
-
-            $stmt = $pdo->prepare('UPDATE admins SET full_name = ?, campus = ?, role = ? WHERE id = ?');
-            $stmt->execute([$full_name, $campus, $role, $target_id]);
-
-            log_activity($pdo, 'admin_updated', 'admin', $target_id, "Updated details for admin '{$target_admin['username']}' (Role: {$role}, Campus: {$campus}).");
-
-            flash_set('success', "Administrator '{$target_admin['username']}' updated successfully.", 'success');
-            redirect('admins.php');
-
-        } catch (Exception $e) {
-            error_log('[GP Collective] Admin update error: ' . $e->getMessage());
-            flash_set('error', 'Database error updating admin.', 'error');
-            redirect('admins.php');
-        }
-    }
-
-    // ── Action: Reset Admin Password ──
-    if ($action === 'reset_password') {
-        $target_id = safe_id($_POST['admin_db_id'] ?? 0);
-        $new_pwd   = $_POST['new_password'] ?? '';
-
-        if ($target_id <= 0 || strlen($new_pwd) < 8) {
-            flash_set('error', 'Password reset requires a valid admin record and at least 8 characters.', 'error');
-            redirect('admins.php');
-        }
-
-        try {
-            $stmt = $pdo->prepare('SELECT username FROM admins WHERE id = ? LIMIT 1');
-            $stmt->execute([$target_id]);
-            $u_row = $stmt->fetch();
-
-            if (!$u_row) {
-                flash_set('error', 'Admin not found.', 'error');
-                redirect('admins.php');
-            }
-
-            $new_hash = password_hash($new_pwd, PASSWORD_BCRYPT);
-            $upd = $pdo->prepare('UPDATE admins SET password = ? WHERE id = ?');
-            $upd->execute([$new_hash, $target_id]);
-
-            log_activity($pdo, 'admin_password_reset', 'admin', $target_id, "Administrative password reset performed for '{$u_row['username']}'.");
-
-            flash_set('success', "Password for administrator '{$u_row['username']}' was reset successfully.", 'success');
-            redirect('admins.php');
-
-        } catch (Exception $e) {
-            error_log('[GP Collective] Admin password reset error: ' . $e->getMessage());
-            flash_set('error', 'Database error resetting password.', 'error');
-            redirect('admins.php');
-        }
-    }
-
-    // ── Action: Toggle Active Status (Deactivate / Reactivate) ──
-    if ($action === 'toggle_active') {
-        $target_id = safe_id($_POST['admin_db_id'] ?? 0);
-
-        // Security: Admins cannot deactivate themselves
-        if ($target_id === (int)$_SESSION['admin_id']) {
-            flash_set('error', 'Self-lockout guard: You cannot deactivate your own account.', 'error');
-            redirect('admins.php');
-        }
-
-        try {
-            $stmt = $pdo->prepare('SELECT username, role, is_active FROM admins WHERE id = ? LIMIT 1');
-            $stmt->execute([$target_id]);
-            $target = $stmt->fetch();
-
-            if (!$target) {
-                flash_set('error', 'Administrator not found.', 'error');
-                redirect('admins.php');
-            }
-
-            $current_active = (int)$target['is_active'];
-            $new_active     = $current_active === 1 ? 0 : 1;
-
-            // Guard: Cannot deactivate the last active super_admin
-            if ($new_active === 0 && $target['role'] === 'super_admin') {
-                if ($count_active_super_admins($pdo) <= 1) {
-                    flash_set('error', 'Protection Guard: Cannot deactivate the system\'s sole active Super Administrator.', 'error');
-                    redirect('admins.php');
-                }
-            }
-
-            $upd = $pdo->prepare('UPDATE admins SET is_active = ? WHERE id = ?');
-            $upd->execute([$new_active, $target_id]);
-
-            $label   = $new_active === 1 ? 'activated' : 'deactivated';
-            $log_act = $new_active === 1 ? 'admin_reactivated' : 'admin_deactivated';
-
-            log_activity($pdo, $log_act, 'admin', $target_id, "Administrator '{$target['username']}' account was {$label}.");
-
-            flash_set('success', "Administrator '{$target['username']}' has been {$label}.", 'success');
-            redirect('admins.php');
-
-        } catch (Exception $e) {
-            error_log('[GP Collective] Admin status toggle error: ' . $e->getMessage());
-            flash_set('error', 'Database error updating status.', 'error');
-            redirect('admins.php');
-        }
-    }
-}
+require_once __DIR__ . '/includes/handlers/admins.inc.php';
 
 // ── 2. Fetch Administrators & Invitations ────────────────────────────────────
 try {
@@ -393,7 +138,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             <th>Role</th>
                             <th>Status</th>
                             <th>Last Login</th>
-                            <th style="text-align: right;">Actions</th>
+                            <th class="u-text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -410,7 +155,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                             <span class="badge badge--primary" style="font-size: 0.65rem; margin-left: 4px;">You</span>
                                         <?php endif; ?>
                                     </div>
-                                    <div style="font-size: 0.78rem; color: var(--color-text-muted);">
+                                    <div class="u-hint-sm">
                                         <?= e($a['username']) ?> &bull; <a href="mailto:<?= e($a['email']) ?>"><?= e($a['email']) ?></a>
                                     </div>
                                 </td>
@@ -439,8 +184,8 @@ require_once __DIR__ . '/includes/views/header.php';
                                     <?php endif; ?>
                                 </td>
 
-                                <td style="text-align: right;">
-                                    <div style="display: inline-flex; gap: 6px;">
+                                <td class="u-text-right">
+                                    <div class="u-inline-flex-gap6">
                                         <a href="admins.php?edit=<?= (int)$a['id'] ?>" class="btn btn--outline btn--sm">
                                             Edit
                                         </a>
@@ -453,11 +198,11 @@ require_once __DIR__ . '/includes/views/header.php';
                                                 <input type="hidden" name="admin_db_id" value="<?= (int)$a['id'] ?>">
 
                                                 <?php if ($is_act): ?>
-                                                    <button type="submit" class="btn btn--outline btn--sm" style="color: var(--color-danger);" title="Deactivate account">
+                                                    <button type="submit" class="btn btn--outline btn--sm u-text-danger" title="Deactivate account">
                                                         Disable
                                                     </button>
                                                 <?php else: ?>
-                                                    <button type="submit" class="btn btn--outline btn--sm" style="color: var(--color-success);" title="Reactivate account">
+                                                    <button type="submit" class="btn btn--outline btn--sm u-text-success" title="Reactivate account">
                                                         Enable
                                                     </button>
                                                 <?php endif; ?>
@@ -489,14 +234,14 @@ require_once __DIR__ . '/includes/views/header.php';
                             <th>Scope</th>
                             <th>Status</th>
                             <th>Expires</th>
-                            <th style="text-align: right;">Action</th>
+                            <th class="u-text-right">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($invitations_list)): ?>
                             <tr>
-                                <td colspan="5" style="text-align: center; color: var(--color-text-muted); padding: 32px 16px;">
-                                    No invitation links generated yet. Use the form on the right to invite a new Moderator.
+                                <td colspan="5">
+                                    <?php render_empty_state('No invite links yet', 'Invite a moderator with a private, single-use sign-up link.', 'Create invite link', '#invite-card'); ?>
                                 </td>
                             </tr>
                         <?php else: ?>
@@ -542,17 +287,17 @@ require_once __DIR__ . '/includes/views/header.php';
                                         </span>
                                     </td>
 
-                                    <td style="text-align: right;">
-                                        <div style="display: inline-flex; gap: 6px;">
+                                    <td class="u-text-right">
+                                        <div class="u-inline-flex-gap6">
                                             <?php if ($is_pending): ?>
                                                 <button type="button" class="btn btn--outline btn--sm" onclick="copyInviteLink('<?= $input_id ?>', this)" title="Copy link to clipboard">
                                                     Copy Link
                                                 </button>
-                                                <form method="POST" action="admins.php" style="display: inline;" onsubmit="return confirm('Revoke this invitation link? It will become invalid immediately.');">
+                                                <form class="u-inline" method="POST" action="admins.php" onsubmit="return confirm('Revoke this invitation link? It will become invalid immediately.');">
                                                     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                                     <input type="hidden" name="action" value="revoke_invite">
                                                     <input type="hidden" name="invite_id" value="<?= (int)$inv['id'] ?>">
-                                                    <button type="submit" class="btn btn--outline btn--sm" style="color: var(--color-danger);" title="Revoke invite">
+                                                    <button type="submit" class="btn btn--outline btn--sm u-text-danger" title="Revoke invite">
                                                         Revoke
                                                     </button>
                                                 </form>
@@ -572,15 +317,24 @@ require_once __DIR__ . '/includes/views/header.php';
 
     <!-- ── Right Column: Invite / Edit Admin Form & Password Reset ── -->
     <div>
+        <?php
+        // Field errors and typed values from a failed save (form_state_set() in
+        // includes/handlers/admins.inc.php), one entry per form on this page.
+        $edit_state   = form_state('admin_edit');
+        $reset_state  = form_state('admin_reset');
+        $create_state = form_state('admin_create');
+        $invite_state = form_state('admin_invite');
+        $create_old   = $create_state['old'];
+        ?>
         <?php if ($admin_edit): ?>
             <!-- Edit Existing Admin Account Form -->
-            <div class="card" style="margin-bottom: 24px;">
+            <div class="card u-mb-24px">
                 <div class="card__header">
                     <h3 class="card__title">Edit Staff Account</h3>
                     <a href="admins.php" class="btn btn--outline btn--sm">Cancel</a>
                 </div>
                 <div class="card__body">
-                    <form method="POST" action="admins.php">
+                    <form method="POST" action="admins.php" novalidate data-validate-form>
                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                         <input type="hidden" name="action" value="update_admin">
                         <input type="hidden" name="admin_db_id" value="<?= (int)$admin_edit['id'] ?>">
@@ -591,8 +345,9 @@ require_once __DIR__ . '/includes/views/header.php';
                         </div>
 
                         <div class="form-group">
-                            <label for="full_name" class="form-label">Full Name <span style="color: var(--color-danger);">*</span></label>
-                            <input type="text" name="full_name" id="full_name" class="form-control" required placeholder="e.g. Maria Santos" value="<?= e($admin_edit['full_name'] ?? '') ?>">
+                            <label for="full_name" class="form-label">Full Name <span class="u-text-danger">*</span></label>
+                            <input type="text" name="full_name" id="full_name" class="form-control" required data-validate="required" data-label="Full name" placeholder="e.g. Maria Santos" value="<?= e($edit_state['old']['full_name'] ?? $admin_edit['full_name'] ?? '') ?>">
+                            <?php field_error('full_name', $edit_state['errors']['full_name'] ?? []); ?>
                         </div>
 
                         <div class="form-group">
@@ -606,13 +361,13 @@ require_once __DIR__ . '/includes/views/header.php';
                         <div class="form-group">
                             <label for="role" class="form-label">System Role</label>
                             <select name="role" id="role" class="form-select">
-                                <option value="moderator" <?= in_array($admin_edit['role'] ?? 'moderator', ['moderator', 'store_manager'], true) ? 'selected' : '' ?>>Moderator (Campus Scoped)</option>
+                                <option value="moderator" <?= ($admin_edit['role'] ?? 'moderator') === 'moderator' ? 'selected' : '' ?>>Moderator (Campus Scoped)</option>
                                 <option value="super_admin" <?= ($admin_edit['role'] ?? '') === 'super_admin' ? 'selected' : '' ?>>Super Administrator (Full System Root)</option>
                             </select>
                             <div class="form-hint">Super Admins can manage other staff and system configurations. Moderators manage day-to-day operations.</div>
                         </div>
 
-                        <button type="submit" class="btn btn--primary" style="width: 100%;">
+                        <button type="submit" class="btn btn--primary u-w-full">
                             Save Staff Changes
                         </button>
                     </form>
@@ -625,14 +380,15 @@ require_once __DIR__ . '/includes/views/header.php';
                     <h3 class="card__title">Reset Password</h3>
                 </div>
                 <div class="card__body">
-                    <form method="POST" action="admins.php">
+                    <form method="POST" action="admins.php" novalidate data-validate-form>
                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                         <input type="hidden" name="action" value="reset_password">
                         <input type="hidden" name="admin_db_id" value="<?= (int)$admin_edit['id'] ?>">
 
                         <div class="form-group">
-                            <label for="new_password" class="form-label">New Password</label>
-                            <input type="password" name="new_password" id="new_password" class="form-control" required placeholder="At least 8 characters">
+                            <label for="new_password" class="form-label">New Password <span class="u-text-danger">*</span></label>
+                            <input type="password" name="new_password" id="new_password" class="form-control" required data-validate="new-password" data-label="New password" data-msg-required="Please enter a new password." minlength="<?= PASSWORD_MIN_LENGTH ?>" placeholder="At least <?= PASSWORD_MIN_LENGTH ?> characters, with upper, lower, number &amp; symbol">
+                            <?php field_error('new_password', $reset_state['errors']['new_password'] ?? []); ?>
                         </div>
 
                         <button type="submit" class="btn btn--outline" style="width: 100%; color: var(--color-warning);">
@@ -644,7 +400,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
         <?php else: ?>
             <!-- 1. Generate Invite Link Card (Recommended Modern Flow) -->
-            <div class="card" style="margin-bottom: 24px; border-top: 3px solid var(--color-primary);">
+            <div class="card" id="invite-card" style="margin-bottom: 24px; border-top: 3px solid var(--color-primary);">
                 <div class="card__header">
                     <div>
                         <h3 class="card__title">Invite Moderator</h3>
@@ -652,13 +408,13 @@ require_once __DIR__ . '/includes/views/header.php';
                     </div>
                 </div>
                 <div class="card__body">
-                    <form method="POST" action="admins.php">
+                    <form method="POST" action="admins.php" novalidate data-validate-form>
                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                         <input type="hidden" name="action" value="create_invite">
                         <input type="hidden" name="role" value="moderator">
 
                         <div class="form-group">
-                            <label for="inv_campus" class="form-label">Assigned Campus <span style="color: var(--color-danger);">*</span></label>
+                            <label for="inv_campus" class="form-label">Assigned Campus <span class="u-text-danger">*</span></label>
                             <select name="campus" id="inv_campus" class="form-select">
                                 <option value="Main">CSU Main Campus</option>
                                 <option value="Cabadbaran">CSU Cabadbaran Campus</option>
@@ -667,7 +423,8 @@ require_once __DIR__ . '/includes/views/header.php';
 
                         <div class="form-group">
                             <label for="inv_email" class="form-label">Designated Email <small style="color: var(--color-text-muted);">(Optional)</small></label>
-                            <input type="email" name="invited_email" id="inv_email" class="form-control" placeholder="staff@carsu.edu.ph">
+                            <input type="email" name="invited_email" id="inv_email" class="form-control" data-validate="csu-email" data-label="Email" placeholder="staff@carsu.edu.ph" value="<?= e($invite_state['old']['invited_email'] ?? '') ?>">
+                            <?php field_error('inv_email', $invite_state['errors']['invited_email'] ?? []); ?>
                             <div class="form-hint">Leave blank to allow any staff with official CSU email to use the link.</div>
                         </div>
 
@@ -680,7 +437,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             </select>
                         </div>
 
-                        <button type="submit" class="btn btn--primary" style="width: 100%;">
+                        <button type="submit" class="btn btn--primary u-w-full">
                             🔗 Generate Invite Link
                         </button>
                     </form>
@@ -688,7 +445,7 @@ require_once __DIR__ . '/includes/views/header.php';
             </div>
 
             <!-- 2. Manual Direct Admin Creation (Accordion / Collapsible) -->
-            <details class="card" style="margin-bottom: 24px;">
+            <details class="card u-mb-24px" <?= !empty($create_state['errors']) ? 'open' : '' ?>>
                 <summary style="padding: 16px 20px; font-weight: 700; cursor: pointer; color: var(--color-text); list-style: none; display: flex; justify-content: space-between; align-items: center;">
                     <span>Direct Account Creation</span>
                     <span style="font-size: 0.8rem; font-weight: 500; color: var(--color-text-muted);">Manual setup ▼</span>
@@ -697,35 +454,39 @@ require_once __DIR__ . '/includes/views/header.php';
                     <p style="font-size: 0.82rem; color: var(--color-text-muted); margin-bottom: 16px;">
                         Use this if you prefer to set up a username and initial password directly for a staff member.
                     </p>
-                    <form method="POST" action="admins.php">
+                    <form method="POST" action="admins.php" novalidate data-validate-form>
                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                         <input type="hidden" name="action" value="create_admin">
 
                         <div class="form-group">
-                            <label for="admin_id" class="form-label">Admin ID <span style="color: var(--color-danger);">*</span></label>
-                            <input type="text" name="admin_id" id="admin_id" class="form-control" required placeholder="ADM-1001 or 0000-0000">
+                            <label for="admin_id" class="form-label">Admin ID <span class="u-text-danger">*</span></label>
+                            <input type="text" name="admin_id" id="admin_id" class="form-control" required data-validate="staff-id" data-label="Admin ID" placeholder="ADM-1001 or 0000-0000" value="<?= e($create_old['admin_id'] ?? '') ?>">
+                            <?php field_error('admin_id', $create_state['errors']['admin_id'] ?? []); ?>
                         </div>
 
                         <div class="form-group">
-                            <label for="username" class="form-label">Username <span style="color: var(--color-danger);">*</span></label>
-                            <input type="text" name="username" id="username" class="form-control" required placeholder="e.g. jdelacruz_admin">
+                            <label for="username" class="form-label">Username <span class="u-text-danger">*</span></label>
+                            <input type="text" name="username" id="username" class="form-control" required data-validate="admin-username" data-label="Username" placeholder="e.g. jdelacruz_admin" value="<?= e($create_old['username'] ?? '') ?>">
+                            <?php field_error('username', $create_state['errors']['username'] ?? []); ?>
                         </div>
 
                         <div class="form-group">
-                            <label for="email" class="form-label">Official CSU Email <span style="color: var(--color-danger);">*</span></label>
-                            <input type="email" name="email" id="email" class="form-control" required placeholder="user@carsu.edu.ph">
+                            <label for="email" class="form-label">Official CSU Email <span class="u-text-danger">*</span></label>
+                            <input type="email" name="email" id="email" class="form-control" required data-validate="csu-email" data-label="Email" placeholder="user@carsu.edu.ph" value="<?= e($create_old['email'] ?? '') ?>">
+                            <?php field_error('email', $create_state['errors']['email'] ?? []); ?>
                         </div>
 
                         <div class="form-group">
-                            <label for="full_name" class="form-label">Full Name <span style="color: var(--color-danger);">*</span></label>
-                            <input type="text" name="full_name" id="full_name" class="form-control" required placeholder="e.g. Maria Santos">
+                            <label for="full_name" class="form-label">Full Name <span class="u-text-danger">*</span></label>
+                            <input type="text" name="full_name" id="full_name" class="form-control" required data-validate="required" data-label="Full name" placeholder="e.g. Maria Santos" value="<?= e($create_old['full_name'] ?? '') ?>">
+                            <?php field_error('full_name', $create_state['errors']['full_name'] ?? []); ?>
                         </div>
 
                         <div class="form-group">
                             <label for="campus_dir" class="form-label">Assigned Campus</label>
                             <select name="campus" id="campus_dir" class="form-select">
                                 <option value="Main">CSU Main Campus</option>
-                                <option value="Cabadbaran">CSU Cabadbaran Campus</option>
+                                <option value="Cabadbaran" <?= ($create_old['campus'] ?? '') === 'Cabadbaran' ? 'selected' : '' ?>>CSU Cabadbaran Campus</option>
                             </select>
                         </div>
 
@@ -733,16 +494,17 @@ require_once __DIR__ . '/includes/views/header.php';
                             <label for="role_dir" class="form-label">System Role</label>
                             <select name="role" id="role_dir" class="form-select">
                                 <option value="moderator">Moderator (Campus Scoped)</option>
-                                <option value="super_admin">Super Administrator (Full System Root)</option>
+                                <option value="super_admin" <?= ($create_old['role'] ?? '') === 'super_admin' ? 'selected' : '' ?>>Super Administrator (Full System Root)</option>
                             </select>
                         </div>
 
                         <div class="form-group">
-                            <label for="password" class="form-label">Initial Password <span style="color: var(--color-danger);">*</span></label>
-                            <input type="password" name="password" id="password" class="form-control" required placeholder="Minimum 8 characters">
+                            <label for="password" class="form-label">Initial Password <span class="u-text-danger">*</span></label>
+                            <input type="password" name="password" id="password" class="form-control" required data-validate="new-password" data-label="Password" minlength="<?= PASSWORD_MIN_LENGTH ?>" placeholder="At least <?= PASSWORD_MIN_LENGTH ?> characters, with upper, lower, number &amp; symbol">
+                            <?php field_error('password', $create_state['errors']['password'] ?? []); ?>
                         </div>
 
-                        <button type="submit" class="btn btn--outline" style="width: 100%;">
+                        <button type="submit" class="btn btn--outline u-w-full">
                             Create Account Manually
                         </button>
                     </form>

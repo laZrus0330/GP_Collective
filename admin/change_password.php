@@ -1,79 +1,5 @@
 <?php
-declare(strict_types=1);
-
-/**
- * admin/change_password.php — Admin Change Password
- * ─────────────────────────────────────────────────────────────────────────────
- * Allows authenticated administrators to update their account password.
- */
-
-require_once __DIR__ . '/includes/auth_guard.php';
-require_once __DIR__ . '/../includes/services/validators.php';
-require_once __DIR__ . '/../includes/services/mailer.php';
-
-$page_title  = 'Change Password';
-$active_page = 'change_password';
-
-$adminId    = (int) ($current_admin['id'] ?? 0);
-$adminEmail = $current_admin['email'] ?? '';
-$adminName  = $current_admin['full_name'] ?? 'Admin';
-
-$error_message = '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    csrf_check();
-
-    $currentPassword = $_POST['current_password'] ?? '';
-    $newPassword     = $_POST['new_password'] ?? '';
-    $confirmPassword = $_POST['confirm_password'] ?? '';
-
-    if (empty($currentPassword) || empty($newPassword) || empty($confirmPassword)) {
-        $error_message = 'All password fields are required.';
-    } else {
-        $admin = null;
-        try {
-            $stmt = $pdo->prepare('SELECT id, full_name, email, password FROM admins WHERE id = ? LIMIT 1');
-            $stmt->execute([$adminId]);
-            $admin = $stmt->fetch();
-
-            if (!$admin || !password_verify($currentPassword, $admin['password'])) {
-                $error_message = 'The current password you entered is incorrect.';
-                log_event($pdo, 'password_change_failed', 'admin', $adminId, $adminEmail, [
-                    'reason' => 'incorrect_current_password',
-                ], 'warning');
-            } else {
-                $strength = validate_password_strength($newPassword);
-                if (!$strength['valid']) {
-                    $error_message = implode(' ', $strength['errors']);
-                } elseif ($currentPassword === $newPassword) {
-                    $error_message = 'Your new password cannot be identical to your current password.';
-                } elseif ($newPassword !== $confirmPassword) {
-                    $error_message = 'New password and confirmation password do not match.';
-                } else {
-                    $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
-                    $updateStmt = $pdo->prepare('UPDATE admins SET password = ? WHERE id = ?');
-                    $updateStmt->execute([$newHash, $adminId]);
-
-                    log_event($pdo, 'password_change_success', 'admin', $adminId, $adminEmail);
-
-                    // Send security notification email
-                    $noticeHtml = "<p>Hello " . htmlspecialchars($adminName) . ",</p>"
-                                . "<p>Your GP Collective administrator account password was successfully changed on " . date('M j, Y g:i A') . ".</p>"
-                                . "<p>If you did not make this change, please report this incident immediately to the system administrator.</p>";
-                    send_email($adminEmail, $adminName, 'Security Notice: Administrator Password Changed', $noticeHtml);
-
-                    flash_set('success', 'Your password has been changed successfully.');
-                    header('Location: change_password.php');
-                    exit();
-                }
-            }
-        } catch (PDOException $e) {
-            error_log('[GP Collective] admin change_password error: ' . $e->getMessage());
-            $error_message = 'A database error occurred. Please try again.';
-        }
-    }
-}
-
+require_once __DIR__ . '/includes/handlers/change_password.inc.php';
 require_once __DIR__ . '/includes/views/header.php';
 ?>
 
@@ -85,37 +11,35 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <div style="max-width: 600px; margin: 0 auto 3rem auto;">
-    <?php if (!empty($error_message)): ?>
-        <div class="flash flash--danger" style="margin-bottom:1.5rem;">
-            <?= e($error_message) ?>
-        </div>
-    <?php endif; ?>
+    <?php render_flash_message('danger', $error_message ?? ''); ?>
 
-    <div class="admin-card">
-        <div class="admin-card__header">
-            <h3 class="admin-card__title">Change Password</h3>
+    <div class="card">
+        <div class="card__header">
+            <h3 class="card__title">Change Password</h3>
             <span class="badge badge--neutral"><?= e($current_admin['username'] ?? '') ?></span>
         </div>
-        <div class="admin-card__body">
-            <form action="change_password.php" method="POST" autocomplete="off">
+        <div class="card__body">
+            <form action="change_password.php" method="POST" autocomplete="off" novalidate data-validate-form>
                 <?= csrf_field() ?>
 
-                <div class="form-group" style="margin-bottom: 1.25rem;">
-                    <label class="form-label" for="current_password">Current Password <span style="color:var(--color-danger);">*</span></label>
-                    <input type="password" id="current_password" name="current_password" required
+                <div class="form-group u-mb-125">
+                    <label class="form-label" for="current_password">Current Password <span class="u-text-required">*</span></label>
+                    <input type="password" id="current_password" name="current_password" data-validate="required" data-msg-required="Please enter your current password." required
                            class="form-control" placeholder="••••••••••••">
+                    <?php field_error('current_password', $field_errors['current_password'] ?? []); ?>
                 </div>
 
-                <div class="form-group" style="margin-bottom: 1.25rem;">
-                    <label class="form-label" for="new_password">New Password <span style="color:var(--color-danger);">*</span></label>
-                    <input type="password" id="new_password" name="new_password" required minlength="10"
-                           class="form-control" placeholder="At least 10 characters with mixed cases & symbols">
+                <div class="form-group u-mb-125">
+                    <label class="form-label" for="new_password">New Password <span class="u-text-required">*</span></label>
+                    <input type="password" id="new_password" name="new_password" data-validate="new-password" data-label="New password" data-msg-required="Please enter a new password." required minlength="<?= PASSWORD_MIN_LENGTH ?>"
+                           class="form-control" placeholder="At least <?= PASSWORD_MIN_LENGTH ?> characters with mixed cases &amp; symbols">
+                    <?php field_error('new_password', $field_errors['new_password'] ?? []); ?>
                 </div>
 
                 <div style="background:var(--color-bg-secondary, #f8fafc); border:1px solid var(--color-border, #e2e8f0); border-radius:6px; padding:0.85rem 1rem; margin-bottom:1.25rem; font-size:0.8rem; color:var(--color-text-muted, #64748b);">
                     <strong style="display:block; margin-bottom:0.35rem; color:var(--color-text, #1e293b);">Password Complexity Policy:</strong>
                     <ul style="margin:0; padding-left:1.2rem; line-height:1.5;">
-                        <li>At least 10 characters in length</li>
+                        <li>At least <?= PASSWORD_MIN_LENGTH ?> characters in length</li>
                         <li>At least one uppercase and one lowercase letter</li>
                         <li>At least one numeric digit (0-9)</li>
                         <li>At least one special character (!@#$%^&*...)</li>
@@ -124,9 +48,10 @@ require_once __DIR__ . '/includes/views/header.php';
                 </div>
 
                 <div class="form-group" style="margin-bottom: 1.5rem;">
-                    <label class="form-label" for="confirm_password">Confirm New Password <span style="color:var(--color-danger);">*</span></label>
-                    <input type="password" id="confirm_password" name="confirm_password" required minlength="10"
+                    <label class="form-label" for="confirm_password">Confirm New Password <span class="u-text-required">*</span></label>
+                    <input type="password" id="confirm_password" name="confirm_password" data-validate="match" data-match="new_password" data-msg-required="Please re-enter your new password." required minlength="<?= PASSWORD_MIN_LENGTH ?>"
                            class="form-control" placeholder="Re-type new password exactly">
+                    <?php field_error('confirm_password', $field_errors['confirm_password'] ?? []); ?>
                 </div>
 
                 <div style="display:flex; justify-content:flex-end; gap:0.75rem;">

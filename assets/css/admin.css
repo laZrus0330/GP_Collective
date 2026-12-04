@@ -1654,6 +1654,44 @@ a:hover {
     display: none;
 }
 
+/* Single-purpose utilities that replace repeated inline style="" attributes.
+   !important keeps them as strong as the inline styles they replaced. They sit
+   before the hide rules (.hidden / print) so those still win the tie. */
+.u-text-right { text-align: right !important; }
+.u-text-center { text-align: center !important; }
+.u-text-required { color: #DC2626 !important; }
+.u-text-danger { color: var(--color-danger) !important; }
+.u-text-warning { color: var(--color-warning) !important; }
+.u-text-success { color: var(--color-success) !important; }
+.u-text-gold-light { color: var(--gold-light) !important; }
+.u-inline { display: inline !important; }
+.u-block { display: block !important; }
+.u-mt-4px { margin-top: 4px !important; }
+.u-mt-1 { margin-top: 1rem !important; }
+.u-mt-125 { margin-top: 1.25rem !important; }
+.u-mt-15 { margin-top: 1.5rem !important; }
+.u-mb-0 { margin-bottom: 0 !important; }
+.u-mb-1 { margin-bottom: 1rem !important; }
+.u-mb-125 { margin-bottom: 1.25rem !important; }
+.u-mb-24px { margin-bottom: 24px !important; }
+.u-p-0 { padding: 0 !important; }
+.u-p-16-20 { padding: 16px 20px !important; }
+.u-w-full { width: 100% !important; }
+.u-w-90px { width: 90px !important; }
+.u-w-110px { width: 110px !important; }
+.u-minw-140px { min-width: 140px !important; }
+.u-flex-fill-220 { flex: 1 !important; min-width: 220px !important; }
+.u-inline-flex-gap6 { display: inline-flex !important; gap: 6px !important; }
+.u-hint-xs { font-size: 0.75rem !important; color: var(--color-text-muted) !important; }
+.u-hint-sm { font-size: 0.78rem !important; color: var(--color-text-muted) !important; }
+.u-field-hint { font-size: 0.72rem !important; color: var(--text-secondary) !important; display: block !important; margin-top: 0.25rem !important; }
+.u-surface-pad { background-color: var(--color-bg-surface) !important; padding: 0 24px 20px !important; }
+.u-row-center { display: flex !important; align-items: center !important; gap: 0.75rem !important; margin-bottom: 0.5rem !important; }
+.u-danger-soft { color: var(--color-danger, #b91c1c) !important; background: rgba(185, 28, 28, 0.1) !important; }
+.u-btn-compact { padding: 0.45rem 0.75rem !important; display: inline-flex !important; align-items: center !important; gap: 0.35rem !important; font-size: 0.8rem !important; }
+.captcha-img { height: 44px !important; width: 150px !important; border-radius: 6px !important; border: 1px solid var(--border-color, #DFE7E0) !important; background: #FAFBFA !important; display: block !important; }
+.captcha-input { font-family: monospace !important; letter-spacing: 2px !important; text-transform: uppercase !important; }
+
 /* ── 18. Print Media Rules for Packing Slips ──────────────────────────────── */
 @media print {
     body.admin-body {
@@ -2017,6 +2055,29 @@ h2 {
     margin-top: 1px;
 }
 
+/* Message text takes the free space; the dismiss button sits at the far right. */
+.alert__message {
+    flex: 1;
+}
+
+.alert__close {
+    flex-shrink: 0;
+    margin: -2px -4px 0 0.25rem;
+    padding: 0 0.3rem;
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 1.15rem;
+    line-height: 1;
+    opacity: 0.55;
+    cursor: pointer;
+}
+
+.alert__close:hover,
+.alert__close:focus-visible {
+    opacity: 1;
+}
+
 .alert-danger {
     background-color: #FDF0EF;
     color: var(--error);
@@ -2027,6 +2088,18 @@ h2 {
     background-color: #EAF5E8;
     color: var(--green-dark);
     border: 1px solid rgba(45, 107, 31, 0.3);
+}
+
+.alert-warning {
+    background-color: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    border: 1px solid var(--color-warning-border);
+}
+
+.alert-info {
+    background-color: var(--color-info-bg);
+    color: var(--color-info-text);
+    border: 1px solid var(--color-info-border);
 }
 
 /* ─── Forms ───────────────────────────────────────────────────────────────── */
@@ -2105,6 +2178,12 @@ h2 {
 
 .field-error-msg.is-visible {
     display: flex;
+}
+
+/* Admin portal pages don't load Lucide, so field_error()'s icon slot stays an
+   empty <i>; hide it so the message sits flush. (Auth pages swap it for an svg.) */
+.field-error-msg i[data-lucide]:empty {
+    display: none;
 }
 
 .field-error-msg i,
@@ -2378,6 +2457,18 @@ textarea.form-control {
     background-color: #EAF5E8;
     color: var(--green-dark);
     border: 1px solid rgba(45, 107, 31, 0.3);
+}
+
+.auth-layout .alert-warning {
+    background-color: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    border: 1px solid var(--color-warning-border);
+}
+
+.auth-layout .alert-info {
+    background-color: var(--color-info-bg);
+    color: var(--color-info-text);
+    border: 1px solid var(--color-info-border);
 }
 
 /* ---- Form controls (scoped: dashboard .form-* stays authoritative) ---- */

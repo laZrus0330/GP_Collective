@@ -15,89 +15,7 @@ $page_title  = 'Overview';
 $active_page = 'overview';
 
 // ── 1. POST: Handle Quick Actions (Order Advancement & Restock) ───────────────
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-    csrf_check();
-
-    $action = trim($_POST['action'] ?? '');
-
-    // ── Quick Advance Order Status ──
-    if ($action === 'quick_advance_order') {
-        $order_id   = safe_id($_POST['order_id'] ?? 0);
-        $new_status = trim($_POST['new_status'] ?? '');
-
-        try {
-            $stmt = $pdo->prepare('SELECT id, order_number, order_status, pickup_campus, payment_status FROM orders WHERE id = ? LIMIT 1');
-            $stmt->execute([$order_id]);
-            $order = $stmt->fetch();
-
-            if (!$order) {
-                flash_set('error', 'Order not found.', 'error');
-                redirect('overview.php');
-            }
-
-            if (!can_transition($order['order_status'], $new_status)) {
-                flash_set('error', "Cannot advance order from {$order['order_status']} to {$new_status}.", 'error');
-                redirect('overview.php');
-            }
-
-            // If completing order and payment was pending, mark as paid
-            $pay_sql = '';
-            if ($new_status === 'completed' && $order['payment_status'] === 'pending') {
-                $pay_sql = ', payment_status = "paid"';
-            }
-
-            $upd_sql = "UPDATE orders SET order_status = ?, updated_at = CURRENT_TIMESTAMP {$pay_sql} WHERE id = ?";
-            $upd = $pdo->prepare($upd_sql);
-            $upd->execute([$new_status, $order_id]);
-
-            log_activity(
-                $pdo,
-                'order_status_updated',
-                'order',
-                $order_id,
-                "Quick action: {$order['order_number']} advanced from {$order['order_status']} to {$new_status}."
-            );
-
-            flash_set('success', "Order {$order['order_number']} is now " . ucwords(str_replace('_', ' ', $new_status)) . "!", 'success');
-        } catch (PDOException $e) {
-            error_log('[GP Collective] Quick advance error: ' . $e->getMessage());
-            flash_set('error', 'Database error updating order status.', 'error');
-        }
-        redirect('overview.php');
-    }
-
-    // ── Quick Restock Inventory ──
-    if ($action === 'quick_restock') {
-        $product_id = safe_id($_POST['product_id'] ?? 0);
-        $add_qty    = max(1, (int)($_POST['add_qty'] ?? 10));
-
-        try {
-            $stmt = $pdo->prepare('SELECT id, name, stock_quantity FROM products WHERE id = ? LIMIT 1');
-            $stmt->execute([$product_id]);
-            $prod = $stmt->fetch();
-
-            if ($prod) {
-                $new_stock = (int)$prod['stock_quantity'] + $add_qty;
-                $upd = $pdo->prepare('UPDATE products SET stock_quantity = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-                $upd->execute([$new_stock, $product_id]);
-
-                log_activity(
-                    $pdo,
-                    'product_stock_adjusted',
-                    'product',
-                    $product_id,
-                    "Quick restock for '{$prod['name']}': added {$add_qty} units (total: {$new_stock})."
-                );
-
-                flash_set('success', "Restocked +{$add_qty} units for '{$prod['name']}' (total stock: {$new_stock}).", 'success');
-            }
-        } catch (PDOException $e) {
-            error_log('[GP Collective] Quick restock error: ' . $e->getMessage());
-            flash_set('error', 'Database error updating stock.', 'error');
-        }
-        redirect('overview.php');
-    }
-}
+require_once __DIR__ . '/includes/handlers/overview.inc.php';
 
 // ── 2. Fetch Aggregated Store Metrics (SQL Driven) ───────────────────────────
 $total_revenue     = 0.00;
@@ -368,10 +286,7 @@ require_once __DIR__ . '/includes/views/header.php';
                         <?php if (empty($recent_orders)): ?>
                             <tr>
                                 <td colspan="7">
-                                    <div class="empty-state">
-                                        <p class="empty-state__title">No orders found</p>
-                                        <p class="empty-state__desc">Orders placed by CSU students and faculty will appear here.</p>
-                                    </div>
+                                    <?php render_empty_state('No orders yet', 'New orders will show here.', 'View orders', 'orders.php', false); ?>
                                 </td>
                             </tr>
                         <?php else: ?>
@@ -408,11 +323,11 @@ require_once __DIR__ . '/includes/views/header.php';
                                     <td>
                                         <span title="<?= e($ord['created_at']) ?>"><?= time_ago($ord['created_at']) ?></span>
                                     </td>
-                                    <td style="text-align: right;">
+                                    <td class="u-text-right">
                                         <div style="display: inline-flex; gap: 6px; align-items: center;">
                                             <!-- 1-Click Quick Advance Action Button -->
                                             <?php if ($next_btn): ?>
-                                                <form method="POST" action="overview.php" style="display: inline;">
+                                                <form class="u-inline" method="POST" action="overview.php">
                                                     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                                     <input type="hidden" name="action" value="quick_advance_order">
                                                     <input type="hidden" name="order_id" value="<?= (int)$ord['id'] ?>">
@@ -464,10 +379,7 @@ require_once __DIR__ . '/includes/views/header.php';
                         <?php if (empty($low_stock_items)): ?>
                             <tr>
                                 <td colspan="5">
-                                    <div class="empty-state">
-                                        <p class="empty-state__title">All stocks optimal</p>
-                                        <p class="empty-state__desc">No products are currently below their minimum threshold.</p>
-                                    </div>
+                                    <?php render_empty_state('All products are well stocked', 'Nothing is at or below its low-stock threshold.'); ?>
                                 </td>
                             </tr>
                         <?php else: ?>
@@ -478,7 +390,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                         <a href="products.php?action=edit&id=<?= (int)$item['id'] ?>" style="font-weight: 600;">
                                             <?= e($item['name']) ?>
                                         </a>
-                                        <div style="font-size: 0.75rem; color: var(--color-text-muted);">
+                                        <div class="u-hint-xs">
                                             <?= campus_badge($item['campus']) ?>
                                         </div>
                                     </td>
@@ -491,10 +403,10 @@ require_once __DIR__ . '/includes/views/header.php';
                                         <?php endif; ?>
                                     </td>
                                     <td><?= (int)$item['low_stock_threshold'] ?> units</td>
-                                    <td style="text-align: right;">
+                                    <td class="u-text-right">
                                         <div style="display: inline-flex; gap: 6px; align-items: center;">
                                             <!-- 1-Click Quick Restock Buttons -->
-                                            <form method="POST" action="overview.php" style="display: inline;">
+                                            <form class="u-inline" method="POST" action="overview.php">
                                                 <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                                 <input type="hidden" name="action" value="quick_restock">
                                                 <input type="hidden" name="product_id" value="<?= (int)$item['id'] ?>">
@@ -596,7 +508,7 @@ require_once __DIR__ . '/includes/views/header.php';
             </div>
             <div class="card__body" style="padding-top: 8px;">
                 <?php if (empty($recent_activities)): ?>
-                    <p class="stat-card__meta" style="padding: 12px 0;">No logged actions recorded yet.</p>
+                    <?php render_empty_state('No activity yet', 'Admin actions such as edits and status changes will show here.'); ?>
                 <?php else: ?>
                     <ul class="activity-feed">
                         <?php foreach ($recent_activities as $act): ?>

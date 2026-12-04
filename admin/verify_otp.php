@@ -1,126 +1,12 @@
-<?php
-declare(strict_types=1);
-
-require_once __DIR__ . '/../includes/core/security.php';
-require_once __DIR__ . '/../includes/core/flash.php';
-require_once __DIR__ . '/../includes/services/otp.php';
-require_once __DIR__ . '/../includes/services/mailer.php';
-require_once __DIR__ . '/../includes/core/db.php';
-
-secure_session_start();
-send_security_headers();
-send_no_cache_headers();
-
-// If already authenticated as admin, redirect to dashboard
-if (!empty($_SESSION['admin_id'])) {
-    header('Location: overview.php');
-    exit();
-}
-
-// Check for staged pending admin authentication
-$pending = $_SESSION['pending_admin_otp'] ?? null;
-if (!$pending || empty($pending['email']) || empty($pending['admin_id'])) {
-    flash_set('danger', 'No pending administrative authorization request found. Please sign in.');
-    header('Location: login.php');
-    exit();
-}
-
-$email     = strtolower(trim($pending['email']));
-$adminId   = (int) $pending['admin_id'];
-$adminName = $pending['admin_full_name'] ?? 'Admin';
-$purpose   = 'admin_login';
-
-$error_message   = '';
-$success_message = '';
-
-// Handle Cancel / Abort
-if (isset($_GET['cancel']) && $_GET['cancel'] === '1') {
-    unset($_SESSION['pending_admin_otp']);
-    header('Location: login.php');
-    exit();
-}
-
-// ── Process POST Actions ─────────────────────────────────────────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!csrf_verify()) {
-        $error_message = 'Security token expired. Please try again.';
-    } else {
-        $action = trim($_POST['action'] ?? 'verify');
-
-        // ── RESEND ADMIN OTP ─────────────────────────────────────────────────
-        if ($action === 'resend') {
-            if (!can_resend_otp($pdo, $email, $purpose)) {
-                $rem = get_resend_cooldown_remaining($pdo, $email, $purpose);
-                $error_message = "Please wait {$rem} second(s) before requesting another code.";
-            } else {
-                $newCode = generate_otp($pdo, $email, $purpose, null, $adminId);
-                send_otp_email($email, $newCode, $purpose, $adminName);
-                log_event($pdo, 'admin_otp_resend', 'admin', $adminId, $email, ['purpose' => $purpose]);
-
-                flash_set('success', 'A fresh administrative authorization code has been dispatched.');
-                header('Location: verify_otp.php');
-                exit();
-            }
-        }
-        // ── VERIFY ADMIN OTP ─────────────────────────────────────────────────
-        else {
-            $code   = trim($_POST['otp_code'] ?? '');
-            $result = verify_otp($pdo, $email, $purpose, $code);
-
-            if (!$result['success']) {
-                $error_message = $result['error'] ?? 'Incorrect authorization code.';
-                log_event($pdo, 'admin_otp_failed', 'admin', $adminId, $email, [
-                    'error' => $error_message,
-                ]);
-            } else {
-                // Success: Establish administrative session
-                session_regenerate_id(true);
-
-                $_SESSION['admin_id']        = $pending['admin_id'];
-                $_SESSION['admin_code']      = $pending['admin_code'];
-                $_SESSION['admin_username']  = $pending['admin_username'];
-                $_SESSION['admin_full_name'] = $pending['admin_full_name'];
-                $_SESSION['admin_name']      = $pending['admin_name'];
-                $_SESSION['admin_campus']    = $pending['admin_campus'];
-                $_SESSION['admin_role']      = $pending['admin_role'];
-                $_SESSION['last_activity']   = time();
-                $_SESSION['auth_session_generation'] = (int) get_security_setting($pdo, 'session_generation', '1');
-
-                try {
-                    // Update last_login timestamp on admins record
-                    $updStmt = $pdo->prepare('UPDATE admins SET last_login = CURRENT_TIMESTAMP WHERE id = ?');
-                    $updStmt->execute([$adminId]);
-                } catch (PDOException $e) {
-                    error_log('[GP Collective] admin verify_otp update last_login error: ' . $e->getMessage());
-                }
-
-                unset($_SESSION['pending_admin_otp']);
-
-                log_event($pdo, 'admin_login_success', 'admin', $adminId, $email);
-
-                flash_set('success', "Welcome back, {$adminName}! Admin session authorized.");
-                header('Location: overview.php');
-                exit();
-            }
-        }
-    }
-}
-
-$cooldownRemaining = get_resend_cooldown_remaining($pdo, $email, $purpose);
-$maskedEmail = mask_email($email);
-?>
+<?php require_once __DIR__ . '/includes/handlers/verify_otp.inc.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Authorization — GP Collective</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="../assets/css/admin.css">
-</head>
+<?php
+$page_title      = 'Admin Authorization — GP Collective';
+$page_fonts      = ['Plus+Jakarta+Sans:wght@500;600;700;800', 'Inter:wght@400;500;600;700'];
+$page_stylesheet = '../assets/css/admin.css';
+require __DIR__ . '/../includes/views/head.php';
+?>
 <body>
 <div class="auth-layout">
 
@@ -160,12 +46,7 @@ $maskedEmail = mask_email($email);
                 <!-- Flash Messages -->
                 <?php render_storefront_alerts(); ?>
 
-                <?php if (!empty($error_message)): ?>
-                    <div class="alert alert-danger" role="alert">
-                        <i data-lucide="alert-circle" width="17" height="17"></i>
-                        <span><?= e($error_message) ?></span>
-                    </div>
-                <?php endif; ?>
+                <?php render_alert('danger', $error_message ?? ''); ?>
 
                 <?php
                 if (defined('SMTP_PASS') && SMTP_PASS === 'PLACEHOLDER_APP_PASSWORD' && !empty($_SESSION['dev_last_otp'])):
@@ -181,7 +62,7 @@ $maskedEmail = mask_email($email);
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="verify">
 
-                    <div class="form-group" style="text-align:center;">
+                    <div class="form-group u-text-center">
                         <label class="form-label" for="admin-otp-code" style="justify-content:center;margin-bottom:0.6rem;">
                             <i data-lucide="key-round"></i> Enter 6-Digit Code
                         </label>
@@ -189,6 +70,7 @@ $maskedEmail = mask_email($email);
                             type="text"
                             name="otp_code"
                             id="admin-otp-code"
+                            data-otp-autosubmit
                             class="otp-input-field"
                             maxlength="6"
                             placeholder="······"
@@ -199,11 +81,11 @@ $maskedEmail = mask_email($email);
                             required
                         >
                         <small style="display:block;margin-top:0.4rem;font-size:0.75rem;color:var(--text-secondary);">
-                            Valid for 10 minutes &bull; Single-use only
+                            Valid for <?= (int) OTP_TTL_MINUTES ?> minutes &bull; Single-use only
                         </small>
                     </div>
 
-                    <button type="submit" class="btn btn-green btn-block btn-submit-spacing" style="margin-top:1.25rem;">
+                    <button type="submit" class="btn btn-green btn-block btn-submit-spacing u-mt-125">
                         <i data-lucide="shield-check" width="16" height="16"></i> Authorize &amp; Enter Portal
                     </button>
                 </form>
@@ -216,6 +98,8 @@ $maskedEmail = mask_email($email);
                         <button
                             type="submit"
                             id="admin-resend-btn"
+                            data-cooldown="<?= (int) $cooldownRemaining ?>"
+                            data-cooldown-text="admin-resend-text"
                             class="btn-link-resend"
                             <?= $cooldownRemaining > 0 ? 'disabled' : '' ?>
                         >
@@ -227,7 +111,7 @@ $maskedEmail = mask_email($email);
                     </form>
                 </div>
 
-                <div class="auth-footer" style="margin-top:1.5rem;">
+                <div class="auth-footer u-mt-15">
                     Sign in with another account? <a href="verify_otp.php?cancel=1">Cancel &amp; return to login</a>
                 </div>
 
@@ -238,38 +122,6 @@ $maskedEmail = mask_email($email);
 </div>
 
 <script src="../assets/js/script.js"></script>
-<script>
-    lucide.createIcons();
-
-    // Resend countdown timer
-    let remainingSeconds = <?= (int)$cooldownRemaining ?>;
-    const resendBtn = document.getElementById('admin-resend-btn');
-    const resendText = document.getElementById('admin-resend-text');
-
-    if (resendBtn && remainingSeconds > 0) {
-        const interval = setInterval(() => {
-            remainingSeconds--;
-            if (remainingSeconds <= 0) {
-                clearInterval(interval);
-                resendBtn.removeAttribute('disabled');
-                resendText.textContent = 'Resend Code';
-            } else {
-                resendText.textContent = `Resend in ${remainingSeconds}s`;
-            }
-        }, 1000);
-    }
-
-    // Auto-submit upon 6 digits
-    const otpInput = document.getElementById('admin-otp-code');
-    if (otpInput) {
-        otpInput.addEventListener('input', (e) => {
-            otpInput.value = otpInput.value.replace(/\D/g, '');
-            if (otpInput.value.length === 6) {
-                document.getElementById('admin-otp-form').submit();
-            }
-        });
-    }
-</script>
 </body>
 </html>
 

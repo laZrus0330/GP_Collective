@@ -88,7 +88,7 @@ try {
     $product_events  = 0;
     $user_events     = 0;
     $admins_dropdown = [];
-    flash_set('error', 'Database error loading activity logs.', 'error');
+    flash_set('error', "We couldn't load the activity log. Refresh the page to try again.");
 }
 
 // Helper: Action Badge styling
@@ -129,16 +129,16 @@ require_once __DIR__ . '/includes/views/header.php';
 
     <div class="stat-card">
         <span class="stat-card__title">Account &amp; Security Events</span>
-        <div class="stat-card__value" style="color: var(--color-warning);"><?= $user_events ?></div>
+        <div class="stat-card__value u-text-warning"><?= $user_events ?></div>
         <div class="stat-card__meta">User suspensions and staff changes</div>
     </div>
 </div>
 
 <!-- ── Search & Filter Controls ── -->
-<div class="card" style="margin-bottom: 24px;">
-    <div class="card__body" style="padding: 16px 20px;">
-        <form method="GET" action="activity_log.php" class="filter-bar" style="margin-bottom: 0;">
-            <div style="flex: 1; min-width: 220px;">
+<div class="card u-mb-24px">
+    <div class="card__body u-p-16-20">
+        <form method="GET" action="activity_log.php" class="filter-bar u-mb-0">
+            <div class="u-flex-fill-220">
                 <input type="text" name="search" class="form-control" placeholder="Search audit details, administrator, or action..." value="<?= e($filter_search) ?>">
             </div>
 
@@ -165,7 +165,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </select>
             </div>
 
-            <div style="width: 90px;">
+            <div class="u-w-90px">
                 <select name="per_page" class="form-select">
                     <?php foreach (ALLOWED_PER_PAGE as $opt): ?>
                         <option value="<?= $opt ?>" <?= $per_page === $opt ? 'selected' : '' ?>><?= $opt ?>/pg</option>
@@ -197,7 +197,7 @@ require_once __DIR__ . '/includes/views/header.php';
                     <th style="width: 150px;">Timestamp</th>
                     <th style="width: 160px;">Operator</th>
                     <th style="width: 140px;">Action</th>
-                    <th style="width: 110px;">Target</th>
+                    <th class="u-w-110px">Target</th>
                     <th>Audit Details</th>
                     <th style="width: 110px; text-align: right;">IP Address</th>
                 </tr>
@@ -206,11 +206,13 @@ require_once __DIR__ . '/includes/views/header.php';
                 <?php if (empty($logs)): ?>
                     <tr>
                         <td colspan="6">
-                            <div class="empty-state">
-                                <p class="empty-state__title">No activity logs found</p>
-                                <p class="empty-state__desc">Try modifying your search or filter parameters.</p>
-                                <a href="activity_log.php" class="btn btn--outline btn--sm">View Full Log</a>
-                            </div>
+                            <?php
+                            if ($filter_search !== '' || $filter_target !== 'all' || $filter_admin > 0) {
+                                render_no_matches('log entries', 'activity_log.php', $filter_search);
+                            } else {
+                                render_empty_state('No activity yet', 'Admin actions such as edits and status changes are recorded here.');
+                            }
+                            ?>
                         </td>
                     </tr>
                 <?php else: ?>
@@ -218,7 +220,7 @@ require_once __DIR__ . '/includes/views/header.php';
                         <tr>
                             <td>
                                 <div title="<?= e($l['created_at']) ?>"><?= format_datetime($l['created_at']) ?></div>
-                                <div style="font-size: 0.75rem; color: var(--color-text-muted);"><?= time_ago($l['created_at']) ?></div>
+                                <div class="u-hint-xs"><?= time_ago($l['created_at']) ?></div>
                             </td>
 
                             <td>
@@ -261,8 +263,8 @@ require_once __DIR__ . '/includes/views/header.php';
                                 </div>
                             </td>
 
-                            <td style="text-align: right;">
-                                <span class="table-code" style="font-size: 0.78rem; color: var(--color-text-muted);">
+                            <td class="u-text-right">
+                                <span class="table-code u-hint-sm">
                                     <?= e($l['ip_address'] ?? '—') ?>
                                 </span>
                             </td>
@@ -275,7 +277,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
     <!-- ── Pagination ── -->
     <?php if ($pager['total_pages'] > 1): ?>
-        <div class="card__footer" style="background-color: var(--color-bg-surface); padding: 0 24px 20px;">
+        <div class="card__footer u-surface-pad">
             <?= pagination_links($pager, $_GET) ?>
         </div>
     <?php endif; ?>

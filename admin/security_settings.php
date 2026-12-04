@@ -19,111 +19,16 @@ $page_title  = 'Security Settings';
 $active_page = 'security_settings';
 
 // ── Handle State-Changing POST Actions ────────────────────────────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    csrf_check();
-    $action = trim($_POST['action'] ?? '');
-    $adminId = (int) ($current_admin['id'] ?? 0);
-    $adminEmail = $current_admin['email'] ?? '';
-
-    // ── 1. UPDATE SECURITY SETTINGS ──────────────────────────────────────────
-    if ($action === 'update_settings') {
-        $keysToUpdate = [
-            'lockout_enabled_users'       => isset($_POST['lockout_enabled_users']) ? '1' : '0',
-            'lockout_max_attempts_users'   => (string) max(2, min(20, (int)($_POST['lockout_max_attempts_users'] ?? 5))),
-            'lockout_window_users'         => (string) max(1, min(120, (int)($_POST['lockout_window_users'] ?? 15))),
-            'lockout_duration_users'       => (string) max(1, min(1440, (int)($_POST['lockout_duration_users'] ?? 15))),
-            'captcha_threshold_users'      => (string) max(1, min(10, (int)($_POST['captcha_threshold_users'] ?? 2))),
-            'ip_throttle_limit_users'      => (string) max(0, min(100, (int)($_POST['ip_throttle_limit_users'] ?? 15))),
-
-            'lockout_enabled_admins'      => isset($_POST['lockout_enabled_admins']) ? '1' : '0',
-            'lockout_max_attempts_admins'  => (string) max(2, min(20, (int)($_POST['lockout_max_attempts_admins'] ?? 4))),
-            'lockout_window_admins'        => (string) max(1, min(120, (int)($_POST['lockout_window_admins'] ?? 15))),
-            'lockout_duration_admins'      => (string) max(1, min(1440, (int)($_POST['lockout_duration_admins'] ?? 30))),
-            'captcha_threshold_admins'     => (string) max(1, min(10, (int)($_POST['captcha_threshold_admins'] ?? 2))),
-
-            'session_timeout_users'        => (string) max(5, min(1440, (int)($_POST['session_timeout_users'] ?? 30))),
-            'session_timeout_admins'       => (string) max(5, min(1440, (int)($_POST['session_timeout_admins'] ?? 15))),
-        ];
-
-        foreach ($keysToUpdate as $key => $val) {
-            set_security_setting($pdo, $key, $val, $adminId);
-        }
-
-        log_event($pdo, 'security_settings_updated', 'admin', $adminId, $adminEmail, $keysToUpdate);
-        log_activity($pdo, 'security_settings_updated', 'security_settings', null, json_encode($keysToUpdate));
-
-        flash_set('success', 'Security controls and session parameters have been successfully updated.');
-        redirect('security_settings.php');
-    }
-
-    // ── 2. GLOBAL SESSION INVALIDATION ("Log Out Everyone Now") ──────────────
-    if ($action === 'global_session_reset') {
-        $currentGen = (int) get_security_setting($pdo, 'session_generation', '1');
-        $newGen     = $currentGen + 1;
-        set_security_setting($pdo, 'session_generation', (string)$newGen, $adminId);
-
-        // Keep current session authenticated with the new generation
-        $_SESSION['auth_session_generation'] = $newGen;
-
-        log_event($pdo, 'global_session_invalidation', 'admin', $adminId, $adminEmail, [
-            'new_generation' => $newGen,
-        ], 'critical');
-        log_activity($pdo, 'global_session_invalidation', 'security_settings', null, "Incremented session generation to {$newGen}");
-
-        flash_set('success', "Global session reset triggered (Gen #{$newGen}). All active student, faculty, and administrative sessions are invalidated.");
-        redirect('security_settings.php');
-    }
-
-    // ── 3. MANUAL ACCOUNT UNLOCK ─────────────────────────────────────────────
-    if ($action === 'unlock_account') {
-        $actorType = whitelisted($_POST['actor_type'] ?? '', ['user', 'admin'], 'user');
-        $ident     = trim($_POST['identifier'] ?? '');
-
-        if (!empty($ident)) {
-            manual_unlock($pdo, $actorType, $ident, $adminId);
-            log_activity($pdo, 'account_unlocked', 'user', null, "Manually unlocked {$actorType}: {$ident}");
-            flash_set('success', "Account '{$ident}' has been successfully unlocked.");
-        }
-        redirect('security_settings.php');
-    }
-
-    // ── 4. MANUAL LOCKOUT TRIGGER (For Testing / Immediate Mitigation) ───────
-    if ($action === 'manual_lock') {
-        $actorType = whitelisted($_POST['actor_type'] ?? '', ['user', 'admin'], 'user');
-        $ident     = trim($_POST['identifier'] ?? '');
-        $duration  = max(5, min(1440, (int)($_POST['duration_minutes'] ?? 15)));
-
-        if (!empty($ident)) {
-            // Record simulated failures to cross threshold
-            for ($i = 0; $i < 6; $i++) {
-                record_login_attempt($pdo, $actorType, $ident, null, false);
-            }
-            log_event($pdo, 'account_locked_manual', 'admin', $adminId, $adminEmail, [
-                'target'   => $ident,
-                'duration' => $duration,
-            ], 'warning');
-            flash_set('warning', "Manual lockout applied to '{$ident}' for {$duration} minutes.");
-        }
-        redirect('security_settings.php');
-    }
-}
+require_once __DIR__ . '/includes/handlers/security_settings.inc.php';
 
 // ── Load Current Dynamic Settings ────────────────────────────────────────────
-$lockoutUserEnabled   = get_security_setting($pdo, 'lockout_enabled_users', '1') === '1';
-$lockoutUserMax       = (int) get_security_setting($pdo, 'lockout_max_attempts_users', '5');
-$lockoutUserWindow    = (int) get_security_setting($pdo, 'lockout_window_users', '15');
-$lockoutUserDuration  = (int) get_security_setting($pdo, 'lockout_duration_users', '15');
-$captchaUserThreshold = (int) get_security_setting($pdo, 'captcha_threshold_users', '2');
-$ipThrottleLimit      = (int) get_security_setting($pdo, 'ip_throttle_limit_users', '15');
-
-$lockoutAdminEnabled   = get_security_setting($pdo, 'lockout_enabled_admins', '1') === '1';
-$lockoutAdminMax       = (int) get_security_setting($pdo, 'lockout_max_attempts_admins', '4');
-$lockoutAdminWindow    = (int) get_security_setting($pdo, 'lockout_window_admins', '15');
-$lockoutAdminDuration  = (int) get_security_setting($pdo, 'lockout_duration_admins', '30');
+// Lockout ladder and IP block are fixed values (services/lockout.php,
+// config IP_BLOCK_THRESHOLD); only these settings are read at runtime.
+$captchaUserThreshold  = (int) get_security_setting($pdo, 'captcha_threshold_users', '2');
 $captchaAdminThreshold = (int) get_security_setting($pdo, 'captcha_threshold_admins', '2');
 
-$timeoutUsers      = (int) get_security_setting($pdo, 'session_timeout_users', '30');
-$timeoutAdmins     = (int) get_security_setting($pdo, 'session_timeout_admins', '15');
+$timeoutUsers      = (int) get_security_setting($pdo, 'session_timeout_users');
+$timeoutAdmins     = (int) get_security_setting($pdo, 'session_timeout_admins');
 $sessionGeneration = (int) get_security_setting($pdo, 'session_generation', '1');
 
 // Fetch Currently Active Lockouts
@@ -145,7 +50,6 @@ require_once __DIR__ . '/includes/views/header.php';
     </div>
 </div>
 
-<?php render_flash(); ?>
 
 <!-- ── Main Settings Form ── -->
 <form action="security_settings.php" method="POST" id="security-settings-form">
@@ -170,46 +74,28 @@ require_once __DIR__ . '/includes/views/header.php';
             </div>
             <div class="card__body" style="padding:1.25rem;">
 
-                <div class="form-group" style="margin-bottom:1rem;">
-                    <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-weight:600;">
-                        <input type="checkbox" name="lockout_enabled_users" value="1" <?= $lockoutUserEnabled ? 'checked' : '' ?> style="width:17px;height:17px;accent-color:var(--color-primary);">
-                        <span>Enable User Account Lockout</span>
-                    </label>
-                    <span class="form-hint">Temporarily locks storefront accounts after excessive failed passwords.</span>
+                <div class="u-mb-1">
+                    <span class="form-label">Lockout ladder (fixed)</span>
+                    <table class="table">
+                        <thead><tr><th>Consecutive failed log-ins</th><th>Locked for</th></tr></thead>
+                        <tbody>
+                            <?php foreach ([1, 2, 3] as $tier): ?>
+                            <tr><td><?= $tier * 3 ?></td><td><?= lockout_tier_seconds($tier) ?> seconds</td></tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    <span class="form-hint">A successful log-in resets the count. These are the course's fixed security values, so they are not editable here.</span>
                 </div>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
-                    <div class="form-group">
-                        <label class="form-label" for="lockout_max_attempts_users">Max Failed Attempts</label>
-                        <input type="number" name="lockout_max_attempts_users" id="lockout_max_attempts_users" class="form-control" min="2" max="20" value="<?= $lockoutUserMax ?>" required>
-                        <span class="form-hint">Default: 5 fails</span>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="lockout_window_users">Window (Minutes)</label>
-                        <input type="number" name="lockout_window_users" id="lockout_window_users" class="form-control" min="1" max="120" value="<?= $lockoutUserWindow ?>" required>
-                        <span class="form-hint">Default: 15 min</span>
-                    </div>
-                </div>
-
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
-                    <div class="form-group">
-                        <label class="form-label" for="lockout_duration_users">Lockout Duration (Min)</label>
-                        <input type="number" name="lockout_duration_users" id="lockout_duration_users" class="form-control" min="1" max="1440" value="<?= $lockoutUserDuration ?>" required>
-                        <span class="form-hint">Default: 15 min</span>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="captcha_threshold_users">CAPTCHA Trigger</label>
-                        <input type="number" name="captcha_threshold_users" id="captcha_threshold_users" class="form-control" min="1" max="10" value="<?= $captchaUserThreshold ?>" required>
-                        <span class="form-hint">Fails before challenge</span>
-                    </div>
+                <div class="u-mb-1">
+                    <span class="form-label">IP block (fixed)</span>
+                    <span class="form-hint"><?= IP_BLOCK_THRESHOLD ?> failed log-ins from one IP in 10 minutes, across any accounts, block that IP for 10 minutes. The &ldquo;Forgot Password?&rdquo; link appears after <?= FORGOT_LINK_AFTER_FAILURES ?> failed log-ins.</span>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="ip_throttle_limit_users">IP Hourly Throttle Cap</label>
-                    <input type="number" name="ip_throttle_limit_users" id="ip_throttle_limit_users" class="form-control" min="0" max="100" value="<?= $ipThrottleLimit ?>" required>
-                    <span class="form-hint">Maximum failed attempts per IP per hour across all identifiers (Default: 15). Set to 0 to disable.</span>
+                    <label class="form-label" for="captcha_threshold_users">CAPTCHA Trigger</label>
+                    <input type="number" name="captcha_threshold_users" id="captcha_threshold_users" class="form-control" min="1" max="10" value="<?= $captchaUserThreshold ?>" required>
+                    <span class="form-hint">Fails before challenge</span>
                 </div>
 
             </div>
@@ -228,44 +114,23 @@ require_once __DIR__ . '/includes/views/header.php';
             </div>
             <div class="card__body" style="padding:1.25rem;">
 
-                <div class="form-group" style="margin-bottom:1rem;">
-                    <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-weight:600;">
-                        <input type="checkbox" name="lockout_enabled_admins" value="1" <?= $lockoutAdminEnabled ? 'checked' : '' ?> style="width:17px;height:17px;accent-color:var(--color-primary);" id="admin-lockout-toggle">
-                        <span>Enable Admin Portal Lockout</span>
-                    </label>
-                    <span class="form-hint">Tighter security for administrative staff and campus officers.</span>
+                <div class="u-mb-1">
+                    <span class="form-label">Lockout ladder (fixed)</span>
+                    <table class="table">
+                        <thead><tr><th>Consecutive failed log-ins</th><th>Locked for</th></tr></thead>
+                        <tbody>
+                            <?php foreach ([1, 2, 3] as $tier): ?>
+                            <tr><td><?= $tier * 3 ?></td><td><?= lockout_tier_seconds($tier) ?> seconds</td></tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    <span class="form-hint">A successful log-in resets the count. These are the course's fixed security values, so they are not editable here.</span>
                 </div>
 
-                <div style="background:#FEF3C7;border:1px solid #FCD34D;color:#92400E;padding:0.75rem 1rem;border-radius:6px;font-size:0.8rem;line-height:1.45;margin-bottom:1rem;">
-                    <strong>Notice on Denial of Service:</strong> Setting admin threshold too low may allow attackers who know an admin's email or username to deliberately lock them out. Keep the unlock mechanism accessible.
-                </div>
-
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
-                    <div class="form-group">
-                        <label class="form-label" for="lockout_max_attempts_admins">Max Failed Attempts</label>
-                        <input type="number" name="lockout_max_attempts_admins" id="lockout_max_attempts_admins" class="form-control" min="2" max="20" value="<?= $lockoutAdminMax ?>" required>
-                        <span class="form-hint">Default: 4 fails</span>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="lockout_window_admins">Window (Minutes)</label>
-                        <input type="number" name="lockout_window_admins" id="lockout_window_admins" class="form-control" min="1" max="120" value="<?= $lockoutAdminWindow ?>" required>
-                        <span class="form-hint">Default: 15 min</span>
-                    </div>
-                </div>
-
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
-                    <div class="form-group">
-                        <label class="form-label" for="lockout_duration_admins">Lockout Duration (Min)</label>
-                        <input type="number" name="lockout_duration_admins" id="lockout_duration_admins" class="form-control" min="1" max="1440" value="<?= $lockoutAdminDuration ?>" required>
-                        <span class="form-hint">Default: 30 min</span>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="captcha_threshold_admins">CAPTCHA Trigger</label>
-                        <input type="number" name="captcha_threshold_admins" id="captcha_threshold_admins" class="form-control" min="1" max="10" value="<?= $captchaAdminThreshold ?>" required>
-                        <span class="form-hint">Default: 2 fails</span>
-                    </div>
+                <div class="form-group">
+                    <label class="form-label" for="captcha_threshold_admins">CAPTCHA Trigger</label>
+                    <input type="number" name="captcha_threshold_admins" id="captcha_threshold_admins" class="form-control" min="1" max="10" value="<?= $captchaAdminThreshold ?>" required>
+                    <span class="form-hint">Default: 2 fails</span>
                 </div>
 
             </div>
@@ -285,16 +150,16 @@ require_once __DIR__ . '/includes/views/header.php';
             </div>
             <div class="card__body" style="padding:1.25rem;">
 
-                <div class="form-group" style="margin-bottom:1rem;">
+                <div class="form-group u-mb-1">
                     <label class="form-label" for="session_timeout_users">Storefront Idle Timeout (Minutes)</label>
                     <input type="number" name="session_timeout_users" id="session_timeout_users" class="form-control" min="5" max="1440" value="<?= $timeoutUsers ?>" required>
-                    <span class="form-hint">Minutes of inactivity before a student/faculty session expires (Default: 30 min).</span>
+                    <span class="form-hint">Minutes of inactivity before a student/faculty session expires (Default: <?= (int) DEFAULT_SESSION_TIMEOUT_USERS ?> min).</span>
                 </div>
 
-                <div class="form-group" style="margin-bottom:1rem;">
+                <div class="form-group u-mb-1">
                     <label class="form-label" for="session_timeout_admins">Admin Portal Idle Timeout (Minutes)</label>
                     <input type="number" name="session_timeout_admins" id="session_timeout_admins" class="form-control" min="5" max="1440" value="<?= $timeoutAdmins ?>" required>
-                    <span class="form-hint">Minutes of inactivity before an admin is logged out (Default: 15 min).</span>
+                    <span class="form-hint">Minutes of inactivity before an admin is logged out (Default: <?= (int) DEFAULT_SESSION_TIMEOUT_ADMINS ?> min).</span>
                 </div>
 
                 <div style="border-top:1px solid var(--color-border);padding-top:1rem;margin-top:1rem;">
@@ -356,21 +221,12 @@ require_once __DIR__ . '/includes/views/header.php';
         </span>
     </div>
 
-    <div class="card__body" style="padding:0;">
+    <div class="card__body u-p-0">
         <?php if (empty($activeLockouts)): ?>
-            <div style="text-align:center;padding:3rem 1.5rem;">
-                <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#E7F0E9;color:#176B45;margin-bottom:0.75rem;">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                    </svg>
-                </div>
-                <p style="font-weight:700;color:var(--color-text-main);margin:0 0 4px;">No Active Lockouts</p>
-                <p style="font-size:0.85rem;color:var(--color-text-muted);margin:0;">All student, faculty, and administrative accounts are currently in good standing.</p>
-            </div>
+            <?php render_empty_state('No accounts are locked out', 'Accounts locked after repeated failed sign-ins show here.'); ?>
         <?php else: ?>
             <div class="table-responsive">
-                <table class="data-table" style="width:100%;">
+                <table class="table" style="width:100%;">
                     <thead>
                         <tr>
                             <th>Portal / Actor</th>
@@ -379,7 +235,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             <th>Failed Attempts</th>
                             <th>Lockout Expires</th>
                             <th>Remaining</th>
-                            <th style="text-align:right;">Actions</th>
+                            <th class="u-text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -406,10 +262,10 @@ require_once __DIR__ . '/includes/views/header.php';
                                 </td>
                                 <td>
                                     <span class="badge badge--warning">
-                                        <?= max(1, (int) ceil($lock['remaining_seconds'] / 60)) ?> min left
+                                        <?= max(1, (int) $lock['remaining_seconds']) ?>s left
                                     </span>
                                 </td>
-                                <td style="text-align:right;">
+                                <td class="u-text-right">
                                     <form action="security_settings.php" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to unlock <?= e(addslashes($lock['identifier'])) ?> immediately?');">
                                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                         <input type="hidden" name="action" value="unlock_account">

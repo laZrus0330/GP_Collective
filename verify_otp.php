@@ -1,208 +1,12 @@
-<?php
-declare(strict_types=1);
-
-require_once __DIR__ . '/includes/core/security.php';
-require_once __DIR__ . '/includes/core/flash.php';
-require_once __DIR__ . '/includes/services/otp.php';
-require_once __DIR__ . '/includes/services/mailer.php';
-require_once __DIR__ . '/includes/core/db.php';
-
-secure_session_start();
-send_security_headers();
-send_no_cache_headers();
-
-// If already fully authenticated, redirect to store
-if (!empty($_SESSION['user_id'])) {
-    header('Location: index.php');
-    exit();
-}
-
-// Check for staged pending authentication/verification
-$pending = $_SESSION['pending_otp'] ?? null;
-if (!$pending || empty($pending['email']) || empty($pending['purpose'])) {
-    flash_set('danger', 'No pending verification request found. Please sign in or register.');
-    header('Location: login.php');
-    exit();
-}
-
-$email    = strtolower(trim($pending['email']));
-$purpose  = trim($pending['purpose']);
-$userId   = !empty($pending['user_id']) ? (int) $pending['user_id'] : null;
-$adminId  = !empty($pending['admin_id']) ? (int) $pending['admin_id'] : null;
-$fullName = $pending['full_name'] ?? 'CSU Member';
-
-$error_message   = '';
-$success_message = '';
-
-// Handle Cancel / Abort
-if (isset($_GET['cancel']) && $_GET['cancel'] === '1') {
-    unset($_SESSION['pending_otp']);
-    if ($purpose === 'password_reset') {
-        flash_set('info', 'Password reset cancelled. You can start again whenever you are ready.');
-        header('Location: forgot_password.php');
-    } else {
-        header('Location: login.php');
-    }
-    exit();
-}
-
-// ── Process POST Actions ─────────────────────────────────────────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // CSRF Check
-    if (!csrf_verify()) {
-        $error_message = 'Security token expired. Please try again.';
-    } else {
-        $action = trim($_POST['action'] ?? 'verify');
-
-        // ── RESEND OTP ACTION ────────────────────────────────────────────────
-        if ($action === 'resend') {
-            if (!can_resend_otp($pdo, $email, $purpose)) {
-                $rem = get_resend_cooldown_remaining($pdo, $email, $purpose);
-                $error_message = "Please wait {$rem} second(s) before requesting another verification code.";
-            } else {
-                $newCode = generate_otp($pdo, $email, $purpose, $userId);
-                if ($newCode === '') {
-                    $error_message = 'You have reached the resend limit (3 resends per 15 minutes). Please use your latest code or try again later.';
-                } else {
-                    send_otp_email($email, $newCode, $purpose, $fullName);
-                    log_event($pdo, 'otp_resend', 'user', $userId, $email, ['purpose' => $purpose]);
-
-                    flash_set('success', 'A fresh 6-digit verification code has been dispatched to your school email.');
-                    header('Location: verify_otp.php');
-                    exit();
-                }
-            }
-        }
-        // ── VERIFY OTP ACTION ────────────────────────────────────────────────
-        else {
-            $code = trim($_POST['otp_code'] ?? '');
-            $result = verify_otp($pdo, $email, $purpose, $code);
-
-            if (!$result['success']) {
-                $error_message = $result['error'] ?? 'Incorrect verification code.';
-                log_event($pdo, 'otp_failed', 'user', $userId, $email, [
-                    'purpose' => $purpose,
-                    'error'   => $error_message,
-                ]);
-            } else {
-                // OTP verified successfully
-                log_event($pdo, 'otp_verified', 'user', $userId, $email, ['purpose' => $purpose]);
-
-                if ($purpose === 'registration') {
-                    try {
-                        // Activate account in users table
-                        $updStmt = $pdo->prepare("UPDATE users SET status = 'active' WHERE id = ?");
-                        $updStmt->execute([$userId]);
-
-                        // Fetch complete user profile for session
-                        $stmt = $pdo->prepare(
-                            "SELECT id, student_id, full_name, email, campus, role, course, department, status
-                             FROM users WHERE id = ? LIMIT 1"
-                        );
-                        $stmt->execute([$userId]);
-                        $user = $stmt->fetch();
-
-                        if ($user) {
-                            session_regenerate_id(true);
-
-                            $_SESSION['user_id']       = $user['id'];
-                            $_SESSION['student_id']    = $user['student_id'];
-                            $_SESSION['full_name']     = $user['full_name'];
-                            $_SESSION['email']         = $user['email'];
-                            $_SESSION['campus']        = $user['campus'];
-                            $_SESSION['role']          = $user['role'];
-                            $_SESSION['course']        = $user['course'];
-                            $_SESSION['department']    = $user['department'];
-                            $_SESSION['last_activity'] = time();
-                            $_SESSION['last_regen']    = time();
-                            $_SESSION['auth_session_generation'] = (int) get_security_setting($pdo, 'session_generation', '1');
-
-                            unset($_SESSION['pending_otp']);
-
-                            flash_set('success', 'Account verified successfully! Welcome to GP Collective.');
-                            header('Location: index.php');
-                            exit();
-                        } else {
-                            $error_message = 'Failed to activate account. User record not found.';
-                        }
-                    } catch (PDOException $e) {
-                        error_log('[GP Collective] verify_otp registration error: ' . $e->getMessage());
-                        $error_message = 'Failed to activate account. Please try again.';
-                    }
-                } elseif ($purpose === 'login') {
-                    try {
-                        // Two-Step Login verification
-                        $stmt = $pdo->prepare(
-                            "SELECT id, student_id, full_name, email, campus, role, course, department, status
-                             FROM users WHERE id = ? LIMIT 1"
-                        );
-                        $stmt->execute([$userId]);
-                        $user = $stmt->fetch();
-
-                        if ($user) {
-                            session_regenerate_id(true);
-
-                            $_SESSION['user_id']                 = $user['id'];
-                            $_SESSION['student_id']              = $user['student_id'];
-                            $_SESSION['full_name']               = $user['full_name'];
-                            $_SESSION['email']                   = $user['email'];
-                            $_SESSION['campus']                  = $user['campus'];
-                            $_SESSION['role']                    = $user['role'];
-                            $_SESSION['course']                  = $user['course'];
-                            $_SESSION['department']              = $user['department'];
-                            $_SESSION['last_activity']           = time();
-                            $_SESSION['auth_session_generation'] = (int) get_security_setting($pdo, 'session_generation', '1');
-
-                            // Update last_login
-                            $lastLogStmt = $pdo->prepare("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?");
-                            $lastLogStmt->execute([$userId]);
-
-                            unset($_SESSION['pending_otp']);
-                            log_event($pdo, 'login_success', 'user', $user['id'], $user['email']);
-
-                            flash_set('success', 'Welcome back, ' . htmlspecialchars($user['full_name']) . '!');
-                            header('Location: index.php');
-                            exit();
-                        } else {
-                            $error_message = 'Failed to load user session. User record not found.';
-                        }
-                    } catch (PDOException $e) {
-                        error_log('[GP Collective] verify_otp login error: ' . $e->getMessage());
-                        $error_message = 'Failed to load user session. Please try again.';
-                    }
-                } elseif ($purpose === 'password_reset') {
-                    // Password Reset (Phase 6)
-                    $_SESSION['password_reset_verified'] = [
-                        'email'    => $email,
-                        'user_id'  => $userId,
-                        'admin_id' => $adminId,
-                        'time'     => time(),
-                    ];
-                    unset($_SESSION['pending_otp']);
-                    header('Location: reset_password.php');
-                    exit();
-                }
-            }
-        }
-    }
-}
-
-// Calculate remaining cooldown for client-side timer
-$cooldownRemaining = get_resend_cooldown_remaining($pdo, $email, $purpose);
-$maskedEmail = mask_email($email);
-?>
+<?php require_once __DIR__ . '/includes/handlers/verify_otp.inc.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify Code — GP Collective</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="assets/css/styles.css">
-</head>
+<?php
+$page_title      = 'Verify Code — GP Collective';
+$page_fonts      = ['Inter:wght@400;500;600;700', 'Playfair+Display:wght@700', 'Plus+Jakarta+Sans:wght@500;600;700;800'];
+$page_stylesheet = 'assets/css/styles.css';
+require __DIR__ . '/includes/views/head.php';
+?>
 <body>
 <div class="auth-layout">
 
@@ -242,12 +46,7 @@ $maskedEmail = mask_email($email);
                 <!-- Flash Messages -->
                 <?php render_storefront_alerts(); ?>
 
-                <?php if (!empty($error_message)): ?>
-                    <div class="alert alert-danger" role="alert">
-                        <i data-lucide="alert-circle" width="17" height="17"></i>
-                        <span><?= e($error_message) ?></span>
-                    </div>
-                <?php endif; ?>
+                <?php render_alert('danger', $error_message ?? ''); ?>
 
                 <?php
                 // Developer Offline Hint (only visible when running in offline dev mode with placeholder password)
@@ -265,7 +64,7 @@ $maskedEmail = mask_email($email);
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="verify">
 
-                    <div class="form-group" style="text-align:center;">
+                    <div class="form-group u-text-center">
                         <label class="form-label" for="otp-code" style="justify-content:center;margin-bottom:0.6rem;">
                             <i data-lucide="key-round"></i> Enter 6-Digit Code
                         </label>
@@ -273,6 +72,7 @@ $maskedEmail = mask_email($email);
                             type="text"
                             name="otp_code"
                             id="otp-code"
+                            data-otp-autosubmit
                             class="otp-input-field"
                             maxlength="6"
                             placeholder="······"
@@ -284,12 +84,12 @@ $maskedEmail = mask_email($email);
                             value=""
                         >
                         <small style="display:block;margin-top:0.4rem;font-size:0.75rem;color:var(--text-secondary);">
-                            Valid for 5 minutes &bull; Single-use only
-                            <span id="otp-expiry-countdown" style="display:block;margin-top:0.2rem;font-weight:600;"></span>
+                            Valid for <?= (int) OTP_TTL_MINUTES ?> minutes &bull; Single-use only
+                            <span id="otp-expiry-countdown" data-expires-in="<?= (int) (OTP_TTL_MINUTES * 60) ?>" style="display:block;margin-top:0.2rem;font-weight:600;"></span>
                         </small>
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-block" style="margin-top:1.25rem;">
+                    <button type="submit" class="btn btn-primary btn-block u-mt-125">
                         Verify &amp; Continue
                     </button>
                 </form>
@@ -303,6 +103,8 @@ $maskedEmail = mask_email($email);
                         <button
                             type="submit"
                             id="resend-btn"
+                            data-cooldown="<?= (int) $cooldownRemaining ?>"
+                            data-cooldown-text="resend-btn-text"
                             class="btn-link-resend"
                             <?= $cooldownRemaining > 0 ? 'disabled' : '' ?>
                         >
@@ -314,7 +116,7 @@ $maskedEmail = mask_email($email);
                     </form>
                 </div>
 
-                <div class="auth-footer" style="margin-top:1.5rem;">
+                <div class="auth-footer u-mt-15">
                     <?php if ($purpose === 'password_reset'): ?>
                         Entered the wrong email? <a href="verify_otp.php?cancel=1">Cancel and start over</a>
                     <?php else: ?>
@@ -329,63 +131,6 @@ $maskedEmail = mask_email($email);
 </div>
 
 <script src="assets/js/script.js"></script>
-<script>
-    lucide.createIcons();
-
-    // ── Resend Cooldown Countdown Timer ──
-    let remainingSeconds = <?= (int)$cooldownRemaining ?>;
-    const resendBtn = document.getElementById('resend-btn');
-    const resendText = document.getElementById('resend-btn-text');
-
-    if (resendBtn && remainingSeconds > 0) {
-        const interval = setInterval(() => {
-            remainingSeconds--;
-            if (remainingSeconds <= 0) {
-                clearInterval(interval);
-                resendBtn.removeAttribute('disabled');
-                resendText.textContent = 'Resend Code';
-            } else {
-                resendText.textContent = `Resend in ${remainingSeconds}s`;
-            }
-        }, 1000);
-    }
-
-    // Auto-submit once 6 digits are typed
-    const otpInput = document.getElementById('otp-code');
-    if (otpInput) {
-        otpInput.addEventListener('input', () => {
-            otpInput.value = otpInput.value.replace(/\D/g, '');
-            if (otpInput.value.length === 6) {
-                document.getElementById('otp-form').submit();
-            }
-        });
-    }
-
-    // Simple expiry countdown (5 minutes from page load; server enforces real expiry)
-    const expiryEl = document.getElementById('otp-expiry-countdown');
-    let expirySeconds = <?= (int) (defined('OTP_TTL_MINUTES') ? OTP_TTL_MINUTES * 60 : 300) ?>;
-    const renderExpiry = () => {
-        if (!expiryEl) return;
-        const m = Math.floor(Math.max(0, expirySeconds) / 60);
-        const s = Math.max(0, expirySeconds) % 60;
-        expiryEl.textContent = expirySeconds > 0
-            ? `Expires in ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-            : 'Code may have expired. Request a new code.';
-    };
-    renderExpiry();
-    const expiryTimer = setInterval(() => {
-        expirySeconds--;
-        renderExpiry();
-        if (expirySeconds <= 0) clearInterval(expiryTimer);
-    }, 1000);
-
-    <?php if (!empty($error_message)): ?>
-    if (otpInput) {
-        otpInput.value = '';
-        otpInput.focus();
-    }
-    <?php endif; ?>
-</script>
 </body>
 </html>
 

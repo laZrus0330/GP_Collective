@@ -19,52 +19,7 @@ $is_super_admin = ($current_admin['role'] === 'super_admin');
 $admin_campus   = $current_admin['campus'] ?? 'Main';
 
 // ── 1. POST: Handle Status Changes (Suspend / Reactivate) ────────────────────
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-    csrf_check();
-
-    $action = trim($_POST['action'] ?? '');
-
-    if ($action === 'toggle_status') {
-        $user_id = safe_id($_POST['user_id'] ?? 0);
-        $reason  = trim($_POST['reason'] ?? '');
-
-        try {
-            $stmt = $pdo->prepare('SELECT id, full_name, student_id, status FROM users WHERE id = ? LIMIT 1');
-            $stmt->execute([$user_id]);
-            $user = $stmt->fetch();
-
-            if (!$user) {
-                flash_set('error', 'User account not found.', 'error');
-                redirect('customers.php');
-            }
-
-            $current_st = $user['status'];
-            $new_st     = ($current_st === 'active') ? 'suspended' : 'active';
-
-            $upd = $pdo->prepare('UPDATE users SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-            $upd->execute([$new_st, $user_id]);
-
-            $action_key = ($new_st === 'suspended') ? 'user_suspended' : 'user_reactivated';
-            $detail_msg = "Account for {$user['full_name']} ({$user['student_id']}) changed from {$current_st} to {$new_st}.";
-            if (!empty($reason)) {
-                $detail_msg .= " Reason: {$reason}";
-            }
-
-            log_activity($pdo, $action_key, 'user', $user_id, $detail_msg);
-
-            $label = ($new_st === 'suspended') ? 'suspended' : 'reactivated';
-            flash_set('success', "Account for {$user['full_name']} was successfully {$label}.", 'success');
-
-            if (isset($_GET['id']) && (int)$_GET['id'] === $user_id) {
-                redirect('customers.php?id=' . $user_id);
-            }
-        } catch (PDOException $e) {
-            error_log('[GP Collective] User status update error: ' . $e->getMessage());
-            flash_set('error', 'Database error updating user account status.', 'error');
-        }
-        redirect('customers.php');
-    }
-}
+require_once __DIR__ . '/includes/handlers/customers.inc.php';
 
 // ── 2. Determine Mode: Customer Profile Detail vs List Directory ─────────────
 $user_id = safe_id($_GET['id'] ?? null);
@@ -89,7 +44,7 @@ if ($user_id > 0) {
         $customer = $stmt->fetch();
 
         if (!$customer) {
-            flash_set('error', 'Customer record not found.', 'error');
+            flash_set('error', 'That customer no longer exists. It may have been deleted.');
             redirect('customers.php');
         }
 
@@ -105,7 +60,7 @@ if ($user_id > 0) {
         $customer_orders = $ord_stmt->fetchAll();
     } catch (PDOException $e) {
         error_log('[GP Collective] Customer detail query error: ' . $e->getMessage());
-        flash_set('error', 'Database error loading customer record.', 'error');
+        flash_set('error', "We couldn't load this customer. Refresh the page to try again.");
         redirect('customers.php');
     }
 
@@ -115,7 +70,7 @@ if ($user_id > 0) {
     ?>
 
     <!-- ── Profile Header ── -->
-    <div class="card" style="margin-bottom: 24px;">
+    <div class="card u-mb-24px">
         <div class="card__header" style="border-bottom: none;">
             <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
                 <div style="width: 56px; height: 56px; border-radius: var(--radius-full); background: linear-gradient(135deg, var(--color-csu-green), #10b981); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800;">
@@ -129,7 +84,7 @@ if ($user_id > 0) {
                         <?= campus_badge($customer['campus']) ?>
                         <?= account_status_badge($customer['status']) ?>
                     </h2>
-                    <p class="stat-card__meta" style="margin-top: 4px;">
+                    <p class="stat-card__meta u-mt-4px">
                         <?= e($customer['student_id']) ?> &bull; Joined <?= format_date($customer['created_at']) ?>
                     </p>
                 </div>
@@ -176,7 +131,7 @@ if ($user_id > 0) {
 
         <div class="stat-card">
             <span class="stat-card__title">Pending Orders</span>
-            <div class="stat-card__value" style="color: var(--color-warning);">
+            <div class="stat-card__value u-text-warning">
                 <?= (int)$customer['pending_orders'] ?>
             </div>
             <div class="stat-card__meta">Currently awaiting store confirmation</div>
@@ -194,14 +149,14 @@ if ($user_id > 0) {
             <div class="card__body">
                 <div style="display: flex; flex-direction: column; gap: 14px; font-size: 0.9rem;">
                     <div>
-                        <span class="stat-card__meta" style="display: block;">Official Email</span>
+                        <span class="stat-card__meta u-block">Official Email</span>
                         <a href="mailto:<?= e($customer['email']) ?>" style="font-weight: 600;">
                             <?= e($customer['email']) ?>
                         </a>
                     </div>
 
                     <div>
-                        <span class="stat-card__meta" style="display: block;">Pickup Contact Phone</span>
+                        <span class="stat-card__meta u-block">Pickup Contact Phone</span>
                         <span style="font-weight: 600; color: var(--color-text-main);">
                             <?php
                             // Decrypt phone from AES-256-GCM encrypted columns
@@ -220,22 +175,22 @@ if ($user_id > 0) {
                     </div>
 
                     <div>
-                        <span class="stat-card__meta" style="display: block;">Program / Department</span>
+                        <span class="stat-card__meta u-block">Program / Department</span>
                         <span style="font-weight: 500;">
                             <?= e($customer['department'] ?? $customer['course'] ?? 'General Academic Unit') ?>
                         </span>
                     </div>
 
                     <div>
-                        <span class="stat-card__meta" style="display: block;">Primary Campus Branch</span>
-                        <div style="margin-top: 4px;">
+                        <span class="stat-card__meta u-block">Primary Campus Branch</span>
+                        <div class="u-mt-4px">
                             <?= campus_badge($customer['campus']) ?>
                         </div>
                     </div>
 
                     <div>
-                        <span class="stat-card__meta" style="display: block;">Account Status</span>
-                        <div style="margin-top: 4px;">
+                        <span class="stat-card__meta u-block">Account Status</span>
+                        <div class="u-mt-4px">
                             <?= account_status_badge($customer['status']) ?>
                         </div>
                     </div>
@@ -263,17 +218,14 @@ if ($user_id > 0) {
                             <th>Payment</th>
                             <th>Order Status</th>
                             <th>Date</th>
-                            <th style="text-align: right;">Action</th>
+                            <th class="u-text-right">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($customer_orders)): ?>
                             <tr>
                                 <td colspan="8">
-                                    <div class="empty-state">
-                                        <p class="empty-state__title">No order records</p>
-                                        <p class="empty-state__desc">This customer has not placed any campus orders yet.</p>
-                                    </div>
+                                    <?php render_empty_state('No orders yet', "This customer hasn't placed an order."); ?>
                                 </td>
                             </tr>
                         <?php else: ?>
@@ -296,7 +248,7 @@ if ($user_id > 0) {
                                     <td>
                                         <span title="<?= e($ord['created_at']) ?>"><?= format_date($ord['created_at']) ?></span>
                                     </td>
-                                    <td style="text-align: right;">
+                                    <td class="u-text-right">
                                         <a href="orders.php?id=<?= (int)$ord['id'] ?>" class="btn btn--outline btn--sm">
                                             View Order
                                         </a>
@@ -404,7 +356,7 @@ try {
     $total_faculty   = 0;
     $total_suspended = 0;
     $total_inactive  = 0;
-    flash_set('error', 'Database error loading customers directory.', 'error');
+    flash_set('error', "We couldn't load the customers. Refresh the page to try again.");
 }
 
 require_once __DIR__ . '/includes/views/header.php';
@@ -437,14 +389,14 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── Search & Filter Controls ── -->
-<div class="card" style="margin-bottom: 24px;">
-    <div class="card__body" style="padding: 16px 20px;">
-        <form method="GET" action="customers.php" class="filter-bar" style="margin-bottom: 0;">
-            <div style="flex: 1; min-width: 220px;">
+<div class="card u-mb-24px">
+    <div class="card__body u-p-16-20">
+        <form method="GET" action="customers.php" class="filter-bar u-mb-0">
+            <div class="u-flex-fill-220">
                 <input type="text" name="search" class="form-control" placeholder="Search name, student ID, email, dept... (phone: enter full 11-digit number)" value="<?= e($filter_search) ?>">
             </div>
 
-            <div style="min-width: 140px;">
+            <div class="u-minw-140px">
                 <select name="role" class="form-select">
                     <option value="all">All Roles</option>
                     <option value="student" <?= $filter_role === 'student' ? 'selected' : '' ?>>Students</option>
@@ -452,7 +404,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </select>
             </div>
 
-            <div style="min-width: 140px;">
+            <div class="u-minw-140px">
                 <select name="campus" class="form-select">
                     <option value="all">All Campuses</option>
                     <option value="Main" <?= $filter_campus === 'Main' ? 'selected' : '' ?>>CSU Main</option>
@@ -469,7 +421,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </select>
             </div>
 
-            <div style="width: 90px;">
+            <div class="u-w-90px">
                 <select name="per_page" class="form-select">
                     <?php foreach (ALLOWED_PER_PAGE as $opt): ?>
                         <option value="<?= $opt ?>" <?= $per_page === $opt ? 'selected' : '' ?>><?= $opt ?>/pg</option>
@@ -506,18 +458,20 @@ require_once __DIR__ . '/includes/views/header.php';
                     <th>Orders</th>
                     <th>Lifetime Spent</th>
                     <th>Status</th>
-                    <th style="text-align: right;">Action</th>
+                    <th class="u-text-right">Action</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($users)): ?>
                     <tr>
                         <td colspan="9">
-                            <div class="empty-state">
-                                <p class="empty-state__title">No matching customers found</p>
-                                <p class="empty-state__desc">Try modifying your filter parameters or search terms.</p>
-                                <a href="customers.php" class="btn btn--outline btn--sm">View All Customers</a>
-                            </div>
+                            <?php
+                            if ($filter_search !== '' || $filter_role !== 'all' || $filter_campus !== 'all' || $filter_status !== 'all') {
+                                render_no_matches('customers', 'customers.php', $filter_search);
+                            } else {
+                                render_empty_state('No customers yet', 'Students who register will show here.');
+                            }
+                            ?>
                         </td>
                     </tr>
                 <?php else: ?>
@@ -529,7 +483,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                         <strong><?= e($u['full_name']) ?></strong>
                                     </a>
                                 </div>
-                                <div style="font-size: 0.78rem; color: var(--color-text-muted);">
+                                <div class="u-hint-sm">
                                     <?= e($u['email']) ?>
                                 </div>
                             </td>
@@ -560,8 +514,8 @@ require_once __DIR__ . '/includes/views/header.php';
 
                             <td><?= account_status_badge($u['status']) ?></td>
 
-                            <td style="text-align: right;">
-                                <div style="display: inline-flex; gap: 6px;">
+                            <td class="u-text-right">
+                                <div class="u-inline-flex-gap6">
                                     <a href="customers.php?id=<?= (int)$u['id'] ?>" class="btn btn--outline btn--sm">
                                         Profile
                                     </a>
@@ -572,11 +526,11 @@ require_once __DIR__ . '/includes/views/header.php';
                                         <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
 
                                         <?php if ($u['status'] === 'active'): ?>
-                                            <button type="submit" class="btn btn--outline btn--sm" style="color: var(--color-danger);" title="Suspend Account">
+                                            <button type="submit" class="btn btn--outline btn--sm u-text-danger" title="Suspend Account">
                                                 Suspend
                                             </button>
                                         <?php else: ?>
-                                            <button type="submit" class="btn btn--outline btn--sm" style="color: var(--color-success);" title="Reactivate Account">
+                                            <button type="submit" class="btn btn--outline btn--sm u-text-success" title="Reactivate Account">
                                                 Reactivate
                                             </button>
                                         <?php endif; ?>
@@ -592,7 +546,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
     <!-- ── Pagination ── -->
     <?php if ($pager['total_pages'] > 1): ?>
-        <div class="card__footer" style="background-color: var(--color-bg-surface); padding: 0 24px 20px;">
+        <div class="card__footer u-surface-pad">
             <?= pagination_links($pager, $_GET) ?>
         </div>
     <?php endif; ?>

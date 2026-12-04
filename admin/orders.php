@@ -18,110 +18,7 @@ $is_super_admin   = ($current_admin['role'] === 'super_admin');
 $admin_campus     = $current_admin['campus'] ?? 'Main';
 
 // ── 1. POST: Handle Order Status & Payment Transitions ───────────────────────
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-    csrf_check();
-
-    $action = trim($_POST['action'] ?? '');
-
-    if ($action === 'update_order_status') {
-        $order_id   = safe_id($_POST['order_id'] ?? 0);
-        $new_status = trim($_POST['new_status'] ?? '');
-        $new_pay    = trim($_POST['new_payment_status'] ?? '');
-        $admin_note = trim($_POST['admin_note'] ?? '');
-
-        // Fetch current order state
-        try {
-            $stmt = $pdo->prepare(
-                'SELECT id, order_number, order_status, payment_status, pickup_campus, total_amount
-                 FROM orders
-                 WHERE id = ?
-                 LIMIT 1'
-            );
-            $stmt->execute([$order_id]);
-            $target_order = $stmt->fetch();
-        } catch (PDOException $e) {
-            error_log('[GP Collective] Order fetch error: ' . $e->getMessage());
-            $target_order = null;
-        }
-
-        if (!$target_order) {
-            flash_set('error', 'Order not found or has been removed.', 'error');
-            redirect('orders.php');
-        }
-
-        // Campus scope enforcement for store managers
-        if (!$is_super_admin && $target_order['pickup_campus'] !== $admin_campus) {
-            flash_set('error', 'Permission denied: You can only manage orders for your assigned campus.', 'error');
-            redirect('orders.php');
-        }
-
-        $current_status = $target_order['order_status'];
-
-        // Validate state machine transition
-        if (!empty($new_status) && $new_status !== $current_status) {
-            if (!can_transition($current_status, $new_status)) {
-                flash_set('error', "Invalid transition: Cannot move order from '{$current_status}' to '{$new_status}'.", 'error');
-                redirect('orders.php?id=' . $order_id);
-            }
-        } else {
-            $new_status = $current_status; // Keep unchanged if only updating payment or note
-        }
-
-        // Validate payment status whitelist
-        $allowed_payments = ['pending', 'paid', 'refunded'];
-        $update_payment   = (!empty($new_pay) && in_array($new_pay, $allowed_payments, true)) ? $new_pay : $target_order['payment_status'];
-
-        $pdo->beginTransaction();
-        try {
-            $update_stmt = $pdo->prepare(
-                'UPDATE orders
-                 SET order_status = ?,
-                     payment_status = ?,
-                     updated_at = CURRENT_TIMESTAMP
-                 WHERE id = ?'
-            );
-            $update_stmt->execute([$new_status, $update_payment, $order_id]);
-
-            // Append admin note to order if provided
-            if (!empty($admin_note)) {
-                $note_entry = "\n[" . date('Y-m-d H:i') . ' ' . ($current_admin['username'] ?? 'Admin') . ']: ' . $admin_note;
-                $note_stmt  = $pdo->prepare(
-                    'UPDATE orders
-                     SET notes = CONCAT(COALESCE(notes, ""), ?)
-                     WHERE id = ?'
-                );
-                $note_stmt->execute([$note_entry, $order_id]);
-            }
-
-            // Audit Trail
-            $detail_msg = "Order {$target_order['order_number']} status: {$current_status} → {$new_status}; Payment: {$target_order['payment_status']} → {$update_payment}.";
-            if (!empty($admin_note)) {
-                $detail_msg .= " Note: {$admin_note}";
-            }
-
-            log_activity(
-                $pdo,
-                'order_status_updated',
-                'order',
-                $order_id,
-                $detail_msg
-            );
-
-            $pdo->commit();
-
-            flash_set('success', "Order {$target_order['order_number']} was successfully updated.", 'success');
-            redirect('orders.php?id=' . $order_id);
-
-        } catch (Exception $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            error_log('[GP Collective] Order update failure: ' . $e->getMessage());
-            flash_set('error', 'Database error while updating order. Please try again.', 'error');
-            redirect('orders.php?id=' . $order_id);
-        }
-    }
-}
+require_once __DIR__ . '/includes/handlers/orders.inc.php';
 
 // ── 2. Determine View Mode: Detail View vs List View ─────────────────────────
 $order_id = safe_id($_GET['id'] ?? null);
@@ -150,12 +47,12 @@ if ($order_id > 0) {
     }
 
     if (!$order) {
-        flash_set('error', 'Order not found.', 'error');
+        flash_set('error', 'That order no longer exists. It may have been deleted.');
         redirect('orders.php');
     }
 
     if (!$is_super_admin && $order['pickup_campus'] !== $admin_campus) {
-        flash_set('error', 'Permission denied: This order belongs to another campus scope.', 'error');
+        flash_set('error', 'This order belongs to another campus.');
         redirect('orders.php');
     }
 
@@ -193,7 +90,7 @@ if ($order_id > 0) {
                     <?= order_status_badge($order['order_status']) ?>
                     <?= payment_status_badge($order['payment_status']) ?>
                 </h2>
-                <p class="stat-card__meta" style="margin-top: 4px;">
+                <p class="stat-card__meta u-mt-4px">
                     Placed on <?= format_datetime($order['created_at']) ?> (<?= time_ago($order['created_at']) ?>)
                 </p>
             </div>
@@ -271,9 +168,9 @@ if ($order_id > 0) {
                             <tr>
                                 <th>Item Description</th>
                                 <th>Category</th>
-                                <th style="text-align: right;">Unit Price</th>
-                                <th style="text-align: center;">Qty</th>
-                                <th style="text-align: right;">Line Total</th>
+                                <th class="u-text-right">Unit Price</th>
+                                <th class="u-text-center">Qty</th>
+                                <th class="u-text-right">Line Total</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -283,11 +180,11 @@ if ($order_id > 0) {
                                         <strong><?= e($item['product_name']) ?></strong>
                                     </td>
                                     <td><?= e($item['category_name'] ?? 'General') ?></td>
-                                    <td style="text-align: right;"><?= format_currency((float)$item['unit_price']) ?></td>
-                                    <td style="text-align: center;">
+                                    <td class="u-text-right"><?= format_currency((float)$item['unit_price']) ?></td>
+                                    <td class="u-text-center">
                                         <span class="badge badge--neutral"><?= (int)$item['quantity'] ?></span>
                                     </td>
-                                    <td style="text-align: right;">
+                                    <td class="u-text-right">
                                         <strong><?= format_currency((float)$item['subtotal']) ?></strong>
                                     </td>
                                 </tr>
@@ -319,7 +216,7 @@ if ($order_id > 0) {
                             <div style="font-weight: 700; font-size: 1rem; margin-top: 2px;">
                                 <?= e($order['customer_name']) ?>
                             </div>
-                            <div style="margin-top: 4px;">
+                            <div class="u-mt-4px">
                                 <?= role_badge($order['customer_role']) ?>
                                 <?= campus_badge($order['customer_campus']) ?>
                             </div>
@@ -361,7 +258,7 @@ if ($order_id > 0) {
 
                         <div>
                             <span class="stat-card__meta">Designated Pickup Station</span>
-                            <div style="margin-top: 4px;">
+                            <div class="u-mt-4px">
                                 <?= campus_badge($order['pickup_campus']) ?>
                             </div>
                             <p style="font-size: 0.8rem; color: var(--color-text-muted); margin-top: 6px;">
@@ -430,7 +327,7 @@ if ($order_id > 0) {
                                 <div class="form-hint">Appended to official order audit record.</div>
                             </div>
 
-                            <button type="submit" class="btn btn--primary" style="width: 100%;">
+                            <button type="submit" class="btn btn--primary u-w-full">
                                 Save Status & Update
                             </button>
                         </form>
@@ -440,7 +337,7 @@ if ($order_id > 0) {
                                 <?= ucwords(str_replace('_', ' ', $order['order_status'])) ?>
                             </span>
                             <p style="font-size: 0.85rem; color: var(--color-text-muted); margin-top: 8px;">
-                                This order is in a terminal status. No further state transitions are permitted.
+                                This order is finished, so its status can no longer change.
                             </p>
                         </div>
                     <?php endif; ?>
@@ -537,7 +434,7 @@ try {
     $pager         = paginate(0, $per_page, $page);
     $orders        = [];
     $status_counts = [];
-    flash_set('error', 'Database error loading orders list.', 'error');
+    flash_set('error', "We couldn't load the orders. Refresh the page to try again.");
 }
 
 require_once __DIR__ . '/includes/views/header.php';
@@ -566,11 +463,11 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── Search & Filter Form Bar ── -->
-<div class="card" style="margin-bottom: 24px;">
-    <div class="card__body" style="padding: 16px 20px;">
-        <form method="GET" action="orders.php" class="filter-bar" style="margin-bottom: 0;">
+<div class="card u-mb-24px">
+    <div class="card__body u-p-16-20">
+        <form method="GET" action="orders.php" class="filter-bar u-mb-0">
             <!-- Search Query -->
-            <div style="flex: 1; min-width: 220px;">
+            <div class="u-flex-fill-220">
                 <input type="text" name="search" class="form-control" placeholder="Search order #, student name, ID, or email..." value="<?= e($filter_search) ?>">
             </div>
 
@@ -588,7 +485,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
             <!-- Campus Filter (Locked for store manager) -->
             <?php if ($is_super_admin): ?>
-                <div style="min-width: 140px;">
+                <div class="u-minw-140px">
                     <select name="campus" class="form-select">
                         <option value="all">All Campuses</option>
                         <option value="Main" <?= $filter_campus === 'Main' ? 'selected' : '' ?>>CSU Main</option>
@@ -608,7 +505,7 @@ require_once __DIR__ . '/includes/views/header.php';
             </div>
 
             <!-- Per Page -->
-            <div style="width: 90px;">
+            <div class="u-w-90px">
                 <select name="per_page" class="form-select">
                     <?php foreach (ALLOWED_PER_PAGE as $opt): ?>
                         <option value="<?= $opt ?>" <?= $per_page === $opt ? 'selected' : '' ?>><?= $opt ?>/pg</option>
@@ -646,18 +543,20 @@ require_once __DIR__ . '/includes/views/header.php';
                     <th>Payment</th>
                     <th>Order Status</th>
                     <th>Date Placed</th>
-                    <th style="text-align: right;">Action</th>
+                    <th class="u-text-right">Action</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($orders)): ?>
                     <tr>
                         <td colspan="9">
-                            <div class="empty-state">
-                                <p class="empty-state__title">No matching orders found</p>
-                                <p class="empty-state__desc">Try modifying your search criteria or clearing current status filters.</p>
-                                <a href="orders.php" class="btn btn--outline btn--sm">View All Orders</a>
-                            </div>
+                            <?php
+                            if ($filter_search !== '' || $filter_status !== 'all' || $filter_campus !== 'all' || $filter_payment !== 'all') {
+                                render_no_matches('orders', 'orders.php', $filter_search);
+                            } else {
+                                render_empty_state('No orders yet', 'Orders that students and staff place will show here.');
+                            }
+                            ?>
                         </td>
                     </tr>
                 <?php else: ?>
@@ -670,7 +569,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             </td>
                             <td>
                                 <div><strong><?= e($o['customer_name']) ?></strong></div>
-                                <div style="font-size: 0.78rem; color: var(--color-text-muted);">
+                                <div class="u-hint-sm">
                                     <?= e($o['student_id']) ?> &bull; <?= role_badge($o['customer_role']) ?>
                                 </div>
                             </td>
@@ -690,9 +589,9 @@ require_once __DIR__ . '/includes/views/header.php';
                             <td><?= order_status_badge($o['order_status']) ?></td>
                             <td>
                                 <div title="<?= e($o['created_at']) ?>"><?= format_date($o['created_at']) ?></div>
-                                <div style="font-size: 0.75rem; color: var(--color-text-muted);"><?= time_ago($o['created_at']) ?></div>
+                                <div class="u-hint-xs"><?= time_ago($o['created_at']) ?></div>
                             </td>
-                            <td style="text-align: right;">
+                            <td class="u-text-right">
                                 <a href="orders.php?id=<?= (int)$o['id'] ?>" class="btn btn--outline btn--sm">
                                     View / Update &rarr;
                                 </a>
@@ -706,7 +605,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
     <!-- ── Pagination ── -->
     <?php if ($pager['total_pages'] > 1): ?>
-        <div class="card__footer" style="background-color: var(--color-bg-surface); padding: 0 24px 20px;">
+        <div class="card__footer u-surface-pad">
             <?= pagination_links($pager, $_GET) ?>
         </div>
     <?php endif; ?>

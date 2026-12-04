@@ -26,6 +26,7 @@ declare(strict_types=1);
 </div><!-- /.admin-layout -->
 
 <!-- Vanilla JavaScript (offline-capable, no CDNs or external dependencies) -->
+<script src="../assets/js/forms.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     // ── Mobile Sidebar Drawer Toggle ──

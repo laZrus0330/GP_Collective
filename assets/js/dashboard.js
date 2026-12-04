@@ -13,7 +13,7 @@
     if (!$statsGrid && !$flagsGrid && !$topIpsGrid && !$recentEvents) return;
 
     const render = (d) => {
-        const esc = (v) => { try { return (v == null ? '' : v).toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])); } catch { return ''; } };
+        const esc = (v) => { try { return (v == null ? '' : v).toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); } catch { return ''; } };
 
         if ($statsGrid && d.cards) {
             const c = d.cards;

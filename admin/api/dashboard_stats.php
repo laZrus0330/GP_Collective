@@ -12,8 +12,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/auth_guard.php';
 require_once __DIR__ . '/../../includes/core/security.php';
 
-// Only admin role may call this endpoint (handbook §13.1)
-if (($current_admin['role'] ?? '') !== 'admin') {
+// Only the admin role (super_admin) may call this endpoint (handbook §13.1)
+if (($current_admin['role'] ?? '') !== 'super_admin') {
     log_event($pdo, 'ADMIN_ACCESS_DENIED', 'admin', (int)($_SESSION['admin_id'] ?? 0),
               $_SESSION['admin_username'] ?? null, ['page' => 'dashboard_stats', 'remote' => true]);
     exit('{"error":"Access denied"}');
