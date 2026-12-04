@@ -23,7 +23,6 @@ function order_status_badge(string $status): string
     $map = [
         'pending'          => ['badge--warning',  'Pending'],
         'processing'       => ['badge--info',     'Processing'],
-        'confirmed'        => ['badge--info',     'Confirmed'],
         'ready_for_pickup' => ['badge--primary',  'Ready for Pickup'],
         'completed'        => ['badge--success',  'Completed'],
         'cancelled'        => ['badge--danger',   'Cancelled'],
@@ -56,7 +55,6 @@ function role_badge(string $role): string
         'faculty_staff' => ['badge-role--faculty',    'Faculty / Staff'],
         'super_admin'   => ['badge-role--admin',      'Super Admin'],
         'moderator'     => ['badge-role--moderator',  'Moderator'],
-        'store_manager' => ['badge-role--moderator',  'Moderator'], // backward compatibility
     ];
     [$class, $label] = $map[$role] ?? ['badge-role--student', e($role)];
     return '<span class="badge-role ' . $class . '">' . $label . '</span>';
@@ -112,7 +110,7 @@ function csrf_check(): void
 {
     if (!csrf_verify()) {
         http_response_code(403);
-        error_log('[GP Collective] CSRF check failed. IP: ' . (client_ip() ?? 'unknown'));
+        error_log('[GP Collective] CSRF check failed. IP: ' . client_ip());
         // Show minimal error — do not expose internal details
         echo '<p>Invalid or expired form token. Please go back and try again.</p>';
         exit();
@@ -130,7 +128,7 @@ function csrf_check(): void
  * This is SERVER-SIDE enforcement — hiding a button is not security.
  *
  * Usage: require_role('super_admin');
- *        require_role('super_admin', 'store_manager');
+ *        require_role('super_admin', 'moderator');
  */
 function require_role(string ...$allowed): void
 {
@@ -142,32 +140,7 @@ function require_role(string ...$allowed): void
 }
 
 
-// ============================================================================
-// FLASH MESSAGES
-// ============================================================================
-
-/**
- * Render all pending flash messages as HTML and clear them.
- * Call inside header.php or at the top of the page content area.
- * Uses admin .flash classes (distinct from storefront .alert rendering).
- */
-if (!function_exists('render_flash')) {
-    function render_flash(): void
-    {
-        if (empty($_SESSION['flash'])) {
-            return;
-        }
-        foreach ($_SESSION['flash'] as $key => $flash) {
-            $type = in_array($flash['type'], ['success', 'error', 'warning', 'info'], true)
-                ? $flash['type'] : 'info';
-            echo '<div class="flash flash--' . $type . '" role="alert">'
-                . '<span class="flash__message">' . e($flash['message']) . '</span>'
-                . '<button class="flash__close" onclick="this.parentElement.remove()" aria-label="Dismiss">&times;</button>'
-                . '</div>';
-        }
-        unset($_SESSION['flash']);
-    }
-}
+// Flash rendering for admin pages (render_flash) lives in includes/core/flash.php.
 
 
 // ============================================================================
@@ -183,16 +156,20 @@ if (!function_exists('render_flash')) {
  * @param string|null $target_type Entity type e.g. 'order', 'product', 'user'
  * @param int|null    $target_id   Primary key of the affected record
  * @param string|null $detail      Extra context (plain text or JSON string)
+ * @param int|null    $actor_id    Acting admin; defaults to the signed-in admin.
+ *                                 Pass it when no admin session exists yet
+ *                                 (e.g. invite registration).
  */
 function log_activity(
     PDO $pdo,
     string $action,
     ?string $target_type = null,
     ?int    $target_id   = null,
-    ?string $detail      = null
+    ?string $detail      = null,
+    ?int    $actor_id    = null
 ): void {
-    $admin_id = (int) ($_SESSION['admin_id'] ?? 0);
-    $ip       = $_SERVER['REMOTE_ADDR'] ?? null;
+    $admin_id = $actor_id ?? (int) ($_SESSION['admin_id'] ?? 0);
+    $ip       = client_ip();
 
     $sql = 'INSERT INTO admin_activity_log
                 (admin_id, action, target_type, target_id, detail, ip_address)
@@ -216,16 +193,15 @@ function log_activity(
  * Define the allowed order status transitions.
  * Key = current status, Value = array of statuses it may transition TO.
  *
- * Flow: pending → confirmed → ready_for_pickup → completed
- *       pending → cancelled
- *       confirmed → cancelled
+ * Flow: pending → processing → ready_for_pickup → completed
+ *       pending → ready_for_pickup (skip processing)
+ *       any non-terminal status → cancelled
  */
 function order_transitions(): array
 {
     return [
         'pending'          => ['processing', 'ready_for_pickup', 'cancelled'],
         'processing'       => ['ready_for_pickup', 'cancelled'],
-        'confirmed'        => ['ready_for_pickup', 'cancelled'],
         'ready_for_pickup' => ['completed', 'cancelled'],
         'completed'        => [],   // terminal — no further transitions
         'cancelled'        => [],   // terminal — no further transitions
@@ -454,4 +430,85 @@ function redirect(string $url): never
 {
     header('Location: ' . $url);
     exit();
+}
+
+
+// ============================================================================
+// SECURITY EVENT FILTERS (monitoring.php and export_monitoring.php)
+// ============================================================================
+
+/**
+ * Read the security-event filters from a query string ($_GET) and build the
+ * matching WHERE clause. monitoring.php and export_monitoring.php both use
+ * this, so the CSV export always contains exactly the events the page shows.
+ *
+ * @return array{severity:string, event_type:string, search:string,
+ *               username:string, date_from:string, date_to:string,
+ *               where_sql:string, values:list<string>, filtered:bool}
+ */
+function security_event_filters(array $get): array
+{
+    $isDate = static fn(mixed $v): bool => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) === 1;
+
+    $severity  = whitelisted(trim((string) ($get['severity'] ?? 'all')), ['all', 'info', 'warning', 'critical'], 'all');
+    $eventType = trim((string) ($get['event_type'] ?? ''));
+    $eventType = ($eventType === '') ? 'all' : $eventType; // blank box = any type
+    $search    = trim((string) ($get['search'] ?? ''));
+    $username  = trim((string) ($get['username'] ?? ''));
+    $dateFrom  = $isDate($get['date_from'] ?? null) ? $get['date_from'] : '';
+    $dateTo    = $isDate($get['date_to'] ?? null) ? $get['date_to'] : '';
+
+    $where  = ['1=1'];
+    $values = [];
+
+    if ($severity !== 'all') {
+        $where[]  = 'severity = ?';
+        $values[] = $severity;
+    }
+    if ($eventType !== 'all') {
+        $where[]  = 'event_type = ?';
+        $values[] = $eventType;
+    }
+    if ($search !== '') {
+        // security_events keeps the account identifier in `email`
+        $where[] = '(email LIKE ? OR ip_address LIKE ? OR event_type LIKE ?)';
+        $q       = '%' . $search . '%';
+        array_push($values, $q, $q, $q);
+    }
+    if ($username !== '') {
+        $where[]  = 'email LIKE ?';
+        $values[] = '%' . $username . '%';
+    }
+    if ($dateFrom !== '') {
+        $where[]  = 'created_at >= ?';
+        $values[] = $dateFrom . ' 00:00:00';
+    }
+    if ($dateTo !== '') {
+        $where[]  = 'created_at < DATE_ADD(?, INTERVAL 1 DAY)';
+        $values[] = $dateTo;
+    }
+
+    return [
+        'severity'   => $severity,
+        'event_type' => $eventType,
+        'search'     => $search,
+        'username'   => $username,
+        'date_from'  => $dateFrom,
+        'date_to'    => $dateTo,
+        'where_sql'  => implode(' AND ', $where),
+        'values'     => $values,
+        'filtered'   => count($where) > 1,
+    ];
+}
+
+/**
+ * Make a value safe for a CSV cell that Excel or Sheets will open: a cell
+ * starting with = + - @ (or a tab / carriage return) is run as a formula, so
+ * prefix it with a quote. Sign-in attempts store attacker-typed text
+ * (email, user agent), so every exported field goes through this.
+ */
+function csv_safe(mixed $value): string
+{
+    $value = (string) ($value ?? '');
+    return ($value !== '' && strpbrk($value[0], "=+-@\t\r") !== false) ? "'" . $value : $value;
 }

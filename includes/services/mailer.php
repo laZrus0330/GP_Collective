@@ -135,7 +135,7 @@ function send_otp_email(
     ?string $name    = null
 ): bool {
     $recipientName = $name ?: 'CSU Member';
-    $ttlMinutes    = defined('OTP_TTL_MINUTES') ? OTP_TTL_MINUTES : 10;
+    $ttlMinutes    = OTP_TTL_MINUTES;
 
     $purposeTitles = [
         'registration'   => 'Verify Your New Account',

@@ -69,7 +69,7 @@ function get_resend_cooldown_remaining(PDO $pdo, string $email, string $purpose)
 
         $createdAt = strtotime($row['created_at']);
         $elapsed   = time() - $createdAt;
-        $cooldown  = defined('OTP_RESEND_COOLDOWN_SECONDS') ? OTP_RESEND_COOLDOWN_SECONDS : 60;
+        $cooldown  = OTP_RESEND_COOLDOWN_SECONDS;
 
         return max(0, $cooldown - $elapsed);
     } catch (PDOException $e) {
@@ -114,7 +114,7 @@ function generate_otp(
         // 1. Resend cap (handbook §6): max 3 codes per 15 minutes (P0-9).
         //    Checked before invalidation so a capped request never kills the
         //    code the user already has.
-        $resendLimit = defined('OTP_RESEND_LIMIT') ? (int) OTP_RESEND_LIMIT : 3;
+        $resendLimit = (int) OTP_RESEND_LIMIT;
         $capStmt = $pdo->prepare('SELECT COUNT(*) FROM otps WHERE email = ? AND purpose = ? AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 15 MINUTE)');
         $capStmt->execute([$emailLower, $purpose]);
         $recentCount = (int) $capStmt->fetchColumn();
@@ -131,12 +131,12 @@ function generate_otp(
         $invalStmt->execute([$emailLower, $purpose]);
 
         // 3. Generate cryptographically strong 6-digit numeric code
-        $otpLength = defined('OTP_LENGTH') ? OTP_LENGTH : 6;
+        $otpLength = OTP_LENGTH;
         $rawCode   = sprintf('%0' . $otpLength . 'd', random_int(0, (10 ** $otpLength) - 1));
         $codeHash  = password_hash($rawCode, PASSWORD_DEFAULT);
 
         // 4. Calculate expiration timestamp
-        $ttlMinutes = defined('OTP_TTL_MINUTES') ? OTP_TTL_MINUTES : 10;
+        $ttlMinutes = OTP_TTL_MINUTES;
         $expiresAt  = date('Y-m-d H:i:s', time() + ($ttlMinutes * 60));
 
         // 4. Persist hashed OTP to database
@@ -198,7 +198,7 @@ function verify_otp(PDO $pdo, string $email, string $purpose, string $submittedC
         }
 
         $otpId       = (int) $otp['id'];
-        $maxAttempts = defined('OTP_MAX_ATTEMPTS') ? OTP_MAX_ATTEMPTS : 5;
+        $maxAttempts = OTP_MAX_ATTEMPTS;
         $expiresAt   = strtotime($otp['expires_at']);
 
         // Check if expired
@@ -258,7 +258,7 @@ function verify_otp(PDO $pdo, string $email, string $purpose, string $submittedC
         error_log('[GP Collective] verify_otp error: ' . $e->getMessage());
         return [
             'success'  => false,
-            'error'    => 'Database error while verifying code. Please try again later.',
+            'error'    => "We couldn't check the code. Please try again in a moment.",
             'user_id'  => null,
             'admin_id' => null,
             'otp_id'   => null,
