@@ -2,17 +2,13 @@
 
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login — GP Collective</title>
-    <meta name="description" content="Sign in to GP Collective Administrator Portal for Caraga State University.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="../assets/css/admin.css">
-</head>
+<?php
+$page_title      = 'Admin Login — GP Collective';
+$page_description = 'Sign in to GP Collective Administrator Portal for Caraga State University.';
+$page_fonts      = ['Inter:wght@400;500;600;700', 'Playfair+Display:wght@700'];
+$page_stylesheet = '../assets/css/admin.css';
+require __DIR__ . '/../includes/views/head.php';
+?>
 <body>
 <div class="auth-layout">
 
@@ -48,21 +44,11 @@
                 <!-- Flash Messages -->
                 <?php render_storefront_alerts(); ?>
 
-                <?php if (!empty($success_message)): ?>
-                    <div class="alert alert-success">
-                        <i data-lucide="check-circle" width="17" height="17"></i>
-                        <span><?php echo htmlspecialchars($success_message); ?></span>
-                    </div>
-                <?php endif; ?>
+                <?php render_alert('success', $success_message ?? ''); ?>
 
-                <?php if (!empty($error_message)): ?>
-                    <div class="alert alert-danger">
-                        <i data-lucide="alert-circle" width="17" height="17"></i>
-                        <span><?php echo htmlspecialchars($error_message); ?></span>
-                    </div>
-                <?php endif; ?>
+                <?php render_alert('danger', $error_message ?? ''); ?>
 
-                <form action="login.php" method="POST" id="admin-login-form" novalidate>
+                <form action="login.php" method="POST" id="admin-login-form" novalidate data-validate-form>
                     <?= csrf_field() ?>
                     <!-- Honeypot -->
                     <div style="display:none;" aria-hidden="true">
@@ -71,53 +57,48 @@
 
                     <div class="form-group">
                         <label class="form-label" for="admin-username">
-                            <i data-lucide="user-check"></i> Admin Username or Email
+                            <i data-lucide="user-check"></i> Admin Username or Email <span class="u-text-required">*</span>
                         </label>
                         <div class="input-wrapper">
-                            <input type="text" name="username" id="admin-username" class="form-control"
+                            <input type="text" name="username" id="admin-username" class="form-control" data-validate="required" data-msg-required="Please enter your admin username or email."
                                 placeholder="Enter admin username or email"
                                 value="<?php echo htmlspecialchars($username_val); ?>" required>
                         </div>
-                        <div class="field-error-msg" id="admin-username-error">
-                            <i data-lucide="alert-circle"></i>
-                            <span>Please enter your admin username or email.</span>
-                        </div>
+                        <?php field_error('admin-username'); ?>
                     </div>
 
                     <div class="form-group">
                         <label class="form-label" for="admin-password">
-                            <i data-lucide="lock"></i> Password
+                            <i data-lucide="lock"></i> Password <span class="u-text-required">*</span>
                         </label>
                         <div class="input-wrapper has-toggle">
-                            <input type="password" name="password" class="form-control" id="admin-password"
+                            <input type="password" name="password" class="form-control" id="admin-password" data-validate="required" data-msg-required="Please enter your password."
                                 placeholder="Enter admin password" required>
                             <button type="button" class="password-toggle" data-target="admin-password" aria-label="Toggle password visibility">
                                 <i data-lucide="eye"></i>
                             </button>
                         </div>
-                        <div class="field-error-msg" id="admin-password-error">
-                            <i data-lucide="alert-circle"></i>
-                            <span>Please enter your password.</span>
-                        </div>
+                        <?php field_error('admin-password'); ?>
                     </div>
 
                     <?php if (!empty($show_captcha)): ?>
                         <!-- Conditional Admin CAPTCHA Challenge -->
-                        <div class="form-group" style="margin-top:1rem;">
-                            <label class="form-label" for="admin-captcha"><i data-lucide="shield-alert"></i> Security Verification</label>
-                            <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.5rem;">
-                                <img src="../captcha.php" id="admin-captcha-img" alt="Security Challenge" style="height:44px;width:150px;border-radius:6px;border:1px solid var(--border-color, #DFE7E0);background:#FAFBFA;display:block;">
-                                <button type="button" class="btn btn-secondary" onclick="reloadAdminCaptcha()" style="padding:0.45rem 0.75rem;display:inline-flex;align-items:center;gap:0.35rem;font-size:0.8rem;" title="Get a new challenge">
+                        <div class="form-group u-mt-1">
+                            <label class="form-label" for="admin-captcha"><i data-lucide="shield-alert"></i> Security Verification <span class="u-text-required">*</span></label>
+                            <div class="u-row-center">
+                                <img class="captcha-img" src="../captcha.php" id="admin-captcha-img" alt="Security Challenge">
+                                <button type="button" class="btn btn-secondary u-btn-compact" data-captcha-reload="admin-captcha-img" title="Get a new challenge">
                                     <i data-lucide="refresh-cw" width="14" height="14"></i> Reload
                                 </button>
                             </div>
                             <div class="input-wrapper">
-                                <input type="text" name="captcha" id="admin-captcha" class="form-control" placeholder="Enter characters above" maxlength="6" autocomplete="off" required style="font-family:monospace;letter-spacing:2px;text-transform:uppercase;">
+                                <input type="text" name="captcha" id="admin-captcha" class="form-control captcha-input" data-validate="required" data-msg-required="Please enter the characters shown." placeholder="Enter characters above" maxlength="6" autocomplete="off" required>
                             </div>
+                            <?php field_error('admin-captcha'); ?>
                         </div>
                     <?php endif; ?>
 
-                    <button type="submit" class="btn btn-green btn-block btn-submit-spacing" style="margin-top:1.25rem;">
+                    <button type="submit" class="btn btn-green btn-block btn-submit-spacing u-mt-125">
                         <i data-lucide="log-in" width="16" height="16"></i> Login to Admin Portal
                     </button>
                 </form>
@@ -133,15 +114,7 @@
     </main>
 
 </div>
+<script src="../assets/js/forms.js"></script>
 <script src="../assets/js/script.js"></script>
-<script>
-    lucide.createIcons();
-    function reloadAdminCaptcha() {
-        const img = document.getElementById('admin-captcha-img');
-        if (img) {
-            img.src = '../captcha.php?v=' + Date.now();
-        }
-    }
-</script>
 </body>
 </html>

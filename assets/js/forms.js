@@ -1,0 +1,271 @@
+/**
+ * forms.js — field-level form validation (UI/UX plan U2)
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Any <form data-validate-form> is checked on submit. Each field opts in with
+ * data-validate="<rule>" (see FORM_RULES) and data-label="<Label>". `required`
+ * (or data-required) makes a blank value an error; its message comes from
+ * data-msg-required, else "<Label> is required.". Messages go into the element
+ * with id "<input id>-error", printed by field_error() in core/flash.php.
+ *
+ * Every invalid field is marked at once, focus moves to the first one, and a
+ * marked field is re-checked as the user types. Errors the server printed are
+ * marked the same way on page load.
+ *
+ * Rules and messages mirror includes/services/validators.php and answers.php,
+ * so the server rarely finds something the browser did not. Loaded by the
+ * sign-in, register and password pages and by the admin footer.
+ */
+
+/* ===========================================================================
+ * Field-level validation (UI/UX plan U2)
+ * ========================================================================= */
+
+const CSU_EMAIL_DOMAINS = ['@carsu.edu.ph', '@csucc.edu.ph'];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function csuEmailErrors(v) {
+    const lower = v.toLowerCase();
+    if (!EMAIL_RE.test(lower)) return ['Please enter a valid email address.'];
+    if (!CSU_EMAIL_DOMAINS.some(d => lower.endsWith(d))) {
+        return ['Please use your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).'];
+    }
+    return [];
+}
+
+/** rule(value, label, input) → string[] of messages (empty = valid). Blank
+ *  values never reach a rule; validateField() handles them. */
+const FORM_RULES = {
+    // validate_name_part()
+    name(v, label) {
+        const e = [];
+        if (/\d/.test(v)) e.push(`Numbers are not allowed in ${label}.`);
+        if (/[^A-Za-z ]/.test(v)) e.push(`Special characters are not allowed in ${label}.`);
+        if (v.includes('  ')) e.push('Double space is not allowed.');
+        if (/(.)\1{2}/i.test(v)) e.push('Three consecutive identical letters are not allowed.');
+        const letters = v.replace(/[^A-Za-z]/g, '');
+        if (letters && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) {
+            e.push('Do not use all capital letters.');
+        }
+        if (v.length < 2 || v.length > 50) e.push(`${label} must be between 2 and 50 characters.`);
+        if (!/[^A-Za-z ]/.test(v) && v.split(/\s+/).some(w => w && !/^[A-Z][a-z]*$/.test(w))) {
+            e.push('First letter of your name must be capital.');
+        }
+        return e;
+    },
+    // validate_name_extension()
+    'name-ext'(v) {
+        return /^(Jr\.?|Sr\.?|I{1,3}|IV|IX|X{1,3})$/i.test(v)
+            ? [] : ['Name Extension must use Roman numerals or initials (e.g. Jr., Sr., I, II, III).'];
+    },
+    // validate_birthdate()
+    birthdate(v) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return ['Birthdate must be in YYYY-MM-DD format.'];
+        const [y, m, d] = v.split('-').map(Number);
+        const today = new Date();
+        const t = [today.getFullYear(), today.getMonth() + 1, today.getDate()];
+        const birthKey = y * 10000 + m * 100 + d;
+        const todayKey = t[0] * 10000 + t[1] * 100 + t[2];
+        if (birthKey > todayKey) return ['Birthdate cannot be in the future.'];
+        let age = t[0] - y;
+        if (t[1] * 100 + t[2] < m * 100 + d) age--;
+        return age < 18 ? ['You must be at least 18 years old to register.'] : [];
+    },
+    // is_valid_id_number($id, 'student')
+    'student-id'(v, label) {
+        return /^(\d{4}-\d{4}|\d{3}-\d{5})$/.test(v) ? [] : [`${label} must follow the format 0000-0000 or 000-00000.`];
+    },
+    // validate_admin_id() / is_valid_id_number($id, 'faculty_staff')
+    'staff-id'(v, label) {
+        return /^[A-Za-z0-9-]{3,20}$/.test(v) ? [] : [`${label} may contain letters, digits and hyphens only (3–20 characters).`];
+    },
+    'csu-email': csuEmailErrors,
+    // Login: school email (checked like the register field) or Student ID
+    'login-id'(v) { return v.includes('@') ? csuEmailErrors(v) : []; },
+    // validate_username()
+    username(v) {
+        const e = [];
+        if (!/^[A-Za-z][A-Za-z0-9]*$/.test(v)) e.push('Username must contain letters and numbers only, starting with a letter.');
+        if (v.length < 6 || v.length > 20) e.push('Username must be between 6 and 20 characters.');
+        return e;
+    },
+    // validate_admin_username()
+    'admin-username'(v) {
+        return /^[A-Za-z0-9_]{6,20}$/.test(v) ? [] : ['Username must be 6–20 characters: letters, numbers and underscores only.'];
+    },
+    // validate_contact_number()
+    contact(v) {
+        const digits = v.replace(/\D/g, '');
+        return (digits.length === 11 && digits.startsWith('09')) ? [] : ['Contact number must be 11 digits and start with 09.'];
+    },
+    // validate_address_field($v, $label, $allowDigits, titleCase: false)
+    address(v, label, el) {
+        const e = [];
+        const digits = el.dataset.allowDigits !== undefined;
+        if (!(digits ? /^[A-Za-z0-9][A-Za-z0-9 ]*$/ : /^[A-Za-z][A-Za-z ]*$/).test(v)) {
+            e.push(digits ? `${label} may contain letters, digits and spaces.` : `${label} must contain letters and spaces only.`);
+        }
+        if (v.includes('  ')) e.push(`${label} must not contain double spaces.`);
+        if (v.length < 2 || v.length > 50) e.push(`${label} must be between 2 and 50 characters.`);
+        return e;
+    },
+    // validate_zip_code()
+    zip(v) { return /^\d{4}$/.test(v) ? [] : ['ZIP code must be exactly 4 digits.']; },
+    // validate_security_answer()
+    answer(v, label, el) {
+        const e = [];
+        const max = el.maxLength > 0 ? el.maxLength : 50;
+        if (!/^[A-Za-z][A-Za-z ]*$/.test(v)) e.push('Answer may contain letters and spaces only.');
+        if (v.includes('  ')) e.push('Answer must not contain double spaces.');
+        if (v.length > max) e.push(`Answer must be at most ${max} characters.`);
+        if (v.length < 2) e.push('Answer must be at least 2 characters.');
+        return e;
+    },
+    // Three different questions: a pick that repeats an earlier one fails.
+    question(v, label, el) {
+        const picks = [...el.form.querySelectorAll('[data-validate="question"]')];
+        const earlier = picks.slice(0, picks.indexOf(el)).map(s => s.value);
+        return earlier.includes(v) ? ['Pick a different question.'] : [];
+    },
+    // validate_password_strength()
+    'new-password'(v, label, el) {
+        const e = [];
+        const min = el.minLength > 0 ? el.minLength : 8;
+        const max = el.maxLength > 0 ? el.maxLength : 64;
+        if (v.length < min) e.push(`Password must be at least ${min} characters long.`);
+        if (v.length > max) e.push(`Password must be at most ${max} characters.`);
+        if (!/[A-Z]/.test(v)) e.push('Password must include at least one uppercase letter (A–Z).');
+        if (!/[a-z]/.test(v)) e.push('Password must include at least one lowercase letter (a–z).');
+        if (!/[0-9]/.test(v)) e.push('Password must include at least one number (0–9).');
+        if (!/[^A-Za-z0-9]/.test(v)) e.push('Password must include at least one special character or symbol (e.g. !@#$%^&*).');
+        return e;
+    },
+    // data-match="<id of the password input>"
+    match(v, label, el) {
+        const other = document.getElementById(el.dataset.match);
+        return (other && v !== other.value) ? ['Passwords do not match.'] : [];
+    },
+    // A number above 0 (prices). data-msg-invalid overrides the message.
+    positive(v, label, el) {
+        const n = Number(v);
+        return (Number.isFinite(n) && n > 0) ? [] : [el.dataset.msgInvalid || `${label} must be above 0.`];
+    },
+    // Only the blank check applies (handled in validateField).
+    required() { return []; },
+};
+
+function isBlankField(el) {
+    if (el.type === 'checkbox') return !el.checked;
+    const v = (el.value || '').trim();
+    return v === '' || (el.tagName === 'SELECT' && v === '0');
+}
+
+function validateField(el) {
+    if (el.disabled) return [];
+    const label = el.dataset.label || 'This field';
+    if (isBlankField(el)) {
+        const required = el.required || el.dataset.required !== undefined;
+        return required ? [el.dataset.msgRequired || `${label} is required.`] : [];
+    }
+    const rule = FORM_RULES[el.dataset.validate];
+    if (!rule) return [];
+    const value = el.type === 'password' ? el.value : el.value.trim();
+    return [...new Set(rule(value, label, el))];
+}
+
+/** Show messages under a field (or clear them when the list is empty), and
+ *  keep is-invalid / aria-invalid / aria-describedby in step. */
+function setFieldErrors(el, messages) {
+    const box = document.getElementById(el.id + '-error');
+    const describedBy = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
+        .filter(id => id !== el.id + '-error');
+    if (messages.length) {
+        el.classList.add('is-invalid');
+        el.setAttribute('aria-invalid', 'true');
+        if (box) {
+            const span = box.querySelector('span') || box.appendChild(document.createElement('span'));
+            span.textContent = '';
+            messages.forEach((m, i) => {
+                if (i) span.appendChild(document.createElement('br'));
+                span.appendChild(document.createTextNode(m));
+            });
+            box.classList.add('is-visible');
+            describedBy.push(box.id);
+        }
+    } else {
+        el.classList.remove('is-invalid');
+        el.removeAttribute('aria-invalid');
+        if (box) {
+            box.classList.remove('is-visible');
+            const span = box.querySelector('span');
+            if (span) span.textContent = '';
+        }
+    }
+    if (describedBy.length) el.setAttribute('aria-describedby', describedBy.join(' '));
+    else el.removeAttribute('aria-describedby');
+}
+
+function focusFirstInvalid(el) {
+    window.requestAnimationFrame(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus({ preventScroll: true });
+    });
+}
+
+function initFormValidation(form) {
+    const fields = () => [...form.querySelectorAll('[data-validate]')];
+
+    form.addEventListener('submit', (e) => {
+        let first = null;
+        fields().forEach(el => {
+            const messages = validateField(el);
+            setFieldErrors(el, messages);
+            if (messages.length && !first) first = el;
+        });
+        if (first) {
+            e.preventDefault();
+            focusFirstInvalid(first);
+        }
+    });
+
+    // Once a field is marked, re-check it as the user fixes it. A change to
+    // one security question or password can fix (or break) its partner.
+    const recheck = (e) => {
+        const el = e.target.closest('[data-validate]');
+        if (!el || !form.contains(el)) return;
+        const partners = el.dataset.validate === 'question'
+            ? fields().filter(f => f.dataset.validate === 'question')
+            : [el, ...fields().filter(f => f.dataset.match === el.id)];
+        partners.forEach(f => {
+            // Questions are checked live once picked (duplicates show at once);
+            // everything else only after it has been marked invalid.
+            const live = f.dataset.validate === 'question' && !isBlankField(f);
+            if (live || f.classList.contains('is-invalid')) setFieldErrors(f, validateField(f));
+        });
+    };
+    form.addEventListener('input', recheck);
+    form.addEventListener('change', recheck);
+}
+
+/** Errors printed by the server (field_error() with messages): mark their
+ *  inputs and move focus to the first one. */
+function markServerFieldErrors() {
+    const boxes = [...document.querySelectorAll('.field-error-msg.is-visible[id$="-error"]')];
+    let first = null;
+    boxes.forEach(box => {
+        const el = document.getElementById(box.id.slice(0, -'-error'.length));
+        if (!el) return;
+        el.classList.add('is-invalid');
+        el.setAttribute('aria-invalid', 'true');
+        const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+        if (!ids.includes(box.id)) ids.push(box.id);
+        el.setAttribute('aria-describedby', ids.join(' '));
+        if (!first) first = el;
+    });
+    if (first) focusFirstInvalid(first);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('form[data-validate-form]').forEach(initFormValidation);
+    markServerFieldErrors();
+});
+
