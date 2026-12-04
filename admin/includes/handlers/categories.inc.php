@@ -53,7 +53,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $new_id = (int) $pdo->lastInsertId();
 
             log_activity($pdo, 'category_created', 'category', $new_id, "Created category '{$name}' (slug: {$slug}).");
-            flash_set('success', "Category '{$name}' was created successfully.");
+            flash_set('success', "Category \"{$name}\" created.");
             redirect('categories.php');
         } catch (PDOException $e) {
             error_log('[GP Collective] Category create failure: ' . $e->getMessage());
@@ -107,7 +107,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $stmt->execute([$name, $slug, $desc_val, $category_id]);
 
             log_activity($pdo, 'category_updated', 'category', $category_id, "Updated category #{$category_id} to '{$name}'.");
-            flash_set('success', "Category '{$name}' updated successfully.");
+            flash_set('success', "Category \"{$name}\" saved.");
             redirect('categories.php');
         } catch (PDOException $e) {
             error_log('[GP Collective] Category update failure: ' . $e->getMessage());
@@ -141,7 +141,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $del_stmt->execute([$category_id]);
 
             log_activity($pdo, 'category_deleted', 'category', $category_id, "Deleted category '{$cat['name']}'. Products unlinked.");
-            flash_set('success', "Category '{$cat['name']}' was removed. Products previously in this category are now uncategorized.");
+            flash_set('success', "Category \"{$cat['name']}\" deleted. Its products are now uncategorized.");
             redirect('categories.php');
         } catch (PDOException $e) {
             error_log('[GP Collective] Category delete failure: ' . $e->getMessage());

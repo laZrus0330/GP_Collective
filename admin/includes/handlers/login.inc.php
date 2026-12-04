@@ -126,7 +126,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                             'purpose'         => 'admin_login',
                         ];
 
-                        flash_set('info', 'An administrative 6-digit authorization code has been dispatched to your official email.');
+                        flash_set('info', 'Enter the code to finish signing in.');
                         header('Location: verify_otp.php');
                         exit();
                     }

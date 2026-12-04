@@ -43,7 +43,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             log_activity($pdo, $action_key, 'user', $user_id, $detail_msg);
 
             $label = ($new_st === 'suspended') ? 'suspended' : 'reactivated';
-            flash_set('success', "Account for {$user['full_name']} was successfully {$label}.");
+            flash_set('success', "Account for {$user['full_name']} {$label}.");
 
             if (isset($_GET['id']) && (int)$_GET['id'] === $user_id) {
                 redirect('customers.php?id=' . $user_id);

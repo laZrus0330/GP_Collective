@@ -52,7 +52,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 "Quick action: {$order['order_number']} advanced from {$order['order_status']} to {$new_status}."
             );
 
-            flash_set('success', "Order {$order['order_number']} is now " . ucwords(str_replace('_', ' ', $new_status)) . "!");
+            flash_set('success', "Order {$order['order_number']} marked as " . str_replace('_', ' ', $new_status) . '.');
         } catch (PDOException $e) {
             error_log('[GP Collective] Quick advance error: ' . $e->getMessage());
             flash_set('error', "We couldn't update the order. Please try again.");
@@ -83,7 +83,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     "Quick restock for '{$prod['name']}': added {$add_qty} units (total: {$new_stock})."
                 );
 
-                flash_set('success', "Restocked +{$add_qty} units for '{$prod['name']}' (total stock: {$new_stock}).");
+                flash_set('success', "Added {$add_qty} to \"{$prod['name']}\". Stock is now {$new_stock}.");
             }
         } catch (PDOException $e) {
             error_log('[GP Collective] Quick restock error: ' . $e->getMessage());

@@ -39,7 +39,7 @@ require __DIR__ . '/../includes/views/head.php';
                 <div style="text-align:center;margin:0.75rem 0 1.5rem;">
                     <h2>Authorize Session</h2>
                     <p class="subtitle" style="margin-top:0.35rem;">
-                        A security authorization code was sent to <strong><?= e($maskedEmail) ?></strong>.
+                        We sent a 6-digit code to <strong><?= e($maskedEmail) ?></strong>.
                     </p>
                 </div>
 

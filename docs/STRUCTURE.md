@@ -97,6 +97,9 @@ views/ are consumed last by pages, never by handlers or services
   - Empty lists: `render_empty_state($title, $desc, $label, $href)` when
     there is nothing yet; `render_no_matches($things, $clearHref, $search)`
     when search or filters emptied the list (it offers Clear filters).
+  - Toasts (storefront JS): `showToast(msg, type)` with type success |
+    danger | warning | info. Write success copy short and past tense
+    (see the style guide in `docs/UI_UX_PLAN.md`).
   - Passwords: `validate_password_strength()` in `services/validators.php`
     for every create, reset or change. Length limits are
     `PASSWORD_MIN_LENGTH` / `PASSWORD_MAX_LENGTH` in

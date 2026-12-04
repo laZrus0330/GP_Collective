@@ -27,7 +27,7 @@ if (!empty($_SESSION['admin_id'])) {
 // Check for staged pending admin authentication
 $pending = $_SESSION['pending_admin_otp'] ?? null;
 if (!$pending || empty($pending['email']) || empty($pending['admin_id'])) {
-    flash_set('danger', 'No pending administrative authorization request found. Please sign in.');
+    flash_set('danger', 'Your sign-in expired. Please sign in again.');
     header('Location: login.php');
     exit();
 }
@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 send_otp_email($email, $newCode, $purpose, $adminName);
                 log_event($pdo, 'admin_otp_resend', 'admin', $adminId, $email, ['purpose' => $purpose]);
 
-                flash_set('success', 'A fresh administrative authorization code has been dispatched.');
+                flash_set('info', 'We sent a new code to ' . mask_email($email) . '.');
                 header('Location: verify_otp.php');
                 exit();
             }
@@ -104,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 log_event($pdo, 'admin_login_success', 'admin', $adminId, $email);
 
-                flash_set('success', "Welcome back, {$adminName}! Admin session authorized.");
+                flash_set('success', "Welcome back, {$adminName}.");
                 header('Location: overview.php');
                 exit();
             }

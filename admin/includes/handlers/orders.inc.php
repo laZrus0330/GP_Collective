@@ -100,7 +100,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
             $pdo->commit();
 
-            flash_set('success', "Order {$target_order['order_number']} was successfully updated.");
+            flash_set('success', ($new_status !== $current_status)
+                ? "Order {$target_order['order_number']} marked as " . str_replace('_', ' ', $new_status) . '.'
+                : "Order {$target_order['order_number']} saved.");
             redirect('orders.php?id=' . $order_id);
 
         } catch (Exception $e) {

@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         log_event($pdo, 'security_settings_updated', 'admin', $adminId, $adminEmail, $keysToUpdate);
         log_activity($pdo, 'security_settings_updated', 'security_settings', null, json_encode($keysToUpdate));
 
-        flash_set('success', 'Security controls and session parameters have been successfully updated.');
+        flash_set('success', 'Security settings saved.');
         redirect('security_settings.php');
     }
 
@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ], 'critical');
         log_activity($pdo, 'global_session_invalidation', 'security_settings', null, "Incremented session generation to {$newGen}");
 
-        flash_set('success', "Global session reset triggered (Gen #{$newGen}). All active student, faculty, and administrative sessions are invalidated.");
+        flash_set('success', 'Everyone has been signed out, including students and admins.');
         redirect('security_settings.php');
     }
 
@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!empty($ident)) {
             manual_unlock($pdo, $actorType, $ident, $adminId);
             log_activity($pdo, 'account_unlocked', 'user', null, "Manually unlocked {$actorType}: {$ident}");
-            flash_set('success', "Account '{$ident}' has been successfully unlocked.");
+            flash_set('success', "Account \"{$ident}\" unlocked.");
         }
         redirect('security_settings.php');
     }
@@ -84,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'target'   => $ident,
                 'duration' => $duration,
             ], 'warning');
-            flash_set('warning', "Manual lockout applied to '{$ident}' for {$duration} minutes.");
+            flash_set('warning', "Account \"{$ident}\" locked for {$duration} minutes.");
         }
         redirect('security_settings.php');
     }

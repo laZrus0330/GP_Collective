@@ -106,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     log_event($pdo, 'password_reset_success', $actor, $userId ?: $adminId, $email);
 
                     // Send confirmation notice via mailer + owner alert (handbook §9)
-                    $confirmHtml = "<p>Hello {$fullName},</p><p>Your GP Collective account password was successfully reset on " . date('M j, Y g:i A') . ". If you did not make this change, please contact campus administrators immediately.</p>";
+                    $confirmHtml = "<p>Hello {$fullName},</p><p>Your GP Collective account password was reset on " . date('M j, Y g:i A') . ". If you did not make this change, please contact campus administrators immediately.</p>";
                     send_email($email, $fullName, 'Your GP Collective Password Has Been Reset', $confirmHtml);
                     if ($userId) {
                         record_password_history($pdo, $userId, $newPassword);
@@ -117,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ]);
                     }
 
-                    flash_set('success', 'Your password has been successfully reset! You can now sign in with your new credentials.');
+                    flash_set('success', 'Password reset. Sign in with your new password.');
                     header('Location: ' . ($actor === 'admin' ? 'admin/login.php' : 'login.php'));
                     exit();
                 }

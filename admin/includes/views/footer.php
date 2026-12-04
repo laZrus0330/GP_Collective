@@ -81,18 +81,24 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
-        // Auto dismiss success flash after 6 seconds
-        if (flash.classList.contains('flash--success')) {
-            setTimeout(function () {
-                if (flash.parentElement) {
-                    flash.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-                    flash.style.opacity = '0';
-                    flash.style.transform = 'translateY(-6px)';
-                    setTimeout(function () {
-                        flash.remove();
-                    }, 300);
-                }
-            }, 6000);
+        // Success and info hide after 5 s (paused while hovered or focused);
+        // errors and warnings stay until closed.
+        if (flash.classList.contains('flash--success') || flash.classList.contains('flash--info')) {
+            let timer = null;
+            const hide = function () {
+                if (!flash.parentElement) return;
+                flash.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                flash.style.opacity = '0';
+                flash.style.transform = 'translateY(-6px)';
+                setTimeout(function () { flash.remove(); }, 300);
+            };
+            const start = function () { clearTimeout(timer); timer = setTimeout(hide, 5000); };
+            const stop  = function () { clearTimeout(timer); };
+            flash.addEventListener('mouseenter', stop);
+            flash.addEventListener('mouseleave', start);
+            flash.addEventListener('focusin', stop);
+            flash.addEventListener('focusout', start);
+            start();
         }
     });
 

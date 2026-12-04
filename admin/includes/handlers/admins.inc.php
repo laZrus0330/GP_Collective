@@ -92,7 +92,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
             log_activity($pdo, 'admin_created', 'admin', $new_id, "Created admin account '{$username}' ({$full_name}) as {$role} for CSU {$campus}.");
 
-            flash_set('success', "Administrator account for {$full_name} ({$username}) was created successfully.");
+            flash_set('success', "Admin account \"{$username}\" created.");
             redirect('admins.php');
 
         } catch (Exception $e) {
@@ -141,7 +141,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             log_activity($pdo, 'invite_generated', 'admin', $inv_id, "Generated moderator invite link for CSU {$campus} (expires {$expires_at}).");
 
             $_SESSION['new_invite_token'] = $token;
-            flash_set('success', "Moderator invitation link generated! (Valid for {$hours} hours)");
+            flash_set('success', "Invite link created. It works for {$hours} hours.");
             redirect('admins.php');
 
         } catch (Exception $e) {
@@ -160,7 +160,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $stmt->execute([$inv_id]);
 
                 log_activity($pdo, 'invite_revoked', 'admin', $inv_id, "Revoked unused invitation token ID #{$inv_id}.");
-                flash_set('success', 'Invitation link was successfully revoked and can no longer be used.');
+                flash_set('success', 'Invite link revoked. It can no longer be used.');
             } catch (Exception $e) {
                 flash_set('error', "We couldn't revoke the invite link. Please try again.");
             }
@@ -209,7 +209,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
             log_activity($pdo, 'admin_updated', 'admin', $target_id, "Updated details for admin '{$target_admin['username']}' (Role: {$role}, Campus: {$campus}).");
 
-            flash_set('success', "Administrator '{$target_admin['username']}' updated successfully.");
+            flash_set('success', "Admin account \"{$target_admin['username']}\" saved.");
             redirect('admins.php');
 
         } catch (Exception $e) {
@@ -253,7 +253,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
             log_activity($pdo, 'admin_password_reset', 'admin', $target_id, "Administrative password reset performed for '{$u_row['username']}'.");
 
-            flash_set('success', "Password for administrator '{$u_row['username']}' was reset successfully.");
+            flash_set('success', "Password reset for \"{$u_row['username']}\".");
             redirect('admins.php');
 
         } catch (Exception $e) {
@@ -302,7 +302,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
             log_activity($pdo, $log_act, 'admin', $target_id, "Administrator '{$target['username']}' account was {$label}.");
 
-            flash_set('success', "Administrator '{$target['username']}' has been {$label}.");
+            flash_set('success', "Admin account \"{$target['username']}\" {$label}.");
             redirect('admins.php');
 
         } catch (Exception $e) {

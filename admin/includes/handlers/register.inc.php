@@ -172,7 +172,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $invite_valid) {
 
                     $pdo->commit();
 
-                    flash_set('success', 'Your Moderator account has been created successfully! You can now sign in.');
+                    flash_set('success', 'Your moderator account is ready. You can now sign in.');
                     header("Location: login.php");
                     exit();
                 }

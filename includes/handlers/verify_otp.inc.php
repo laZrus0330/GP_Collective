@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     send_otp_email($email, $newCode, $purpose, $fullName);
                     log_event($pdo, 'otp_resend', 'user', $userId, $email, ['purpose' => $purpose]);
 
-                    flash_set('success', 'A fresh 6-digit verification code has been dispatched to your school email.');
+                    flash_set('info', 'We sent a new code to ' . mask_email($email) . '.');
                     header('Location: verify_otp.php');
                     exit();
                 }
@@ -126,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             unset($_SESSION['pending_otp']);
 
-                            flash_set('success', 'Account verified successfully! Welcome to GP Collective.');
+                            flash_set('success', 'Your account is verified. Welcome to GP Collective.');
                             header('Location: index.php');
                             exit();
                         } else {
@@ -167,7 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             unset($_SESSION['pending_otp']);
                             log_event($pdo, 'login_success', 'user', $user['id'], $user['email']);
 
-                            flash_set('success', 'Welcome back, ' . htmlspecialchars($user['full_name']) . '!');
+                            flash_set('success', 'Welcome back, ' . $user['full_name'] . '.');
                             header('Location: index.php');
                             exit();
                         } else {

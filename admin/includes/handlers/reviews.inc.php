@@ -39,7 +39,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $upd = $pdo->prepare('UPDATE reviews SET is_hidden = ? WHERE id = ?');
             $upd->execute([$new_hidden, $review_id]);
 
-            $action_label = $new_hidden === 1 ? 'hidden' : 'restored to visible';
+            $action_label = $new_hidden === 1 ? 'hidden' : 'visible';
             $log_key      = $new_hidden === 1 ? 'review_hidden' : 'review_unhidden';
 
             log_activity(
@@ -50,7 +50,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 "Review #{$review_id} for '{$rev['product_name']}' by {$rev['reviewer_name']} is now {$action_label}."
             );
 
-            flash_set('success', "Review #{$review_id} has been {$action_label}.");
+            flash_set('success', "Review #{$review_id} is now {$action_label}.");
         } catch (PDOException $e) {
             error_log('[GP Collective] Review toggle error: ' . $e->getMessage());
             flash_set('error', "We couldn't change the review's visibility. Please try again.");
@@ -74,7 +74,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $del->execute([$review_id]);
 
                 log_activity($pdo, 'review_deleted', 'review', $review_id, "Permanently purged review #{$review_id}.");
-                flash_set('success', "Review #{$review_id} was permanently removed.");
+                flash_set('success', "Review #{$review_id} deleted.");
             }
         } catch (PDOException $e) {
             error_log('[GP Collective] Review delete error: ' . $e->getMessage());

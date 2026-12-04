@@ -75,7 +75,7 @@ function send_password_changed_alert(PDO $pdo, array $user): bool
     if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) { return false; }
 
     $body = "<h2>Your password was changed</h2>"
-          . "<p>Your password was successfully changed at " . date('Y-m-d H:i:s T') . ".</p>";
+          . "<p>Your password was changed at " . date('Y-m-d H:i:s T') . ".</p>";
     $ok = send_email($to, (string)($user['full_name'] ?? 'User'), 'Your password was changed', $body);
     log_event($pdo, 'alert_email_sent', 'user', $uid, $to, ['reason' => 'password_changed']);
     return $ok;

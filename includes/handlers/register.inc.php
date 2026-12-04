@@ -358,7 +358,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         'full_name' => $full_name,
                     ];
 
-                    flash_set('info', 'We sent a 6-digit verification code to your school email. Please enter it below to activate your account.');
+                    flash_set('info', 'Enter the code to activate your account.');
                     header("Location: verify_otp.php");
                     exit();
                 }

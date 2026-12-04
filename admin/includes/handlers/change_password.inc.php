@@ -79,11 +79,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 // Send security notification email
                 $noticeHtml = "<p>Hello " . htmlspecialchars($adminName) . ",</p>"
-                            . "<p>Your GP Collective administrator account password was successfully changed on " . date('M j, Y g:i A') . ".</p>"
+                            . "<p>Your GP Collective administrator account password was changed on " . date('M j, Y g:i A') . ".</p>"
                             . "<p>If you did not make this change, please report this incident immediately to the system administrator.</p>";
                 send_email($adminEmail, $adminName, 'Security Notice: Administrator Password Changed', $noticeHtml);
 
-                flash_set('success', 'Your password has been changed successfully.');
+                flash_set('success', 'Password changed.');
                 header('Location: change_password.php');
                 exit();
             }

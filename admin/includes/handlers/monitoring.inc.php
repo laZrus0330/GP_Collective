@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (!empty($identifier)) {
             manual_unlock($pdo, $actorType, $identifier, $adminId);
-            flash_set('success', "Account {$identifier} unlocked successfully.");
+            flash_set('success', "Account \"{$identifier}\" unlocked.");
         }
         header('Location: monitoring.php');
         exit();

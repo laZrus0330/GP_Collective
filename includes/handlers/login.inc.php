@@ -118,7 +118,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                             'full_name'  => $user['full_name'],
                             'purpose'    => 'registration',
                         ];
-                        flash_set('info', 'Please verify your official school email to complete account activation.');
+                        flash_set('info', "Your account isn't activated yet. Enter the code to activate it.");
                         header('Location: verify_otp.php');
                         exit();
                     } else {
@@ -139,7 +139,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                             'purpose'    => 'login',
                         ];
 
-                        flash_set('info', 'We sent a 6-digit verification code to your school email. Please enter it below to complete sign in.');
+                        flash_set('info', 'Enter the code to finish signing in.');
                         header('Location: verify_otp.php');
                         exit();
                     }

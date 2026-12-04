@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // Send owner alert: "Your password was changed" (handbook §9)
                     send_password_changed_alert($pdo, $user);
 
-                    flash_set('success', 'Your password has been changed successfully.');
+                    flash_set('success', 'Password changed.');
                     header('Location: change_password.php');
                     exit();
                 }

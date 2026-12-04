@@ -177,6 +177,32 @@ code", "Guard" or "transition".
 | U3.5 | **Toasts vanish after 2.8 s** regardless of length. | `script.js` | About 4 s, plus 1 s per 10 words, and pause while hovered. |
 | U3.6 | **Admin success flashes stay until closed.** | `admin.css` / `script.js` | Auto-hide success and info after about 5 s; keep errors and warnings until dismissed. |
 
+**Status (2026-12-04): done.**
+
+- U3.1: every success flash is short and past tense, with names in straight
+  double quotes: "Category "Hoodies" created.", "Product "X" saved.",
+  "Order GP-1042 marked as ready for pickup." (an order edit that only adds a
+  note or payment change says "Order … saved."). No "successfully", no "!".
+- U3.2: no internal words left. The OTP pages already say "We sent a 6-digit
+  code to j***h@…", so the banner above them now says why instead of
+  repeating it ("Enter the code to finish signing in." / "…to activate your
+  account." / "…to reset your password."). Resend says "We sent a new code
+  to j***h@…" as info, not success. The global reset says "Everyone has been
+  signed out, including students and admins." The admin OTP subtitle matches
+  the storefront one.
+- Also fixed: the storefront "Welcome back" message escaped the name twice
+  (a name with "&" showed "&amp;"); render_alert() already escapes.
+  Password-change emails no longer say "successfully".
+- U3.3–U3.5: `showToast(msg, type)` takes success | danger | warning | info
+  with the alert icons and a coloured edge. The toast container is an
+  `aria-live="polite"` region created on page load; errors and warnings use
+  `role="alert"`. Toasts last 4 s plus 1 s per 10 words, pause on hover or
+  focus, and have a close button.
+- U3.6: admin success and info flashes hide after 5 s (paused on hover or
+  focus); errors and warnings stay until closed.
+- Not done: admin pages have no toasts (they don't load `script.js`), so
+  there is no admin live region beyond the flashes' own roles.
+
 ---
 
 ## Phase U4: Empty states

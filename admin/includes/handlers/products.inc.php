@@ -152,7 +152,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
             log_activity($pdo, 'product_created', 'product', $new_id, "Created product '{$name}' at " . format_currency($price) . " (Stock: {$stock}).");
 
-            flash_set('success', "Product '{$name}' successfully added to catalog.");
+            flash_set('success', "Product \"{$name}\" added.");
             redirect('products.php');
 
         } catch (Exception $e) {
@@ -240,7 +240,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 "Updated product '{$name}'. Price: " . format_currency($price) . ", Stock: {$stock} (was {$current_prod['stock_quantity']})."
             );
 
-            flash_set('success', "Product '{$name}' was updated successfully.");
+            flash_set('success', "Product \"{$name}\" saved.");
             redirect('products.php');
 
         } catch (Exception $e) {
@@ -265,7 +265,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $upd->execute([$new_stock, $product_id]);
 
                 log_activity($pdo, 'product_stock_adjusted', 'product', $product_id, "Stock adjusted for '{$prod['name']}': {$prod['stock_quantity']} → {$new_stock}.");
-                flash_set('success', "Stock updated for '{$prod['name']}' to {$new_stock}.");
+                flash_set('success', "Stock for \"{$prod['name']}\" set to {$new_stock}.");
             }
         } catch (Exception $e) {
             error_log('[GP Collective] Stock adjustment error: ' . $e->getMessage());
@@ -289,7 +289,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
                 $label = $new_state === 1 ? 'visible' : 'hidden';
                 log_activity($pdo, 'product_visibility_toggled', 'product', $product_id, "Product '{$prod['name']}' is now {$label}.");
-                flash_set('success', "Product '{$prod['name']}' is now {$label}.");
+                flash_set('success', "Product \"{$prod['name']}\" is now {$label}.");
             }
         } catch (Exception $e) {
             error_log('[GP Collective] Toggle visibility error: ' . $e->getMessage());
@@ -311,7 +311,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $upd->execute([$product_id]);
 
                 log_activity($pdo, 'product_archived', 'product', $product_id, "Archived product '{$prod['name']}'.");
-                flash_set('success', "Product '{$prod['name']}' was archived.");
+                flash_set('success', "Product \"{$prod['name']}\" archived.");
             }
         } catch (Exception $e) {
             error_log('[GP Collective] Archive error: ' . $e->getMessage());
@@ -333,7 +333,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $upd->execute([$product_id]);
 
                 log_activity($pdo, 'product_restored', 'product', $product_id, "Restored product '{$prod['name']}' to active catalog.");
-                flash_set('success', "Product '{$prod['name']}' restored successfully.");
+                flash_set('success', "Product \"{$prod['name']}\" restored.");
             }
         } catch (Exception $e) {
             error_log('[GP Collective] Restore error: ' . $e->getMessage());
@@ -374,7 +374,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $del->execute([$product_id]);
 
                 log_activity($pdo, 'product_deleted_permanently', 'product', $product_id, "Permanently purged product '{$prod['name']}'.");
-                flash_set('success', "Product '{$prod['name']}' permanently removed.");
+                flash_set('success', "Product \"{$prod['name']}\" deleted.");
             }
         } catch (Exception $e) {
             error_log('[GP Collective] Product permanent delete error: ' . $e->getMessage());

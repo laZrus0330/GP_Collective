@@ -231,7 +231,7 @@ function updateStrengthMeter(input, prefix) {
             cart.push({ id, name, price: parseFloat(price), variant: variant || 'Standard', qty: 1 });
         }
         saveCart();
-        showToast(`Added "${name}" to cart!`);
+        showToast(`Added "${name}" to cart.`);
         openCartDrawer();
     };
 
@@ -249,7 +249,7 @@ function updateStrengthMeter(input, prefix) {
         if (cart[index]) {
             cart.splice(index, 1);
             saveCart();
-            showToast('Item removed from cart');
+            showToast('Removed from cart.');
         }
     };
 
@@ -267,25 +267,62 @@ function updateStrengthMeter(input, prefix) {
         if (backdrop) backdrop.classList.remove('active');
     };
 
-    window.showToast = function(msg) {
+    // One live region for every toast on the page. It must exist before a
+    // toast is added, or screen readers skip the first message.
+    function toastContainer() {
         let container = document.getElementById('toast-container');
         if (!container) {
             container = document.createElement('div');
             container.id = 'toast-container';
             container.className = 'toast-container';
+            container.setAttribute('aria-live', 'polite');
+            container.setAttribute('aria-atomic', 'false');
             document.body.appendChild(container);
         }
+        return container;
+    }
+
+    const TOAST_ICONS = { success: 'check-circle', danger: 'alert-circle', warning: 'alert-triangle', info: 'info' };
+
+    /**
+     * Show a short message in the corner. type: success | danger | warning | info
+     * (same types and icons as .alert). It stays about 4 s plus 1 s per 10 words,
+     * and waits while the pointer or keyboard focus is on it.
+     */
+    window.showToast = function(msg, type = 'success') {
+        if (type === 'error') type = 'danger';
+        if (!TOAST_ICONS[type]) type = 'info';
+
+        const container = toastContainer();
         const toast = document.createElement('div');
-        toast.className = 'toast';
-        toast.innerHTML = `<i data-lucide="check-circle" width="16" height="16"></i> <span>${escapeHTML(msg)}</span>`;
+        toast.className = `toast toast--${type}`;
+        // Errors and warnings interrupt; success and info wait their turn.
+        toast.setAttribute('role', (type === 'danger' || type === 'warning') ? 'alert' : 'status');
+        toast.innerHTML = `<i data-lucide="${TOAST_ICONS[type]}" width="16" height="16"></i>`
+            + `<span class="toast__message">${escapeHTML(msg)}</span>`
+            + `<button type="button" class="toast__close" aria-label="Dismiss message">&times;</button>`;
         container.appendChild(toast);
         if (window.lucide) lucide.createIcons();
 
-        setTimeout(() => {
-            toast.style.opacity = '0';
-            toast.style.transition = 'opacity 0.3s ease';
+        const words = String(msg).trim().split(/\s+/).length;
+        let remaining = 4000 + Math.floor(words / 10) * 1000;
+        let timer = null;
+        let startedAt = 0;
+
+        const dismiss = () => {
+            clearTimeout(timer);
+            toast.classList.add('toast--leaving');
             setTimeout(() => toast.remove(), 300);
-        }, 2800);
+        };
+        const start = () => { clearTimeout(timer); startedAt = Date.now(); timer = setTimeout(dismiss, remaining); };
+        const pause = () => { clearTimeout(timer); remaining -= Date.now() - startedAt; };
+
+        toast.addEventListener('mouseenter', pause);
+        toast.addEventListener('mouseleave', start);
+        toast.addEventListener('focusin', pause);
+        toast.addEventListener('focusout', start);
+        toast.querySelector('.toast__close').addEventListener('click', dismiss);
+        start();
     };
 
     window.filterCategory = function(catName, btn) {
@@ -392,6 +429,7 @@ function updateStrengthMeter(input, prefix) {
 
     // Initialize cart state on load
     document.addEventListener('DOMContentLoaded', () => {
+        toastContainer();
         updateCartUI();
     });
 })();

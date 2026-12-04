@@ -2414,6 +2414,34 @@ textarea.form-control {
     gap: 0.6rem;
     border-left: 4px solid var(--gold);
     animation: slideUp 0.3s ease;
+    transition: opacity 0.3s ease;
+    max-width: min(380px, calc(100vw - 48px));
+}
+
+.toast--success { border-left-color: #6FCF5B; }
+.toast--danger  { border-left-color: #F87171; }
+.toast--warning { border-left-color: #FCD34D; }
+.toast--info    { border-left-color: #7DD3FC; }
+.toast--leaving { opacity: 0; }
+
+.toast__message { flex: 1; }
+
+.toast__close {
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 1.15rem;
+    line-height: 1;
+    padding: 0 0 0 0.25rem;
+    opacity: 0.6;
+    cursor: pointer;
+}
+
+.toast__close:hover,
+.toast__close:focus-visible { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+    .toast { animation: none; }
 }
 
 @keyframes slideUp {

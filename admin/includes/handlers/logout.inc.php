@@ -46,6 +46,6 @@ if (empty($_SESSION['user_id'])) {
     destroy_session();
 }
 
-flash_set('info', 'You have been safely logged out of the admin portal.');
+flash_set('info', 'You are signed out.');
 header('Location: login.php');
 exit();
