@@ -11,6 +11,11 @@
  * and the script exits non-zero if any case fails.
  */
 declare(strict_types=1);
+// CLI only: these tests write to the live database (handbook test harness).
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Access denied: run this test from the command line.');
+}
 
 require_once __DIR__ . '/../config/security_config.php';
 require_once __DIR__ . '/../includes/services/validators.php';

@@ -11,7 +11,7 @@ Per handbook §12 and §19.3/S1–S11. Each row: threat → vulnerability → co
 | Cross-site scripting (XSS) | Unescaped rendering | `e()` on all output; dashboard escapes attacker strings; manual `<script>alert(1)</script>` test | C | browser console injection test |
 | Credential stuffing via username enumeration | Same page/message leaks account existence | Identical messages for wrong username/password; simulated delay | C | compare in browser |
 | Credential stuffing — password guessing at too high a rate | Rate of guesses | IP block (10 failures / 10 min → 10-min block), per-account lockout, captcha adaptive | C | `php scripts/monitor.php` (seebelow); manual |
-| Session fixation / cookie theft | Session ID reuse after login | `session_regenerate_id()` on login; strict session mode; HttpOnly + SameSite=Lax; idle 15 min for users (30 admin); logout destroys | C | reload after login |
+| Session fixation / cookie theft | Session ID reuse after login | `session_regenerate_id()` on login; strict session mode; HttpOnly + SameSite=Lax; idle 15 min for users and admins; logout destroys | C | reload after login |
 | Account-specific password reuse attacks | Stale, old passwords | Last-3 password history; `tests/test_password_history.php` | C | reuse attempt |
 | Bot spam / credential harvesting via forms | Automated fills | Honeypot field (`website`), CAPTCHA (server-verified) on registration, login, forgot | C | delete field with browser tools |
 | Tampering of the activity log | Log is the only record of compromise | Append-only: no DELETE/UPDATE (grep-verified; `monitor.php` no longer deletes); dashboard read-only UI (no edit buttons) | I | curl for DELETE; UI inspection |

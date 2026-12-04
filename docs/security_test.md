@@ -13,13 +13,13 @@ This document provides a systematic verification guide for testing the complete 
 | **TC-03** | Phase 2: Privacy Notice | RA 10173 consent requirement | Registration cannot proceed without `#reg-privacy-consent` checked; records consent timestamp & IP. |
 | **TC-04** | Phase 2: Privacy Policy | Public compliance page | `privacy.php` renders cleanly with official CSU GP Collective branding and data protection officer info. |
 | **TC-05** | Phase 3: Mailer | Offline dev mail logging | OTP emails write to `uploads/mail_logs/outbox.log` when SMTP server is unreachable. |
-| **TC-06** | Phase 3: OTP Engine | Cryptographic hashing & cooldown | OTP stored as bcrypt hash; 60s cooldown enforced between resends; auto-expires in 10 mins. |
+| **TC-06** | Phase 3: OTP Engine | Cryptographic hashing & cooldown | OTP stored as bcrypt hash; 60s cooldown enforced between resends; auto-expires in 5 mins. |
 | **TC-07** | Phase 4: GD CAPTCHA | Distortion challenge & reload | `captcha.php` renders noise/lines image; changes code on click; validates case-insensitively. |
-| **TC-08** | Phase 4: Lockout Shield | Brute-force account freezing | 5 failed attempts locks customer for 15 mins; 4 failed attempts locks admin for 30 mins. |
-| **TC-09** | Phase 4: Admin Controls | Live threshold adjustment | Super Admin updates thresholds in `admin/security_settings.php`; persists to DB immediately. |
+| **TC-08** | Phase 4: Lockout Shield | Brute-force account freezing | 3 consecutive failures lock the account for 15 s, 6 for 30 s, 9 for 60 s (students and admins). 10 failures from one IP in 10 min block that IP for 10 min. |
+| **TC-09** | Phase 4: Admin Controls | Settings page | `admin/security_settings.php` shows the fixed lockout ladder and IP block read-only; the CAPTCHA trigger and idle timeouts save to the DB immediately. |
 | **TC-10** | Phase 5: Customer 2FA | Two-step customer login | Successful password navigates to `verify_otp.php`; correct OTP initializes full session in `index.php`. |
 | **TC-11** | Phase 5: Admin 2FA | Two-step admin login | Admin password navigates to `admin/verify_otp.php`; OTP initializes admin session in `overview.php`. |
-| **TC-12** | Phase 6: Password Policy | CSU complexity validation | Passwords $< 10$ chars or lacking uppercase, lowercase, digit, or symbol are rejected. |
+| **TC-12** | Phase 6: Password Policy | CSU complexity validation | Passwords shorter than 8 or longer than 64 chars, or lacking uppercase, lowercase, digit, or symbol, are rejected. |
 | **TC-13** | Phase 6: Anti-Enumeration | Password reset response | `forgot_password.php` gives identical confirmation message regardless of whether identifier exists. |
 | **TC-14** | Phase 6: Password Change | Current password & reuse check | Rejects wrong current password; rejects new password matching current password; dispatches email alert. |
 | **TC-15** | Phase 7: Idle Timeout | Dynamic inactivity expiration | Inactivity exceeding `session_timeout_*` destroys session and redirects with warning alert. |
@@ -56,9 +56,9 @@ This document provides a systematic verification guide for testing the complete 
 ### Test 3: Brute-Force Lockout & CAPTCHA Escalation (Phase 4)
 1. On [`login.php`](http://localhost/GP_Collective/login.php), enter a valid email and intentionally incorrect passwords.
 2. After 2 failed attempts:
-   - **Expected:** CAPTCHA challenge box dynamically appears on the form.
-3. After 5 failed attempts:
-   - **Expected:** Account freezes. Login form returns: *"Account temporarily locked due to excessive failed attempts. Try again in 15 minutes or contact support."*
+   - **Expected:** CAPTCHA challenge box appears, and the "Forgot Password? Reset Here" link shows.
+3. After 3 failed attempts:
+   - **Expected:** Account locks for 15 seconds. The page shows a live countdown and disables the sign-in button. After 6 failures the lock is 30 s, after 9 it is 60 s.
 4. Sign in to [`admin/security_settings.php`](http://localhost/GP_Collective/admin/security_settings.php) as Super Admin.
 5. Locate the locked account in the **Active Lockouts** table and click **Unlock Now**.
 6. **Expected:** Account is immediately unfrozen and student can sign in again.
@@ -73,7 +73,7 @@ This document provides a systematic verification guide for testing the complete 
 5. Enter a real registered account and solve CAPTCHA.
 6. Verify OTP on `verify_otp.php` to access `reset_password.php`.
 7. Attempt setting new password to `simplepassword` or `Test12345`.
-8. **Expected:** Rejected with specific policy violations (requires $\ge 10$ chars, uppercase, lowercase, number, symbol).
+8. **Expected:** Rejected with specific policy violations (requires 8–64 chars, uppercase, lowercase, number, symbol).
 9. Supply compliant password `CampusSecure2026#` $\rightarrow$ password updates successfully.
 
 ---

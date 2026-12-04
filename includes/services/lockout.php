@@ -346,46 +346,42 @@ function get_active_lockouts(PDO $pdo): array
     $lockouts = [];
     $now = time();
 
-    foreach (['user', 'admin'] as $actor) {
-        $enabled = get_security_setting($pdo, "lockout_enabled_{$actor}s", '1');
-        if ($enabled === '0') {
-            continue;
-        }
+    try {
+        // Only identifiers with a failure inside the longest tier can still be
+        // locked; get_lockout_status() then applies the same ladder as log-in.
+        $stmt = $pdo->prepare(
+            'SELECT actor_type, identifier_attempted
+             FROM login_attempts
+             WHERE success = 0 AND attempted_at >= (CURRENT_TIMESTAMP - INTERVAL ? SECOND)
+             GROUP BY actor_type, identifier_attempted'
+        );
+        $stmt->execute([lockout_tier_seconds(3)]);
+        $ipStmt = $pdo->prepare(
+            'SELECT ip_address FROM login_attempts
+             WHERE actor_type = ? AND identifier_attempted = ? AND success = 0
+             ORDER BY attempted_at DESC, id DESC LIMIT 1'
+        );
 
-        $maxAttempts     = (int) get_security_setting($pdo, "lockout_max_attempts_{$actor}s", $actor === 'admin' ? '4' : '5');
-        $windowMinutes   = (int) get_security_setting($pdo, "lockout_window_{$actor}s", '15');
-        $durationMinutes = (int) get_security_setting($pdo, "lockout_duration_{$actor}s", $actor === 'admin' ? '30' : '15');
-
-        $sql = 'SELECT identifier_attempted, ip_address, COUNT(*) as fail_count, MAX(attempted_at) as last_attempt
-                FROM login_attempts
-                WHERE actor_type = ?
-                  AND success = 0
-                  AND attempted_at >= (CURRENT_TIMESTAMP - INTERVAL ' . (int)$windowMinutes . ' MINUTE)
-                GROUP BY identifier_attempted, ip_address
-                HAVING fail_count >= ?';
-
-        try {
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute([$actor, $maxAttempts]);
-            while ($row = $stmt->fetch()) {
-                $lastAttemptTime = strtotime((string)$row['last_attempt']);
-                $expiresTime     = $lastAttemptTime + ($durationMinutes * 60);
-
-                if ($expiresTime > $now) {
-                    $lockouts[] = [
-                        'actor_type'        => $actor,
-                        'identifier'        => $row['identifier_attempted'],
-                        'fail_count'        => (int) $row['fail_count'],
-                        'last_attempt'      => $row['last_attempt'],
-                        'expires_at'        => date('Y-m-d H:i:s', $expiresTime),
-                        'ip_address'        => $row['ip_address'],
-                        'remaining_seconds' => $expiresTime - $now,
-                    ];
-                }
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $actor  = (string) $row['actor_type'];
+            $ident  = (string) $row['identifier_attempted'];
+            $status = get_lockout_status($pdo, $actor, $ident);
+            if (!$status['locked']) {
+                continue;
             }
-        } catch (PDOException $e) {
-            error_log('[GP Collective] get_active_lockouts error: ' . $e->getMessage());
+            $ipStmt->execute([$actor, $ident]);
+            $lockouts[] = [
+                'actor_type'        => $actor,
+                'identifier'        => $ident,
+                'fail_count'        => (int) $status['failures'],
+                'last_attempt'      => $status['last_failure'],
+                'expires_at'        => date('Y-m-d H:i:s', $now + (int) $status['retry_after']),
+                'ip_address'        => (string) ($ipStmt->fetchColumn() ?: ''),
+                'remaining_seconds' => (int) $status['retry_after'],
+            ];
         }
+    } catch (PDOException $e) {
+        error_log('[GP Collective] get_active_lockouts error: ' . $e->getMessage());
     }
 
     return $lockouts;

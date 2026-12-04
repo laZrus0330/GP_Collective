@@ -36,7 +36,7 @@ All student accounts have the same 3 default security questions set (3/3). Answe
 1. **Admin:** sign in at `admin/login.php` with `admin@carsu.edu.ph` / `Admin123!`.
 2. **Student:** sign in at `login.php` with any `student01`–`student10` account above.
 3. **Forgot/reset:** use a student account, answer the 3 default questions (`Blue`, `Alex`, `Maria`), then complete OTP/reset.
-4. **Lockout:** 3 failed logins shows countdown/forgot link; higher tiers apply per handbook.
+4. **Lockout:** 2 failed log-ins show the “Forgot Password?” link; 3 lock the account for 15 s, 6 for 30 s, 9 for 60 s (see `docs/SECURITY_VALUES.md`).
 
 **Where to look:** OTPs are dispatched via SMTP or logged to `uploads/mail_logs/outbox.log` (offline fallback), which stores redacted codes.
 

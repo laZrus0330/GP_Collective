@@ -1,51 +1,14 @@
 <?php require_once __DIR__ . '/includes/handlers/register.inc.php'; ?>
 
-<?php
-// Handrail helper: renders the handbook §4.10 per-field error under each field.
-function regFieldError(string $field): string
-{
-    global $field_errors;
-    if (empty($field_errors[$field])) { return ''; }
-    $html = '';
-    foreach ($field_errors[$field] as $msg) {
-        $html .= '<div class="field-error-msg is-visible" role="alert"><i data-lucide="alert-circle" style="color:var(--danger-color,#DC2626)"></i><span>' . htmlspecialchars($msg) . '</span></div>';
-    }
-    return $html;
-}
-
-// Maps a validation key to the input it belongs to, for the error summary links.
-function regFieldAnchor(string $field): string
-{
-    $map = [
-        'first_name' => 'reg-first-name', 'middle_name' => 'reg-middle-name',
-        'family_name' => 'reg-family-name', 'name_ext' => 'reg-name-ext',
-        'username' => 'reg-username', 'birthdate' => 'reg-birthdate',
-        'purok' => 'reg-purok', 'barangay' => 'reg-barangay',
-        'municipality' => 'reg-municipality', 'province' => 'reg-province',
-        'country' => 'reg-country', 'zip_code' => 'reg-zip',
-        'contact_number' => 'reg-contact-number',
-        'year_level' => 'reg-year-level',
-        'security_questions' => 'reg-security-q-a',
-        'security_answer_a' => 'reg-security-answer-a',
-        'security_answer_b' => 'reg-security-answer-b',
-        'security_answer_c' => 'reg-security-answer-c',
-    ];
-    return $map[$field] ?? '';
-}
-?>
 
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Account — GP Collective</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="assets/css/styles.css">
-</head>
+<?php
+$page_title      = 'Create Account — GP Collective';
+$page_fonts      = ['Inter:wght@400;500;600;700', 'Playfair+Display:wght@700'];
+$page_stylesheet = 'assets/css/styles.css';
+require __DIR__ . '/includes/views/head.php';
+?>
 <body>
 <div class="auth-layout">
 
@@ -74,34 +37,10 @@ function regFieldAnchor(string $field): string
 
                 <!-- ── Role Toggle removed: student registration only (faculty flow pending) ── -->
 
-                <?php if (!empty($error_message)): ?>
-                    <div class="alert alert-danger">
-                        <i data-lucide="alert-circle" width="17" height="17"></i>
-                        <span><?php echo htmlspecialchars($error_message); ?></span>
-                    </div>
-                <?php endif; ?>
+                <?php render_alert('danger', $error_message ?? ''); ?>
 
-                <?php if (!empty($field_errors)): ?>
-                    <div class="alert alert-danger" role="alert" style="align-items:flex-start;">
-                        <i data-lucide="alert-circle" width="17" height="17" style="margin-top:2px;"></i>
-                        <div>
-                            <strong>Please fix the following:</strong>
-                            <ul style="margin:0.4rem 0 0 1rem;padding:0;line-height:1.5;">
-                                <?php foreach ($field_errors as $field => $messages): ?>
-                                    <?php $anchor = regFieldAnchor((string)$field); ?>
-                                    <li>
-                                        <?php if ($anchor !== ''): ?><a href="#<?= htmlspecialchars($anchor) ?>" style="color:inherit;text-decoration:underline;"><?php endif; ?>
-                                        <?= htmlspecialchars(ucwords(str_replace('_', ' ', (string)$field))) ?>
-                                        <?php if ($anchor !== ''): ?></a><?php endif; ?>
-                                        — <?= htmlspecialchars((string)($messages[0] ?? '')) ?>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                        </div>
-                    </div>
-                <?php endif; ?>
 
-                <form action="register.php" method="POST" id="register-form" novalidate>
+                <form action="register.php" method="POST" id="register-form" novalidate data-validate-form>
                     <?= csrf_field() ?>
                     <!-- Honeypot for spam bots -->
                     <div style="display:none;" aria-hidden="true">
@@ -116,95 +55,88 @@ function regFieldAnchor(string $field): string
 
                                 <!-- First Name -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-first-name"><i data-lucide="user"></i> First Name <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-first-name"><i data-lucide="user"></i> First Name <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="first_name" id="reg-first-name" class="form-control"
+                                        <input type="text" name="first_name" id="reg-first-name" data-validate="name" data-label="First Name" class="form-control"
                                             placeholder="Juan" maxlength="50" required
                                             value="<?php echo htmlspecialchars($first_name); ?>">
                                     </div>
-                                    <?= regFieldError('first_name') ?>
-                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.25rem;">Letters only, 2–50 chars, Title Case</small>
+                                    <?php field_error('reg-first-name', $field_errors['first_name'] ?? []); ?>
+                                    <small class="u-field-hint">Letters only, 2–50 chars, Title Case</small>
                                 </div>
 
                                 <!-- Middle Name (optional) -->
                                 <div class="form-group">
                                     <label class="form-label" for="reg-middle-name"><i data-lucide="user-2"></i> Middle Name <span style="color:var(--text-secondary);">optional</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="middle_name" id="reg-middle-name" class="form-control"
+                                        <input type="text" name="middle_name" id="reg-middle-name" data-validate="name" data-label="Middle Name" class="form-control"
                                             placeholder="Del" maxlength="50"
                                             value="<?php echo htmlspecialchars($middle_name); ?>">
                                     </div>
-                                    <?= regFieldError('middle_name') ?>
+                                    <?php field_error('reg-middle-name', $field_errors['middle_name'] ?? []); ?>
                                 </div>
 
                                 <!-- Family Name -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-family-name"><i data-lucide="user-round"></i> Family Name <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-family-name"><i data-lucide="user-round"></i> Family Name <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="family_name" id="reg-family-name" class="form-control"
+                                        <input type="text" name="family_name" id="reg-family-name" data-validate="name" data-label="Family Name" class="form-control"
                                             placeholder="Dela Cruz" maxlength="50" required
                                             value="<?php echo htmlspecialchars($family_name); ?>">
                                     </div>
-                                    <?= regFieldError('family_name') ?>
+                                    <?php field_error('reg-family-name', $field_errors['family_name'] ?? []); ?>
                                 </div>
 
                                 <!-- Name Extension -->
                                 <div class="form-group">
                                     <label class="form-label" for="reg-name-ext"><i data-lucide="pencil-line"></i> Name Extension <span style="color:var(--text-secondary);">optional</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="name_ext" id="reg-name-ext" class="form-control"
+                                        <input type="text" name="name_ext" id="reg-name-ext" data-validate="name-ext" data-label="Name Extension" class="form-control"
                                             placeholder="Jr., Sr., I, II, III, IX, X" maxlength="10"
                                             value="<?php echo htmlspecialchars($name_ext); ?>">
                                     </div>
-                                    <?= regFieldError('name_ext') ?>
+                                    <?php field_error('reg-name-ext', $field_errors['name_ext'] ?? []); ?>
                                 </div>
 
                                 <!-- Birthdate -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-birthdate"><i data-lucide="calendar-calendar"></i> Birthdate <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-birthdate"><i data-lucide="calendar"></i> Birthdate <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="date" name="birthdate" id="reg-birthdate" class="form-control"
+                                        <input type="date" name="birthdate" id="reg-birthdate" data-validate="birthdate" data-label="Birthdate" class="form-control"
                                             required value="<?php echo htmlspecialchars($birthdate); ?>">
                                     </div>
-                                    <div class="field-error-msg" id="reg-age-error" style="display:none;"><i data-lucide="alert-circle"></i><span id="reg-age-error-text"></span></div>
-                                    <?= regFieldError('birthdate') ?>
+                                    <?php field_error('reg-birthdate', $field_errors['birthdate'] ?? []); ?>
                                 </div>
 
                                 <!-- Student ID -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-student-id"><i data-lucide="credit-card"></i> Student ID <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-student-id"><i data-lucide="credit-card"></i> Student ID <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="id_number" id="reg-student-id" class="form-control"
+                                        <input type="text" name="id_number" id="reg-student-id" required data-validate="student-id" data-label="Student ID" class="form-control"
                                             placeholder="e.g. 1234-1234 or 123-12345"
                                             value="<?php echo htmlspecialchars($id_number); ?>">
                                     </div>
-                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.25rem;">Format: 4-4 digits (e.g. 2020-0001) or 3-5 digits (e.g. 020-00001)</small>
-                                    <div class="field-error-msg" id="reg-student-id-error">
-                                        <i data-lucide="alert-circle"></i>
-                                        <span>ID Number must follow the format 0000-0000 or 000-00000.</span>
-                                    </div>
+                                    <small class="u-field-hint">Format: 4-4 digits (e.g. 2020-0001) or 3-5 digits (e.g. 020-00001)</small>
+                                    <?php field_error('reg-student-id', $field_errors['id_number'] ?? []); ?>
                                 </div>
 
                                 <!-- Official School Email -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-email-s"><i data-lucide="mail"></i> Official School Email <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-email-s"><i data-lucide="mail"></i> Official School Email <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="email" name="email" id="reg-email-s" class="form-control"
+                                        <input type="email" name="email" id="reg-email-s" required data-validate="csu-email" data-label="Email" class="form-control"
                                             placeholder="username@carsu.edu.ph or username@csucc.edu.ph"
                                             value="<?php echo htmlspecialchars($email); ?>">
                                     </div>
                                     <div id="campus-detection-info" class="campus-detection neutral">
                                         <i data-lucide="info" width="13" height="13"></i> Enter your CSU email to detect your campus
                                     </div>
-                                    <div class="field-error-msg" id="reg-email-s-error">
-                                        <i data-lucide="alert-circle"></i>
-                                        <span>Please enter a valid email address.</span>
-                                    </div>
+                                    <?php field_error('reg-email-s', $field_errors['email'] ?? []); ?>
                                 </div>
 
                                 <!-- Course -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-course"><i data-lucide="book-open"></i> Course / Program <span style="font-weight:400;color:var(--text-secondary);">(Optional)</span></label>
+                                    <label class="form-label" for="reg-course"><i data-lucide="book-open"></i> Course / Program <span style="color:var(--text-secondary);">optional</span></label>
                                     <div class="input-wrapper">
                                         <select name="course" id="reg-course" class="form-control">
                                             <option value="">-- Select your academic program --</option>
@@ -219,23 +151,22 @@ function regFieldAnchor(string $field): string
 
                                 <!-- Username -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-username"><i data-lucide="user-check"></i> Username <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-username"><i data-lucide="user-check"></i> Username <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="username" id="reg-username" class="form-control"
+                                        <input type="text" name="username" id="reg-username" data-validate="username" data-label="Username" class="form-control"
                                             placeholder="6–20 characters, starts with a letter" maxlength="20" required
-                                            value="<?php echo htmlspecialchars($username); ?>"
-                                            onblur="checkUsernameAvailability()">
+                                            value="<?php echo htmlspecialchars($username); ?>">
                                     </div>
-                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.25rem;">Letters and digits only; check availability while you type</small>
+                                    <small class="u-field-hint">Letters and digits only; check availability while you type</small>
                                     <span id="username-status" class="username-status"></span>
-                                    <?= regFieldError('username') ?>
+                                    <?php field_error('reg-username', $field_errors['username'] ?? []); ?>
                                 </div>
 
                                 <!-- Year Level -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-year-level"><i data-lucide="milestone"></i> Year Level <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-year-level"><i data-lucide="milestone"></i> Year Level <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <select name="year_level" id="reg-year-level" class="form-control" required>
+                                        <select name="year_level" id="reg-year-level" data-validate="required" data-msg-required="Please select your year level." class="form-control" required>
                                             <option value="">-- Select your year level --</option>
                                             <option value="1" <?php echo ($role==='student' && $year_level==='1') ? 'selected':''; ?>>1st Year</option>
                                             <option value="2" <?php echo ($role==='student' && $year_level==='2') ? 'selected':''; ?>>2nd Year</option>
@@ -243,97 +174,96 @@ function regFieldAnchor(string $field): string
                                             <option value="4" <?php echo ($role==='student' && $year_level==='4') ? 'selected':''; ?>>4th Year</option>
                                         </select>
                                     </div>
-                                    <?= regFieldError('year_level') ?>
+                                    <?php field_error('reg-year-level', $field_errors['year_level'] ?? []); ?>
                                 </div>
 
                                 <!-- Contact Number -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-contact-number"><i data-lucide="phone"></i> Contact Number <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-contact-number"><i data-lucide="phone"></i> Contact Number <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="contact_number" id="reg-contact-number" class="form-control"
+                                        <input type="text" name="contact_number" id="reg-contact-number" data-validate="contact" data-label="Contact number" class="form-control"
                                             placeholder="0912-345-6789" maxlength="15" required
                                             value="<?php echo htmlspecialchars($contact_number); ?>">
                                     </div>
-                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.25rem;">Stored encrypted at rest (protection 13) and shown only to you.</small>
-                                    <?= regFieldError('contact_number') ?>
+                                    <small class="u-field-hint">Stored encrypted at rest (protection 13) and shown only to you.</small>
+                                    <?php field_error('reg-contact-number', $field_errors['contact_number'] ?? []); ?>
                                 </div>
 
                                 <!-- ── Address (handbook §4.7) ── -->
                                 <div class="form-section-label">Address</div>
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-purok"><i data-lucide="home"></i> Purok / Street <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-purok"><i data-lucide="home"></i> Purok / Street <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="purok" id="reg-purok" class="form-control" placeholder="Phase 1 Street 7" required
+                                        <input type="text" name="purok" id="reg-purok" data-validate="address" data-allow-digits data-label="Purok / Street" class="form-control" placeholder="Phase 1 Street 7" required
                                             value="<?php echo htmlspecialchars($purok); ?>">
                                     </div>
-                                    <?= regFieldError('purok') ?>
+                                    <?php field_error('reg-purok', $field_errors['purok'] ?? []); ?>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-barangay"><i data-lucide="map"></i> Barangay <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-barangay"><i data-lucide="map"></i> Barangay <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="barangay" id="reg-barangay" class="form-control" placeholder="Sanakit" required
+                                        <input type="text" name="barangay" id="reg-barangay" data-validate="address" data-allow-digits data-label="Barangay" class="form-control" placeholder="Sanakit" required
                                             value="<?php echo htmlspecialchars($barangay); ?>">
                                     </div>
-                                    <?= regFieldError('barangay') ?>
+                                    <?php field_error('reg-barangay', $field_errors['barangay'] ?? []); ?>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-municipality"><i data-lucide="building-2"></i> Municipality / City <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-municipality"><i data-lucide="building-2"></i> Municipality / City <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="municipality" id="reg-municipality" class="form-control" placeholder="Cabadbaran" required
+                                        <input type="text" name="municipality" id="reg-municipality" data-validate="address" data-label="Municipality / City" class="form-control" placeholder="Cabadbaran" required
                                             value="<?php echo htmlspecialchars($municipality); ?>">
                                     </div>
-                                    <?= regFieldError('municipality') ?>
+                                    <?php field_error('reg-municipality', $field_errors['municipality'] ?? []); ?>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-province"><i data-lucide="map-pin"></i> Province <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-province"><i data-lucide="map-pin"></i> Province <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="province" id="reg-province" class="form-control" placeholder="Agusan Del Sur" required
+                                        <input type="text" name="province" id="reg-province" data-validate="address" data-label="Province" class="form-control" placeholder="Agusan Del Sur" required
                                             value="<?php echo htmlspecialchars($province); ?>">
                                     </div>
-                                    <?= regFieldError('province') ?>
+                                    <?php field_error('reg-province', $field_errors['province'] ?? []); ?>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-country"><i data-lucide="globe"></i> Country <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-country"><i data-lucide="globe"></i> Country <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="country" id="reg-country" class="form-control" placeholder="Philippines" required
+                                        <input type="text" name="country" id="reg-country" data-validate="address" data-label="Country" class="form-control" placeholder="Philippines" required
                                             value="<?php echo htmlspecialchars($country); ?>">
                                     </div>
-                                    <?= regFieldError('country') ?>
+                                    <?php field_error('reg-country', $field_errors['country'] ?? []); ?>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-zip"><i data-lucide="zip"></i> ZIP Code <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-zip"><i data-lucide="hash"></i> ZIP Code <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="zip_code" id="reg-zip" class="form-control" placeholder="9000" maxlength="4" required
+                                        <input type="text" name="zip_code" id="reg-zip" data-validate="zip" data-label="ZIP code" class="form-control" placeholder="9000" maxlength="4" required
                                             value="<?php echo htmlspecialchars($zip_code); ?>">
                                     </div>
-                                    <?= regFieldError('zip_code') ?>
+                                    <?php field_error('reg-zip', $field_errors['zip_code'] ?? []); ?>
                                 </div>
 
                                 <!-- Handwritten Review: Three security questions (§5) -->
                                 <div class="form-section-label">Security Questions</div>
                                 <?php $bank = get_question_bank(); $sq = is_array($security_questions ?? null) ? $security_questions : ['a'=>0,'b'=>0,'c'=>0]; ?>
                                 <div class="form-group" style="margin-top:0.75rem;">
-                                    <label class="form-label" for="reg-security-questions"><i data-lucide="lock"></i> Choose three different questions from the bank <span style="color:#DC2626;">*</span></label>
+                                    <label class="form-label" for="reg-security-questions"><i data-lucide="lock"></i> Choose three different questions from the bank <span class="u-text-required">*</span></label>
                                     <div style="display:grid;gap:0.65rem;">
                                         <?php foreach (['a','b','c'] as $slot): ?>
                                         <div class="form-group" style="margin-top:0.4rem;">
-                                            <label class="form-label" for="reg-security-q-<?= $slot ?>"><i data-lucide="help-circle"></i> Question <?= strtoupper($slot) ?> <span style="color:#DC2626;">*</span></label>
-                                            <select name="security_question_<?= $slot ?>" id="reg-security-q-<?= $slot ?>" class="form-control" required onchange="checkDistinctQuestions()">
+                                            <label class="form-label" for="reg-security-q-<?= $slot ?>"><i data-lucide="help-circle"></i> Question <?= strtoupper($slot) ?> <span class="u-text-required">*</span></label>
+                                            <select name="security_question_<?= $slot ?>" id="reg-security-q-<?= $slot ?>" class="form-control" required data-validate="question" data-label="Question" data-msg-required="Please choose a question.">
                                                 <option value="0">-- Select question --</option>
                                                 <?php foreach ($bank as $idx => $q): ?>
                                                 <option value="<?= (int)$idx ?>" <?= ($sq[$slot] ?? 0) === (int)$idx ? 'selected' : '' ?>>[<?= $idx ?>] <?= htmlspecialchars($q) ?></option>
                                                 <?php endforeach; ?>
                                             </select>
-                                            <span class="field-error-msg" id="reg-security-q-<?= $slot ?>-error" style="display:none;"></span>
+                                            <?php field_error("reg-security-q-{$slot}", $slot === 'a' ? ($field_errors['security_questions'] ?? []) : []); ?>
                                         </div>
                                         <div class="form-group" style="margin-top:0.4rem;">
-                                            <label class="form-label" for="reg-security-answer-<?= $slot ?>"><i data-lucide="message-square-lock"></i> Your Answer</label>
-                                            <input type="text" name="security_answer_<?= $slot ?>" id="reg-security-answer-<?= $slot ?>" class="form-control" placeholder="Answer" maxlength="50"
+                                            <label class="form-label" for="reg-security-answer-<?= $slot ?>"><i data-lucide="message-square-lock"></i> Your Answer <span class="u-text-required">*</span></label>
+                                            <input type="text" name="security_answer_<?= $slot ?>" id="reg-security-answer-<?= $slot ?>" class="form-control" placeholder="Answer" maxlength="50" required data-validate="answer" data-label="Answer"
                                                    value="<?= htmlspecialchars((string)($security_answers[$slot] ?? '')) ?>">
-                                            <?= regFieldError("security_answer_{$slot}") ?>
+                                            <?php field_error("reg-security-answer-{$slot}", $field_errors["security_answer_{$slot}"] ?? []); ?>
                                         </div>
                                         <?php endforeach; ?>
-                                        <span id="reg-security-questions-error" class="field-error-msg" style="display:none;"></span>
                                     </div>
                                     <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.35rem;">Answers are stored encrypted and shown only to you.</small>
                                 </div>
@@ -345,18 +275,15 @@ function regFieldAnchor(string $field): string
 
                     <!-- ── SHARED: Password ── -->
                     <div class="form-group">
-                        <label class="form-label" for="reg-password"><i data-lucide="lock"></i> Password</label>
+                        <label class="form-label" for="reg-password"><i data-lucide="lock"></i> Password <span class="u-text-required">*</span></label>
                         <div class="input-wrapper has-toggle">
-                            <input type="password" name="password" class="form-control" id="reg-password"
-                                placeholder="At least 8 characters" required oninput="checkPasswordStrength()">
+                            <input type="password" name="password" class="form-control" id="reg-password" data-validate="new-password" data-label="Password"
+                                placeholder="At least <?= PASSWORD_MIN_LENGTH ?> characters" required minlength="<?= PASSWORD_MIN_LENGTH ?>" maxlength="<?= PASSWORD_MAX_LENGTH ?>">
                             <button type="button" class="password-toggle" data-target="reg-password" aria-label="Toggle visibility">
                                 <i data-lucide="eye"></i>
                             </button>
                         </div>
-                        <div class="field-error-msg" id="reg-password-error">
-                            <i data-lucide="alert-circle"></i>
-                            <span>Password must be at least 8 characters long.</span>
-                        </div>
+                        <?php field_error('reg-password', $field_errors['password'] ?? []); ?>
                         <div class="password-strength" id="pwd-strength-container">
                             <div class="strength-bar-container">
                                 <div class="strength-bar bar-1"></div>
@@ -365,8 +292,9 @@ function regFieldAnchor(string $field): string
                             </div>
                             <span class="strength-text" id="pwd-strength-text">Password strength</span>
                             <div class="password-requirements">
-                                <div class="requirement-item" id="req-length"><i data-lucide="check" width="12" height="12"></i> At least 8 characters</div>
+                                <div class="requirement-item" id="req-length"><i data-lucide="check" width="12" height="12"></i> At least <?= PASSWORD_MIN_LENGTH ?> characters</div>
                                 <div class="requirement-item" id="req-upper"><i data-lucide="check" width="12" height="12"></i> One uppercase letter</div>
+                                <div class="requirement-item" id="req-lower"><i data-lucide="check" width="12" height="12"></i> One lowercase letter</div>
                                 <div class="requirement-item" id="req-num"><i data-lucide="check" width="12" height="12"></i> One number</div>
                                 <div class="requirement-item" id="req-spec"><i data-lucide="check" width="12" height="12"></i> One special character</div>
                             </div>
@@ -375,50 +303,41 @@ function regFieldAnchor(string $field): string
 
                     <!-- ── SHARED: Confirm Password ── -->
                     <div class="form-group">
-                        <label class="form-label" for="reg-confirm-password"><i data-lucide="check-circle"></i> Confirm Password</label>
+                        <label class="form-label" for="reg-confirm-password"><i data-lucide="check-circle"></i> Confirm Password <span class="u-text-required">*</span></label>
                         <div class="input-wrapper has-toggle">
-                            <input type="password" name="confirm_password" class="form-control" id="reg-confirm-password"
+                            <input type="password" name="confirm_password" class="form-control" id="reg-confirm-password" data-validate="match" data-match="reg-password" data-msg-required="Please re-enter your password."
                                 placeholder="Re-enter your password" required>
                             <button type="button" class="password-toggle" data-target="reg-confirm-password" aria-label="Toggle visibility">
                                 <i data-lucide="eye"></i>
                             </button>
                         </div>
-                        <div class="field-error-msg" id="reg-confirm-password-error">
-                            <i data-lucide="alert-circle"></i>
-                            <span>Passwords do not match.</span>
-                        </div>
+                        <?php field_error('reg-confirm-password', $field_errors['confirm_password'] ?? []); ?>
                     </div>
 
                     <!-- ── CAPTCHA Security Verification ── -->
-                    <div class="form-group" style="margin-top:1.25rem;">
-                        <label class="form-label" for="reg-captcha"><i data-lucide="shield-alert"></i> Security Verification</label>
-                        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.5rem;">
-                            <img src="captcha.php" id="captcha-img" alt="Security CAPTCHA" style="height:44px;width:150px;border-radius:6px;border:1px solid var(--border-color, #DFE7E0);background:#FAFBFA;display:block;">
-                            <button type="button" class="btn btn-secondary" onclick="reloadCaptcha()" style="padding:0.45rem 0.75rem;display:inline-flex;align-items:center;gap:0.35rem;font-size:0.8rem;" title="Get a new challenge">
+                    <div class="form-group u-mt-125">
+                        <label class="form-label" for="reg-captcha"><i data-lucide="shield-alert"></i> Security Verification <span class="u-text-required">*</span></label>
+                        <div class="u-row-center">
+                            <img class="captcha-img" src="captcha.php" id="captcha-img" alt="Security CAPTCHA">
+                            <button type="button" class="btn btn-secondary u-btn-compact" data-captcha-reload="captcha-img" title="Get a new challenge">
                                 <i data-lucide="refresh-cw" width="14" height="14"></i> Reload
                             </button>
                         </div>
                         <div class="input-wrapper">
-                            <input type="text" name="captcha" id="reg-captcha" class="form-control" placeholder="Enter characters above" maxlength="6" autocomplete="off" required style="font-family:monospace;letter-spacing:2px;text-transform:uppercase;">
+                            <input type="text" name="captcha" id="reg-captcha" data-validate="required" data-msg-required="Please enter the characters shown." class="form-control captcha-input" placeholder="Enter characters above" maxlength="6" autocomplete="off" required>
                         </div>
-                        <div class="field-error-msg" id="reg-captcha-error">
-                            <i data-lucide="alert-circle"></i>
-                            <span>Please enter the verification characters.</span>
-                        </div>
+                        <?php field_error('reg-captcha', $field_errors['captcha'] ?? []); ?>
                     </div>
 
                     <!-- ── DPA 2012 Privacy Notice Consent ── -->
-                    <div class="form-group" style="margin-top:1.25rem;">
+                    <div class="form-group u-mt-125">
                         <label class="checkbox-label" for="reg-privacy-consent" style="display:flex;align-items:flex-start;gap:0.65rem;cursor:pointer;font-size:0.84rem;line-height:1.45;color:var(--text-primary);">
-                            <input type="checkbox" name="privacy_consent" id="reg-privacy-consent" value="1" <?php echo !empty($_POST['privacy_consent']) ? 'checked' : ''; ?> required style="margin-top:0.2rem;cursor:pointer;width:16px;height:16px;accent-color:var(--green-primary, #176B45);">
+                            <input type="checkbox" name="privacy_consent" id="reg-privacy-consent" data-validate="required" data-msg-required="You must agree to the Privacy Notice to register." value="1" <?php echo !empty($_POST['privacy_consent']) ? 'checked' : ''; ?> required style="margin-top:0.2rem;cursor:pointer;width:16px;height:16px;accent-color:var(--green-primary, #176B45);">
                             <span>
                                 I have read, understood, and agree to the <a href="privacy.php" target="_blank" style="color:var(--green-primary, #176B45);font-weight:600;text-decoration:underline;">Caraga State University Data Privacy Notice</a>.
                             </span>
                         </label>
-                        <div class="field-error-msg" id="reg-privacy-consent-error">
-                            <i data-lucide="alert-circle"></i>
-                            <span>You must agree to the Privacy Notice to register.</span>
-                        </div>
+                        <?php field_error('reg-privacy-consent', $field_errors['privacy_consent'] ?? []); ?>
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-block" id="reg-submit-btn">
@@ -434,15 +353,7 @@ function regFieldAnchor(string $field): string
     </main>
 
 </div>
+<script src="assets/js/forms.js"></script>
 <script src="assets/js/script.js"></script>
-<script>
-    lucide.createIcons();
-    function reloadCaptcha() {
-        const img = document.getElementById('captcha-img');
-        if (img) {
-            img.src = 'captcha.php?v=' + Date.now();
-        }
-    }
-</script>
 </body>
 </html>

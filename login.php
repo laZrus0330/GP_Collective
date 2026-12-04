@@ -1,25 +1,24 @@
 <?php require_once __DIR__ . '/includes/handlers/login.inc.php'; ?>
 
 <?php
-// Handrail helpers for the handbook (§8.2–8.3):
-$lockoutInfo = (!empty($email) && class_exists('PDO'))
-    ? get_lockout_status($pdo, 'user', $email)
+// Handrail helpers for the handbook (§8.2–8.3). Failures are recorded under
+// the canonical identifier (the account email), so look them up the same way;
+// the raw text would miss sign-ins by Student ID or username.
+$lockoutIdent = $canonicalEmail ?? $email;
+$lockoutInfo = (!empty($lockoutIdent) && class_exists('PDO'))
+    ? get_lockout_status($pdo, 'user', $lockoutIdent)
     : ['locked' => false, 'tier' => 0, 'retry_after' => 0, 'failures' => 0, 'reason' => null, 'last_failure' => null];
-$forgotFailures = (!empty($email)) ? consecutive_failures_for_identifier($pdo, 'user', $email) : 0;
+$forgotFailures = (!empty($lockoutIdent)) ? consecutive_failures_for_identifier($pdo, 'user', $lockoutIdent) : 0;
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Login — GP Collective</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="assets/css/styles.css">
-</head>
+<?php
+$page_title      = 'Student Login — GP Collective';
+$page_fonts      = ['Inter:wght@400;500;600;700', 'Playfair+Display:wght@700'];
+$page_stylesheet = 'assets/css/styles.css';
+require __DIR__ . '/includes/views/head.php';
+?>
 <body>
 <div class="auth-layout">
 
@@ -50,21 +49,11 @@ $forgotFailures = (!empty($email)) ? consecutive_failures_for_identifier($pdo, '
                 <!-- Flash Messages -->
                 <?php render_storefront_alerts(); ?>
 
-                <?php if (!empty($success_message)): ?>
-                    <div class="alert alert-success">
-                        <i data-lucide="check-circle" width="17" height="17"></i>
-                        <span><?php echo htmlspecialchars($success_message); ?></span>
-                    </div>
-                <?php endif; ?>
+                <?php render_alert('success', $success_message ?? ''); ?>
 
-                <?php if (!empty($error_message)): ?>
-                    <div class="alert alert-danger">
-                        <i data-lucide="alert-circle" width="17" height="17"></i>
-                        <span><?php echo htmlspecialchars($error_message); ?></span>
-                    </div>
-                <?php endif; ?>
+                <?php render_alert('danger', $error_message ?? ''); ?>
 
-                <form action="login.php" method="POST" id="login-form" novalidate>
+                <form action="login.php" method="POST" id="login-form" novalidate data-validate-form>
                     <?= csrf_field() ?>
                     <!-- Honeypot -->
                     <div style="display:none;" aria-hidden="true">
@@ -72,57 +61,54 @@ $forgotFailures = (!empty($email)) ? consecutive_failures_for_identifier($pdo, '
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="login-email"><i data-lucide="mail"></i> Official School Email or Student ID</label>
+                        <label class="form-label" for="login-email"><i data-lucide="mail"></i> Official School Email or Student ID <span class="u-text-required">*</span></label>
                         <div class="input-wrapper">
-                            <input type="text" name="email" id="login-email" class="form-control"
+                            <input type="text" name="email" id="login-email" class="form-control" data-validate="login-id" data-msg-required="Please enter your school email or Student ID."
                                 placeholder="username@carsu.edu.ph or 2021-0281"
                                 autocomplete="username" autocapitalize="none" spellcheck="false" autofocus
                                 value="<?php echo htmlspecialchars($email); ?>" required>
                         </div>
-                        <div class="field-error-msg" id="login-email-error">
-                            <i data-lucide="alert-circle"></i>
-                            <span>Please enter your official CSU email or Student/Employee ID.</span>
-                        </div>
+                        <?php field_error('login-email'); ?>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="login-password"><i data-lucide="lock"></i> Password</label>
+                        <label class="form-label" for="login-password"><i data-lucide="lock"></i> Password <span class="u-text-required">*</span></label>
                         <div class="input-wrapper has-toggle">
-                            <input type="password" name="password" class="form-control" id="login-password"
+                            <input type="password" name="password" class="form-control" id="login-password" data-validate="required" data-msg-required="Please enter your password."
                                 placeholder="Enter your password" autocomplete="current-password" required>
                             <button type="button" class="password-toggle" data-target="login-password" aria-label="Toggle password visibility">
                                 <i data-lucide="eye"></i>
                             </button>
                         </div>
-                        <div class="field-error-msg" id="login-password-error">
-                            <i data-lucide="alert-circle"></i>
-                            <span>Please enter your password.</span>
-                        </div>
-                        <div id="forgot-link-row" style="text-align:right;margin-top:0.4rem;<?= ($forgotFailures < 2) ? 'display:none;' : '' ?>">
+                        <?php field_error('login-password'); ?>
+                        <div id="forgot-link-row" style="text-align:right;margin-top:0.4rem;<?= ($forgotFailures < FORGOT_LINK_AFTER_FAILURES) ? 'display:none;' : '' ?>">
                             <a id="forgot-link" href="forgot_password.php" style="font-size:0.8rem;color:var(--text-secondary);text-decoration:none;">Forgot password? Reset Here</a>
                         </div>
                     </div>
 
                     <?php if (!empty($show_captcha)): ?>
                         <!-- Conditional Security Verification -->
-                        <div class="form-group" style="margin-top:1rem;">
-                            <label class="form-label" for="login-captcha"><i data-lucide="shield-alert"></i> Security Verification</label>
-                            <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.5rem;">
-                                <img src="captcha.php" id="login-captcha-img" alt="Security Challenge" style="height:44px;width:150px;border-radius:6px;border:1px solid var(--border-color, #DFE7E0);background:#FAFBFA;display:block;">
-                                <button type="button" class="btn btn-secondary" onclick="reloadLoginCaptcha()" style="padding:0.45rem 0.75rem;display:inline-flex;align-items:center;gap:0.35rem;font-size:0.8rem;" title="Get a new challenge">
+                        <div class="form-group u-mt-1">
+                            <label class="form-label" for="login-captcha"><i data-lucide="shield-alert"></i> Security Verification <span class="u-text-required">*</span></label>
+                            <div class="u-row-center">
+                                <img class="captcha-img" src="captcha.php" id="login-captcha-img" alt="Security Challenge">
+                                <button type="button" class="btn btn-secondary u-btn-compact" data-captcha-reload="login-captcha-img" title="Get a new challenge">
                                     <i data-lucide="refresh-cw" width="14" height="14"></i> Reload
                                 </button>
                             </div>
                             <div class="input-wrapper">
-                                <input type="text" name="captcha" id="login-captcha" class="form-control" placeholder="Enter characters above" maxlength="6" autocomplete="off" required style="font-family:monospace;letter-spacing:2px;text-transform:uppercase;">
+                                <input type="text" name="captcha" id="login-captcha" class="form-control captcha-input" data-validate="required" data-msg-required="Please enter the characters shown." placeholder="Enter characters above" maxlength="6" autocomplete="off" required>
                             </div>
+                            <?php field_error('login-captcha'); ?>
                         </div>
                     <?php endif; ?>
 
-                    <div id="lockout-countdown" class="lockout-countdown" style="display:none;">
-                        <i data-lucide="shield-alert"></i> <span id="lockout-timer-text" style="color:#DC2626;"></span>
+                    <div id="lockout-countdown" class="lockout-countdown" style="display:none;"
+                         data-locked="<?= !empty($lockoutInfo['locked']) ? 'true' : 'false' ?>"
+                         data-retry-after="<?= (int)($lockoutInfo['retry_after'] ?? 0) ?>">
+                        <i data-lucide="shield-alert"></i> <span class="u-text-required" id="lockout-timer-text"></span>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block" style="margin-top:1.25rem;" id="login-submit">
+                    <button type="submit" class="btn btn-primary btn-block u-mt-125" id="login-submit">
                         Sign In
                     </button>
                 </form>
@@ -135,17 +121,7 @@ $forgotFailures = (!empty($email)) ? consecutive_failures_for_identifier($pdo, '
     </main>
 
 </div>
+<script src="assets/js/forms.js"></script>
 <script src="assets/js/script.js"></script>
-<script>
-    lucide.createIcons();
-    window.lockoutRetry = <?= (int)($lockoutInfo['retry_after'] ?? 0); ?>;
-    window.lockoutLocked = <?= !empty($lockoutInfo['locked']) ? 'true' : 'false'; ?>;
-    function reloadLoginCaptcha() {
-        const img = document.getElementById('login-captcha-img');
-        if (img) {
-            img.src = 'captcha.php?v=' + Date.now();
-        }
-    }
-</script>
 </body>
 </html>

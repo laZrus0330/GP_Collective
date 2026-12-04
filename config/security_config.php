@@ -18,7 +18,13 @@ if (!defined('BASE_PATH')) {
 // ============================================================================
 // EXTERNAL CREDENTIALS LOADER (Strictly outside web root)
 // ============================================================================
-$_credFile = 'C:/xampp/secure_credentials/gp_collective_credentials.php';
+// Default location on the XAMPP dev machine. Another host can point elsewhere
+// with the GPC_CREDENTIALS_FILE environment variable (OS environment, or
+// `SetEnv GPC_CREDENTIALS_FILE ...` in the Apache config).
+$_credFile = getenv('GPC_CREDENTIALS_FILE') ?: 'C:/xampp/secure_credentials/gp_collective_credentials.php';
+if (!defined('CREDENTIALS_FILE')) {
+    define('CREDENTIALS_FILE', $_credFile);   // resolved path, for CLI scripts that re-read it
+}
 
 if (!file_exists($_credFile)) {
     error_log('[GP Collective CRITICAL] External credentials file missing: ' . $_credFile);
@@ -148,39 +154,26 @@ if (!defined('OTP_RESEND_COOLDOWN_SECONDS')) {
 if (!defined('PASSWORD_MIN_LENGTH')) {
     define('PASSWORD_MIN_LENGTH', 8); // course value (handbook: min 8)
 }
+// Adviser's fixed values (Dec 2026; replaces the per-student seed). The rest
+// live next to the code that enforces them: username 6–20 and names ≤ 50 in
+// services/validators.php, lockout ladder 3/6/9 → 15/30/60 s in
+// services/lockout.php, OTP_TTL_MINUTES above, idle timeout in
+// DEFAULT_SESSION_TIMEOUT_* below. See docs/SECURITY_VALUES.md.
+if (!defined('FORGOT_LINK_AFTER_FAILURES')) {
+    define('FORGOT_LINK_AFTER_FAILURES', 2); // "Forgot Password?" shows after this many failures
+}
+if (!defined('IP_BLOCK_THRESHOLD')) {
+    define('IP_BLOCK_THRESHOLD', 10);        // failures from one IP in 10 min, any account
+}
+if (!defined('PASSWORD_MAX_LENGTH')) {
+    define('PASSWORD_MAX_LENGTH', 64);
+}
 
 // ── 5. Fallback Installation Defaults for Dynamic Security Settings ───────────
 // These act as hardcoded defaults if the security_settings table is unavailable.
-if (!defined('DEFAULT_LOCKOUT_ENABLED_USERS')) {
-    define('DEFAULT_LOCKOUT_ENABLED_USERS', '1');
-}
-if (!defined('DEFAULT_LOCKOUT_MAX_ATTEMPTS_USERS')) {
-    define('DEFAULT_LOCKOUT_MAX_ATTEMPTS_USERS', '5');
-}
-if (!defined('DEFAULT_LOCKOUT_WINDOW_USERS')) {
-    define('DEFAULT_LOCKOUT_WINDOW_USERS', '15'); // minutes
-}
-if (!defined('DEFAULT_LOCKOUT_DURATION_USERS')) {
-    define('DEFAULT_LOCKOUT_DURATION_USERS', '15'); // minutes
-}
+// (The lockout ladder and IP block are fixed values, not settings; see above.)
 if (!defined('DEFAULT_CAPTCHA_THRESHOLD_USERS')) {
     define('DEFAULT_CAPTCHA_THRESHOLD_USERS', '2');
-}
-if (!defined('DEFAULT_IP_THROTTLE_LIMIT_USERS')) {
-    define('DEFAULT_IP_THROTTLE_LIMIT_USERS', '15'); // per hour
-}
-
-if (!defined('DEFAULT_LOCKOUT_ENABLED_ADMINS')) {
-    define('DEFAULT_LOCKOUT_ENABLED_ADMINS', '1');
-}
-if (!defined('DEFAULT_LOCKOUT_MAX_ATTEMPTS_ADMINS')) {
-    define('DEFAULT_LOCKOUT_MAX_ATTEMPTS_ADMINS', '4');
-}
-if (!defined('DEFAULT_LOCKOUT_WINDOW_ADMINS')) {
-    define('DEFAULT_LOCKOUT_WINDOW_ADMINS', '15'); // minutes
-}
-if (!defined('DEFAULT_LOCKOUT_DURATION_ADMINS')) {
-    define('DEFAULT_LOCKOUT_DURATION_ADMINS', '30'); // minutes
 }
 if (!defined('DEFAULT_CAPTCHA_THRESHOLD_ADMINS')) {
     define('DEFAULT_CAPTCHA_THRESHOLD_ADMINS', '2');
@@ -219,7 +212,7 @@ if (!defined('MAIL_OFFLINE_LOG_PATH')) {
  * Falls back to constant defaults if the database query fails or key is missing.
  *
  * @param PDO         $pdo        Active database connection
- * @param string      $key        Settings key (e.g. 'lockout_max_attempts_users')
+ * @param string      $key        Settings key (e.g. 'session_timeout_users')
  * @param string|null $default    Optional explicit default value
  * @param bool        $resetCache Whether to force-reload settings from DB
  * @return string

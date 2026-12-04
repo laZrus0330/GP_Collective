@@ -25,8 +25,8 @@ require_once __DIR__ . '/../../config/security_config.php';
 function validate_password_strength(string $password): array
 {
     $errors = [];
-    $minLength = defined('PASSWORD_MIN_LENGTH') ? PASSWORD_MIN_LENGTH : 10;
-    $maxLength = defined('PASSWORD_MAX_LENGTH') ? PASSWORD_MAX_LENGTH : 64;
+    $minLength = PASSWORD_MIN_LENGTH;
+    $maxLength = PASSWORD_MAX_LENGTH;
 
     if (strlen($password) < $minLength) {
         $errors[] = "Password must be at least {$minLength} characters long.";
@@ -166,6 +166,9 @@ function validate_name_part(string $value, string $label, bool $required = true)
 function validate_contact_number(string $value): array
 {
     $v = trim($value);
+    if ($v === '') {
+        return ['valid' => false, 'errors' => ['Contact number is required.']];
+    }
     $digits = preg_replace('/\D/', '', $v);
     if (strlen((string) $digits) !== 11 || !str_starts_with((string) $digits, '09')) {
         return ['valid' => false, 'errors' => ['Contact number must be 11 digits and start with 09.']];
@@ -202,6 +205,9 @@ function validate_name_extension(string $value): array
 function validate_zip_code(string $value): array
 {
     $v = trim($value);
+    if ($v === '') {
+        return ['valid' => false, 'errors' => ['ZIP code is required.']];
+    }
     if (!preg_match('/^\d{4}$/', $v)) {
         return ['valid' => false, 'errors' => ['ZIP code must be exactly 4 digits.']];
     }
@@ -230,6 +236,43 @@ function validate_username(string $value): array
         }
     }
     return ['valid' => empty($errors), 'errors' => $errors];
+}
+
+/**
+ * Validate an admin username: 6–20 letters, digits or underscores (admin
+ * usernames such as "jdelacruz_admin" may use underscores; the length is
+ * the course value for every username).
+ *
+ * @return array{valid: bool, errors: string[]}
+ */
+function validate_admin_username(string $value): array
+{
+    $v = trim($value);
+    if ($v === '') {
+        return ['valid' => false, 'errors' => ['Username is required.']];
+    }
+    if (!preg_match('/^[A-Za-z0-9_]{6,20}$/', $v)) {
+        return ['valid' => false, 'errors' => ['Username must be 6–20 characters: letters, numbers and underscores only.']];
+    }
+    return ['valid' => true, 'errors' => []];
+}
+
+/**
+ * Validate an admin (staff) ID: 3–20 letters, digits or hyphens, so both
+ * "ADM-1001" and "2021-0001" styles work.
+ *
+ * @return array{valid: bool, errors: string[]}
+ */
+function validate_admin_id(string $value): array
+{
+    $v = trim($value);
+    if ($v === '') {
+        return ['valid' => false, 'errors' => ['Admin ID is required.']];
+    }
+    if (!is_valid_id_number($v, 'faculty_staff')) {
+        return ['valid' => false, 'errors' => ['Admin ID may contain letters, digits and hyphens only (3–20 characters).']];
+    }
+    return ['valid' => true, 'errors' => []];
 }
 
 /**

@@ -55,10 +55,13 @@ try {
     // ── Task 2: The four patterns ───────────────────────────────────────────
     $flags = [];
 
-    // Pattern 1 — IP over threshold (failures at or above seeded threshold)
-    $ipThreshold = (int) get_security_setting($pdo, 'ip_throttle_limit_users', '10');
+    // Pattern 1 — IP over threshold: failed log-ins/OTPs from one IP, across any
+    // accounts, at or above the IP block threshold (adviser value: 10).
+    $ipThreshold = IP_BLOCK_THRESHOLD;
     $sql1 = "SELECT ip_address AS target
-             FROM security_events WHERE {$where24h} AND ip_address IS NOT NULL AND ip_address != ''
+             FROM security_events
+             WHERE {$where24h} AND ip_address IS NOT NULL AND ip_address != ''
+               AND event_type IN ('login_failed','admin_login_failed','otp_failed','admin_otp_failed')
              GROUP BY ip_address HAVING COUNT(*) >= ?";
     $stmt1 = $pdo->prepare($sql1);
     $stmt1->execute([$ipThreshold]);

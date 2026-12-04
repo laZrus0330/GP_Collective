@@ -183,43 +183,47 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $age = null;
         }
 
-        if (!empty($field_errors)) {
-            $error_message = 'Please check the highlighted fields for errors.';
+        // ── STEP 1: Account fields. Every problem goes under its own field
+        //    (handbook §3.3), so one submit shows them all. ─────────────────
+        if ($id_number === '') {
+            $field_errors['id_number'][] = 'Student ID is required.';
+        } elseif (!is_valid_id_number($id_number, $role)) {
+            $field_errors['id_number'][] = ($role === 'student')
+                ? 'Student ID must follow the format 0000-0000 or 000-00000.'
+                : 'Employee ID may contain letters, digits and hyphens only (3–20 characters).';
         }
-        // ── STEP 1: Required fields ──────────────────────────────────────────
-        elseif (empty($full_name) || empty($id_number) || empty($email) || empty($password) || empty($confirm_password)) {
-            $error_message = "All required fields must be filled in.";
+        if ($email === '') {
+            $field_errors['email'][] = 'Email is required.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $field_errors['email'][] = 'Please enter a valid email address.';
+        } elseif (!is_csu_email_domain($email)) {
+            $field_errors['email'][] = 'Please use your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).';
         }
-        // ── STEP 2: Data Privacy Act Consent Check ───────────────────────────
-        elseif (!$privacy_consent) {
-            $error_message = "You must agree to the Privacy Notice to register.";
+        if ($password === '') {
+            $field_errors['password'][] = 'Password is required.';
+        } else {
+            foreach (validate_password_strength($password)['errors'] as $e) {
+                $field_errors['password'][] = $e;
+            }
         }
-        // ── STEP 2b: CAPTCHA Verification ────────────────────────────────────
-        elseif (!verify_captcha(trim($_POST['captcha'] ?? ''))) {
-            $error_message = "Security CAPTCHA verification incorrect. Please try again with the new characters shown.";
+        if ($confirm_password === '') {
+            $field_errors['confirm_password'][] = 'Please re-enter your password.';
+        } elseif ($password !== $confirm_password) {
+            $field_errors['confirm_password'][] = 'Passwords do not match.';
         }
-        // ── STEP 3: ID format validation (handbook: 4-4 or 3-5 digits) ─────
-        elseif (!is_valid_id_number($id_number, $role)) {
-            $error_message = ($role === 'student')
-                ? "ID Number must follow the format 0000-0000 or 000-00000."
-                : "Invalid Employee ID format. Use letters, numbers, or hyphens (3–20 characters).";
+
+        // ── STEP 2: Data Privacy Act consent ─────────────────────────────────
+        if (!$privacy_consent) {
+            $field_errors['privacy_consent'][] = 'You must agree to the Privacy Notice to register.';
         }
-        // ── STEP 4: Email format + official CSU domain ───────────────────────
-        elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $error_message = "Please enter a valid email address.";
+
+        // ── STEP 3: CAPTCHA, checked once everything else is right (the page
+        //    always shows a new image, so it has to be retyped anyway) ───────
+        if (empty($field_errors) && !verify_captcha(trim($_POST['captcha'] ?? ''))) {
+            $field_errors['captcha'][] = 'The characters did not match. Please type the new ones shown.';
         }
-        elseif (!is_csu_email_domain($email)) {
-            $error_message = "Please use your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).";
-        }
-        // ── STEP 5: Password strength (CSU security policy — shared validator) ─
-        elseif (!is_password_complex($password)) {
-            $error_message = validate_password_strength($password)['errors'][0];
-        }
-        // ── STEP 6: Password match ───────────────────────────────────────────
-        elseif ($password !== $confirm_password) {
-            $error_message = "Passwords do not match.";
-        }
-        else {
+
+        if (empty($field_errors)) {
             $campus = csu_campus_from_email($email) ?? 'Main';
 
             try {
@@ -229,30 +233,30 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $stmt->execute([$id_number, $id_number]);
                 if ($stmt->fetch()) {
                     $label = ($role === 'student') ? 'Student ID' : 'Employee ID';
-                    $error_message = "{$label} '{$id_number}' is already registered.";
+                    $field_errors['id_number'][] = "This {$label} is already registered.";
                 }
 
                 // ── STEP 7b: Email uniqueness ────────────────────────────────
-                if (empty($error_message)) {
+                if (empty($field_errors)) {
                     $emailSql = "SELECT id FROM users WHERE email = ? LIMIT 1";
                     $stmt = $pdo->prepare($emailSql);
                     $stmt->execute([$email_lower]);
                     if ($stmt->fetch()) {
-                        $error_message = "Email address '{$email_lower}' is already registered.";
+                        $field_errors['email'][] = 'This email address is already registered.';
                     }
                 }
 
                 // ── STEP 7c: Username uniqueness (handbook §4.9) ─────────────
-                if (empty($error_message) && $username !== '' && !username_is_available($pdo, $username)) {
-                    $error_message = "Username '{$username}' is already registered.";
+                if (empty($field_errors) && $username !== '' && !username_is_available($pdo, $username)) {
+                    $field_errors['username'][] = 'This username is already taken.';
                 }
 
                 // ── STEP 8: Insert new user with DPA consent metadata ─────────
-                if (empty($error_message)) {
+                if (empty($field_errors)) {
                     $hash = password_hash($password, PASSWORD_DEFAULT);
                     $now  = date('Y-m-d H:i:s');
                     $ip   = client_ip();
-                    $ver  = defined('PRIVACY_POLICY_VERSION') ? PRIVACY_POLICY_VERSION : 'v1.0-2026';
+                    $ver  = PRIVACY_POLICY_VERSION;
 
                     // Encrypt contact number at rest (handbook protection 13,
                     // AES-256-GCM via crypto.php). Never displayed back.
@@ -363,8 +367,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $pdo->rollBack();
                 }
                 error_log('[GP Collective] Register error: ' . $e->getMessage());
-                $error_message = "A database error occurred. Please try again later.";
+                $error_message = "We couldn't create your account. Please try again.";
             }
+        }
+
+        if (!empty($field_errors)) {
+            $error_message = fix_fields_message(count($field_errors));
         }
     }
 }
