@@ -4,55 +4,48 @@ declare(strict_types=1);
 /**
  * admin/export_monitoring.php — Security Audit Trail CSV Exporter
  * ─────────────────────────────────────────────────────────────────────────────
- * Streams an audit export of security_events in CSV format according to the
- * currently applied filter criteria.
+ * Streams security_events as CSV, using the same filters as monitoring.php
+ * (security_event_filters() in includes/functions.php).
  */
 
 require_once __DIR__ . '/includes/auth_guard.php';
 
-// ── Read Query Filters ───────────────────────────────────────────────────────
-$severity_filter = trim($_GET['severity'] ?? 'all');
-$event_filter    = trim($_GET['event_type'] ?? 'all');
-$search_query    = trim($_GET['search'] ?? '');
+// Same gate as monitoring.php (handbook §13.1)
+require_role('super_admin');
 
-$where_parts = ['1=1'];
-$bind_values = [];
+// ── Same filters as monitoring.php ───────────────────────────────────────────
+$filters = security_event_filters($_GET);
 
-if ($severity_filter !== 'all' && in_array($severity_filter, ['info', 'warning', 'critical'], true)) {
-    $where_parts[] = 'severity = ?';
-    $bind_values[] = $severity_filter;
+// Run the query before sending any headers, so a database error can go back
+// to the page with a message instead of downloading an empty file.
+try {
+    $stmt = $pdo->prepare(
+        "SELECT id, created_at, severity, event_type, actor_type, actor_id, email,
+                ip_address, request_uri, user_agent, details
+         FROM security_events
+         WHERE {$filters['where_sql']}
+         ORDER BY created_at DESC"
+    );
+    $stmt->execute($filters['values']);
+} catch (PDOException $e) {
+    error_log('[GP Collective] CSV export query error: ' . $e->getMessage());
+    flash_set('error', "We couldn't export the security events. Please try again.");
+    $back = $_GET;
+    unset($back['page']);
+    header('Location: monitoring.php' . ($back ? '?' . http_build_query($back) : ''));
+    exit();
 }
 
-if ($event_filter !== 'all') {
-    $where_parts[] = 'event_type = ?';
-    $bind_values[] = $event_filter;
-}
-
-if (!empty($search_query)) {
-    $where_parts[] = '(identifier LIKE ? OR ip_address LIKE ? OR event_type LIKE ?)';
-    $q = '%' . $search_query . '%';
-    $bind_values = array_merge($bind_values, [$q, $q, $q]);
-}
-
-$where_sql = implode(' AND ', $where_parts);
-
-// ── Prepare HTTP Headers for Streaming CSV ───────────────────────────────────
+// ── Stream the CSV ───────────────────────────────────────────────────────────
 $filename = 'gp_collective_security_events_' . date('Y-m-d_His') . '.csv';
 
-if (!headers_sent()) {
-    header('Content-Type: text/csv; charset=UTF-8');
-    header('Content-Disposition: attachment; filename="' . $filename . '"');
-    header('Pragma: no-cache');
-    header('Expires: 0');
-}
+header('Content-Type: text/csv; charset=UTF-8');
+header('Content-Disposition: attachment; filename="' . $filename . '"');
+header('Cache-Control: no-store');
 
-// Open output stream
 $out = fopen('php://output', 'w');
+fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel reads the file as UTF-8
 
-// UTF-8 BOM for Microsoft Excel compatibility
-fwrite($out, "\xEF\xBB\xBF");
-
-// Header row
 fputcsv($out, [
     'Event ID',
     'Timestamp',
@@ -60,37 +53,27 @@ fputcsv($out, [
     'Event Type',
     'Actor Type',
     'Actor ID',
-    'Identifier',
+    'Email / Username',
     'IP Address',
+    'Request URI',
     'User Agent',
-    'Metadata JSON'
+    'Details (JSON)',
 ]);
 
-try {
-    $stmt = $pdo->prepare(
-        "SELECT id, created_at, severity, event_type, actor_type, actor_id, identifier, ip_address, user_agent, metadata
-         FROM security_events
-         WHERE {$where_sql}
-         ORDER BY created_at DESC"
-    );
-    $stmt->execute($bind_values);
-
-    while ($row = $stmt->fetch()) {
-        fputcsv($out, [
-            $row['id'],
-            $row['created_at'],
-            strtoupper($row['severity']),
-            $row['event_type'],
-            $row['actor_type'],
-            $row['actor_id'] ?? '',
-            $row['identifier'] ?? '',
-            $row['ip_address'] ?? '',
-            $row['user_agent'] ?? '',
-            $row['metadata'] ?? '',
-        ]);
-    }
-} catch (PDOException $e) {
-    error_log('[GP Collective] CSV Export query error: ' . $e->getMessage());
+while ($row = $stmt->fetch()) {
+    fputcsv($out, array_map('csv_safe', [
+        $row['id'],
+        $row['created_at'],
+        strtoupper((string) $row['severity']),
+        $row['event_type'],
+        $row['actor_type'],
+        $row['actor_id'],
+        $row['email'],
+        $row['ip_address'],
+        $row['request_uri'],
+        $row['user_agent'],
+        $row['details'],
+    ]));
 }
 
 fclose($out);
