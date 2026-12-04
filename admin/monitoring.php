@@ -11,8 +11,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth_guard.php';
 require_once __DIR__ . '/../includes/services/lockout.php';
 
-// Handelbook §13.1 — only the admin role may open the dashboard.
-if (($current_admin['role'] ?? '') !== 'admin') {
+// Handbook §13.1 — only the admin role (super_admin) may open the dashboard.
+if (($current_admin['role'] ?? '') !== 'super_admin') {
     log_event($pdo, 'ADMIN_ACCESS_DENIED', 'admin', (int)($_SESSION['admin_id'] ?? 0),
               $_SESSION['admin_username'] ?? null, ['page' => 'monitoring']);
     die('Access denied');
@@ -23,31 +23,17 @@ $page_title  = 'Security Monitoring';
 $active_page = 'monitoring';
 
 // ── 1. Filters & Search Parameters ───────────────────────────────────────────
-$severity_filter = trim($_GET['severity'] ?? 'all');
-$event_filter    = trim($_GET['event_type'] ?? 'all');
-$search_query    = trim($_GET['search'] ?? '');
+// Shared with export_monitoring.php so the CSV matches what this page shows
+$filters         = security_event_filters($_GET);
+$severity_filter = $filters['severity'];
+$event_filter    = $filters['event_type'];
+$search_query    = $filters['search'];
+$user_filter     = $filters['username'];
 $page            = max(1, (int) ($_GET['page'] ?? 1));
 $per_page        = 25;
-$offset          = ($page - 1) * $per_page;
 
 // ── 2. Handle Unlock Account Quick Action ─────────────────────────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    csrf_check();
-    $action = trim($_POST['action'] ?? '');
-
-    if ($action === 'unlock_account') {
-        $actorType  = trim($_POST['actor_type'] ?? 'user');
-        $identifier = trim($_POST['identifier'] ?? '');
-        $adminId    = (int) ($current_admin['id'] ?? 0);
-
-        if (!empty($identifier)) {
-            manual_unlock($pdo, $actorType, $identifier, $adminId);
-            flash_set('success', "Account {$identifier} unlocked successfully.");
-        }
-        header('Location: monitoring.php');
-        exit();
-    }
-}
+require_once __DIR__ . '/includes/handlers/monitoring.inc.php';
 
 // ── 3. Gather Dashboard Metrics (Past 24 Hours) ──────────────────────────────
 $stats = [
@@ -136,13 +122,14 @@ try {
         "SELECT 
             ip_address,
             COUNT(*) AS total_events,
-            SUM(CASE WHEN event_type IN ('login_failed', 'otp_failed', 'lockout') THEN 1 ELSE 0 END) AS failed_attempts,
+            SUM(CASE WHEN event_type IN ('login_failed', 'admin_login_failed', 'otp_failed', 'admin_otp_failed', 'lockout') THEN 1 ELSE 0 END) AS failed_attempts,
             SUM(CASE WHEN severity = 'critical' THEN 1 ELSE 0 END) AS critical_count,
             MAX(created_at) AS last_seen
          FROM security_events
          WHERE created_at >= (CURRENT_TIMESTAMP - INTERVAL 24 HOUR)
            AND ip_address IS NOT NULL AND ip_address != ''
          GROUP BY ip_address
+         HAVING failed_attempts > 0
          ORDER BY failed_attempts DESC, total_events DESC
          LIMIT 5"
     );
@@ -167,52 +154,37 @@ try {
 }
 
 // ── 6. Filterable Security Events Table ──────────────────────────────────────
-$where_parts = ['1=1'];
-$bind_values = [];
-
-if ($severity_filter !== 'all' && in_array($severity_filter, ['info', 'warning', 'critical'], true)) {
-    $where_parts[] = 'severity = ?';
-    $bind_values[] = $severity_filter;
-}
-
-if ($event_filter !== 'all') {
-    $where_parts[] = 'event_type = ?';
-    $bind_values[] = $event_filter;
-}
-
-if (!empty($search_query)) {
-    $where_parts[] = '(identifier LIKE ? OR ip_address LIKE ? OR event_type LIKE ?)';
-    $q = '%' . $search_query . '%';
-    $bind_values   = array_merge($bind_values, [$q, $q, $q]);
-}
-
-$where_sql = implode(' AND ', $where_parts);
+$where_sql       = $filters['where_sql'];
+$bind_values     = $filters['values'];
+$events_filtered = $filters['filtered'];
 
 $total_events = 0;
 $events_list = [];
+$pager       = paginate(0, $per_page, $page);
 
 try {
     // Total count for pagination
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM security_events WHERE {$where_sql}");
     $stmt->execute($bind_values);
     $total_events = (int) $stmt->fetchColumn();
+    $pager        = paginate($total_events, $per_page, $page);
 
-    // Page items
+    // Page items (security_events stores the identifier in `email` and the
+    // context JSON in `details`; aliased to the names the template uses)
     $stmt = $pdo->prepare(
-        "SELECT id, event_type, actor_type, actor_id, identifier, ip_address, severity, metadata, created_at
+        "SELECT id, event_type, actor_type, actor_id, email AS identifier, ip_address, severity, details AS metadata, created_at
          FROM security_events
          WHERE {$where_sql}
          ORDER BY created_at DESC
          LIMIT ? OFFSET ?"
     );
-    $list_values = array_merge($bind_values, [(int)$per_page, (int)$offset]);
+    $list_values = array_merge($bind_values, [$pager['per_page'], $pager['offset']]);
     $stmt->execute($list_values);
     $events_list = $stmt->fetchAll();
 } catch (Exception $e) {
     error_log('[GP Collective] Security events list query error: ' . $e->getMessage());
 }
 
-$total_pages = max(1, (int) ceil($total_events / $per_page));
 
 // Available distinct event types for filter dropdown
 $distinct_events = [];
@@ -295,7 +267,7 @@ require_once __DIR__ . '/includes/views/header.php';
     <div class="stat-card">
         <div class="stat-card__header">
             <span class="stat-card__title">Active Lockouts</span>
-            <div class="stat-card__icon" style="color:var(--color-danger,#b91c1c);background:rgba(185,28,28,0.1);">
+            <div class="stat-card__icon u-danger-soft">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
@@ -328,7 +300,7 @@ require_once __DIR__ . '/includes/views/header.php';
     <div class="stat-card">
         <div class="stat-card__header">
             <span class="stat-card__title">Accounts Locked Now</span>
-            <div class="stat-card__icon" style="color:var(--color-danger,#b91c1c);background:rgba(185,28,28,0.1);">
+            <div class="stat-card__icon u-danger-soft">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
             </div>
         </div>
@@ -340,7 +312,7 @@ require_once __DIR__ . '/includes/views/header.php';
     <div class="stat-card">
         <div class="stat-card__header">
             <span class="stat-card__title">IPs Blocked Now</span>
-            <div class="stat-card__icon" style="color:var(--color-danger,#b91c1c);background:rgba(185,28,28,0.1);">
+            <div class="stat-card__icon u-danger-soft">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
             </div>
         </div>
@@ -364,7 +336,7 @@ require_once __DIR__ . '/includes/views/header.php';
     <div class="stat-card">
         <div class="stat-card__header">
             <span class="stat-card__title">OTPs Failed (24h)</span>
-            <div class="stat-card__icon" style="color:var(--color-danger,#b91c1c);background:rgba(185,28,28,0.1);">
+            <div class="stat-card__icon u-danger-soft">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a2 2 0 0 1-2 2 2 2 0 0 1-2-2 2 2 0 0 1 2-2 2 2 0 0 1 2 2M9 20V8h6l-2 3h2l-2 3h2l-2 4z"></path></svg>
             </div>
         </div>
@@ -386,10 +358,10 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── Interactive Hourly 24-Hour SVG Activity Chart ── -->
-<div class="admin-card" style="margin-bottom: 1.75rem;">
-    <div class="admin-card__header">
+<div class="card" style="margin-bottom: 1.75rem;">
+    <div class="card__header">
         <div>
-            <h3 class="admin-card__title">24-Hour Authentication Telemetry</h3>
+            <h3 class="card__title">24-Hour Authentication Telemetry</h3>
             <p style="font-size:0.8rem;color:var(--color-text-muted,#64748b);margin:0.2rem 0 0 0;">Hourly distribution of successful sign-ins vs. failed/blocked attempts</p>
         </div>
         <div style="display:flex;gap:1.25rem;align-items:center;font-size:0.8rem;">
@@ -403,7 +375,7 @@ require_once __DIR__ . '/includes/views/header.php';
             </div>
         </div>
     </div>
-    <div class="admin-card__body" style="padding: 1.25rem 1.5rem;">
+    <div class="card__body" style="padding: 1.25rem 1.5rem;">
         <div style="width:100%;overflow-x:auto;">
             <svg viewBox="0 0 960 180" style="width:100%;min-width:680px;height:auto;display:block;">
                 <!-- Grid Lines -->
@@ -456,29 +428,23 @@ require_once __DIR__ . '/includes/views/header.php';
 
 <div style="display:grid;grid-template-columns: 1fr 1fr; gap:1.75rem; margin-bottom: 1.75rem;">
     <!-- Active Lockouts Quick Table -->
-    <div class="admin-card">
-        <div class="admin-card__header">
-            <h3 class="admin-card__title">Active Account Lockouts (<?= count($active_lockouts) ?>)</h3>
+    <div class="card">
+        <div class="card__header">
+            <h3 class="card__title">Active Account Lockouts (<?= count($active_lockouts) ?>)</h3>
             <span class="badge badge--danger"><?= count($active_lockouts) ?> Frozen</span>
         </div>
-        <div class="admin-card__body" style="padding:0;">
+        <div class="card__body u-p-0">
             <?php if (empty($active_lockouts)): ?>
-                <div style="padding:2rem;text-align:center;color:var(--color-text-muted,#64748b);font-size:0.875rem;">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 0.5rem auto;display:block;color:var(--color-success,#15803d);">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                        <polyline points="9 12 11 14 15 10"></polyline>
-                    </svg>
-                    No accounts are currently locked out.
-                </div>
+                <?php render_empty_state('No accounts are locked out', 'Accounts locked after repeated failed sign-ins show here.'); ?>
             <?php else: ?>
                 <div class="table-wrapper">
-                    <table class="admin-table">
+                    <table class="table">
                         <thead>
                             <tr>
                                 <th>Account</th>
                                 <th>Type</th>
                                 <th>Locked Until</th>
-                                <th style="text-align:right;">Action</th>
+                                <th class="u-text-right">Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -487,7 +453,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                     <td><strong><?= e($lock['identifier']) ?></strong></td>
                                     <td><span class="badge badge--neutral"><?= e($lock['actor_type']) ?></span></td>
                                     <td style="font-size:0.8rem;color:var(--color-danger,#b91c1c);"><?= !empty($lock['expires_at']) ? date('M j, g:i A', strtotime($lock['expires_at'])) : 'Active' ?></td>
-                                    <td style="text-align:right;">
+                                    <td class="u-text-right">
                                         <form method="POST" action="monitoring.php" style="display:inline;">
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="action" value="unlock_account">
@@ -507,26 +473,24 @@ require_once __DIR__ . '/includes/views/header.php';
         </div>
     </div>
 
-    <!-- Top Flagged IPs (Past 7 Days) -->
-    <div id="dash-top-ips-grid" class="admin-card">
-        <div class="admin-card__header">
-            <h3 class="admin-card__title">Top Attacking / Flagged IPs (24 Hours, With Blocked State)</h3>
+    <!-- Top IPs by failed sign-ins (last 24 hours) -->
+    <div id="dash-top-ips-grid" class="card">
+        <div class="card__header">
+            <h3 class="card__title">Top IPs by Failed Sign-ins (24 Hours)</h3>
             <span class="badge badge--neutral">Threat Matrix</span>
         </div>
-        <div class="admin-card__body" style="padding:0;">
+        <div class="card__body u-p-0">
             <?php if (empty($top_ips)): ?>
-                <div style="padding:2rem;text-align:center;color:var(--color-text-muted,#64748b);font-size:0.875rem;">
-                    No suspicious IP patterns recorded in the past 7 days.
-                </div>
+                <?php render_empty_state('No failed sign-ins in the last 24 hours'); ?>
             <?php else: ?>
                 <div class="table-wrapper">
-                    <table class="admin-table">
+                    <table class="table">
                         <thead>
                             <tr>
                                 <th>IP Address</th>
                                 <th>Failed Attempts</th>
                                 <th>Total Events</th>
-                                <th>Last Seen</th>
+                                <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -551,19 +515,17 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── Monitoring Flags (handbook §13.2 #4) ── -->
-<div id="dash-flags-grid" class="admin-card" style="margin-bottom: 1.75rem;">
-    <div class="admin-card__header">
-        <h3 class="admin-card__title">Security Flags</h3>
+<div id="dash-flags-grid" class="card" style="margin-bottom: 1.75rem;">
+    <div class="card__header">
+        <h3 class="card__title">Security Flags</h3>
         <span class="badge badge--neutral"><?= count($flags) ?> flag(s)</span>
     </div>
-    <div class="admin-card__body" style="padding:0;">
+    <div class="card__body u-p-0">
         <?php if (empty($flags)): ?>
-            <div style="padding:2rem;text-align:center;color:var(--color-text-muted,#64748b);font-size:0.875rem;">
-                No flags written yet — run `php scripts/monitor.php` to detect and flag attack patterns.
-            </div>
+            <?php render_empty_state('No suspicious activity flagged', 'The security monitor checks for attack patterns every 30 minutes.'); ?>
         <?php else: ?>
             <div class="table-wrapper">
-                <table class="admin-table">
+                <table class="table">
                     <thead><tr><th>Pattern</th><th>Target</th><th>Severity</th><th>Found</th></tr></thead>
                     <tbody>
                         <?php foreach ($flags as $f): ?>
@@ -582,9 +544,9 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── Latest Events (handbook §13.2 #5: latest 50, filters) ── -->
-<div id="dash-recent-events" class="admin-card" style="margin-bottom: 1.75rem;">
-    <div class="admin-card__header">
-        <h3 class="admin-card__title">Recent Events</h3>
+<div id="dash-recent-events" class="card" style="margin-bottom: 1.75rem;">
+    <div class="card__header">
+        <h3 class="card__title">Recent Events</h3>
         <span class="badge badge--neutral">Latest 50</span>
     </div>
     <form method="GET" action="monitoring.php" id="recent-events-filters" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-bottom:0.75rem;">
@@ -594,13 +556,14 @@ require_once __DIR__ . '/includes/views/header.php';
         <input type="date" name="date_to" class="form-control" style="width:140px;padding:0.35rem 0.65rem;font-size:0.85rem;" value="<?= e($_GET['date_to'] ?? '') ?>">
         <button type="submit" class="btn btn--secondary btn--sm">Filter</button>
     </form>
-    <div class="admin-card__body" style="padding:0;">
+    <div class="card__body u-p-0">
         <?php $recentRows = array_slice($events_list, 0, 50); ?>
         <?php if (empty($recentRows)): ?>
-            <div style="padding:3rem;text-align:center;color:var(--color-text-muted,#64748b);font-size:0.875rem;">No events yet.</div>
+            <?php $events_filtered ? render_no_matches('events', 'monitoring.php#dash-recent-events', $user_filter !== '' ? $user_filter : $search_query)
+                                   : render_empty_state('No security events yet', 'Sign-ins, sign-outs and other security events show here.'); ?>
         <?php else: ?>
             <div class="table-wrapper">
-                <table class="admin-table">
+                <table class="table">
                     <thead><tr><th>Time</th><th>Severity</th><th>Event Type</th><th>Username / ID</th><th>IP</th><th>Details</th></tr></thead>
                     <tbody>
                         <?php foreach ($recentRows as $ev): ?>
@@ -623,10 +586,10 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── Filterable Security Events Audit Trail ── -->
-<div class="admin-card">
-    <div class="admin-card__header" style="flex-wrap: wrap; gap: 1rem;">
+<div class="card">
+    <div class="card__header" style="flex-wrap: wrap; gap: 1rem;">
         <div>
-            <h3 class="admin-card__title">Security Events Audit Trail (<?= number_format($total_events) ?>)</h3>
+            <h3 class="card__title">Security Events Audit Trail (<?= number_format($total_events) ?>)</h3>
             <p style="font-size:0.8rem;color:var(--color-text-muted,#64748b);margin:0.2rem 0 0 0;">Comprehensive chronological ledger of all access and shield events</p>
         </div>
 
@@ -653,20 +616,19 @@ require_once __DIR__ . '/includes/views/header.php';
                    class="form-control" style="width:180px;padding:0.35rem 0.65rem;font-size:0.85rem;">
 
             <button type="submit" class="btn btn--secondary btn--sm">Filter</button>
-            <?php if ($severity_filter !== 'all' || $event_filter !== 'all' || !empty($search_query)): ?>
+            <?php if ($events_filtered): ?>
                 <a href="monitoring.php" class="btn btn--outline btn--sm" title="Clear Filters">Clear</a>
             <?php endif; ?>
         </form>
     </div>
 
-    <div class="admin-card__body" style="padding:0;">
+    <div class="card__body u-p-0">
         <?php if (empty($events_list)): ?>
-            <div style="padding:3rem;text-align:center;color:var(--color-text-muted,#64748b);">
-                No security events matched the specified filter criteria.
-            </div>
+            <?php $events_filtered ? render_no_matches('events', 'monitoring.php', $search_query !== '' ? $search_query : $user_filter)
+                                   : render_empty_state('No security events yet', 'Sign-ins, sign-outs and other security events show here.'); ?>
         <?php else: ?>
             <div class="table-wrapper">
-                <table class="admin-table">
+                <table class="table">
                     <thead>
                         <tr>
                             <th>Timestamp</th>
@@ -715,24 +677,11 @@ require_once __DIR__ . '/includes/views/header.php';
             </div>
 
             <!-- Pagination -->
-            <?php if ($total_pages > 1): ?>
-                <div style="padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--color-border,#e2e8f0); font-size: 0.85rem;">
-                    <div>Showing Page <strong><?= $page ?></strong> of <strong><?= $total_pages ?></strong></div>
-                    <div style="display:flex;gap:0.4rem;">
-                        <?php if ($page > 1): ?>
-                            <a href="?<?= http_build_query(array_merge($_GET, ['page' => $page - 1])) ?>" class="btn btn--outline btn--sm">&laquo; Prev</a>
-                        <?php endif; ?>
-                        <?php if ($page < $total_pages): ?>
-                            <a href="?<?= http_build_query(array_merge($_GET, ['page' => $page + 1])) ?>" class="btn btn--outline btn--sm">Next &raquo;</a>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            <?php endif; ?>
+            <?= pagination_links($pager, $_GET) ?>
         <?php endif; ?>
     </div>
 </div>
 
-<script src="assets/js/dashboard.js"></script>
 <?php
 require_once __DIR__ . '/includes/views/footer.php';
 ?>
