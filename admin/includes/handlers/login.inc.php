@@ -30,25 +30,15 @@ $error_message   = '';
 $success_message = '';
 $username_val    = '';
 
-if (isset($_GET['logged_out']) && $_GET['logged_out'] == '1') {
-    $success_message = "Admin session closed successfully.";
-}
-
-if (isset($_SESSION['success_message'])) {
-    $success_message = $_SESSION['success_message'];
-    unset($_SESSION['success_message']);
-}
-
-if (isset($_GET['reason']) && $_GET['reason'] === 'timeout') {
-    $error_message = "You were logged out due to inactivity. Please sign in again.";
-}
-
-if (isset($_GET['reason']) && $_GET['reason'] === 'session_expired') {
-    $error_message = "Your session has expired or your account status changed.";
-}
+// Session-end notices (idle timeout, revoked access, global reset) arrive as
+// flash messages from admin/includes/auth_guard.php, not as ?reason= flags.
 
 // Check if CAPTCHA is required for admin login
 $show_captcha = is_captcha_required($pdo, 'admin', '');
+
+// IP block check (handbook §5) — same network block the storefront enforces
+$ipBlocked    = is_ip_blocked_login($pdo, 'admin');
+$ipBlockedMsg = "Your network has been blocked from signing in due to repeated failures. Please try again later.";
 
 // ── POST: Process Admin Login Form ───────────────────────────────────────────
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
@@ -60,8 +50,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $username_val = trim($_POST['username'] ?? '');
     $password     = $_POST['password'] ?? '';
 
-    if (!$show_captcha && !empty($username_val)) {
-        $show_captcha = is_captcha_required($pdo, 'admin', $username_val);
+    // Lockout bookkeeping is keyed by the resolved admin email, so switching
+    // between username and email cannot reset the failure ladder.
+    $canonicalIdent = canonical_account_identifier($pdo, 'admin', $username_val);
+
+    if (!$show_captcha && $canonicalIdent !== '') {
+        $show_captcha = is_captcha_required($pdo, 'admin', $canonicalIdent);
     }
 
     // CSRF Check
@@ -71,9 +65,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     // Presence check
     elseif (empty($username_val) || empty($password)) {
         $error_message = "Please enter both your admin username/email and password.";
+    }
+    // IP Block Check (handbook §5)
+    elseif ($ipBlocked['blocked']) {
+        $error_message = $ipBlockedMsg;
+        log_event($pdo, 'IP_BLOCKED', 'admin', null, $username_val, ['retry_after' => $ipBlocked['retry_after'], 'ip' => client_ip()], 'warning');
     } else {
-        // Lockout Check for Admins
-        $lockout = is_account_locked($pdo, 'admin', $username_val);
+        // Lockout Check for Admins (canonical identifier)
+        $lockout = is_account_locked($pdo, 'admin', $canonicalIdent);
         if ($lockout['locked']) {
             $error_message = $lockout['reason'] ?? "Admin portal access temporarily locked. Please try again later.";
             log_event($pdo, 'admin_login_blocked_locked', 'admin', null, $username_val, [
@@ -83,7 +82,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         // Conditional CAPTCHA Check
         elseif ($show_captcha && !verify_captcha($_POST['captcha'] ?? '')) {
             $error_message = "Security CAPTCHA verification incorrect. Please try again.";
-            record_login_attempt($pdo, 'admin', $username_val, null, false);
+            record_login_attempt($pdo, 'admin', $canonicalIdent, null, false);
             log_event($pdo, 'admin_captcha_failed', 'admin', null, $username_val);
             $show_captcha = true;
         }
@@ -103,12 +102,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($admin && password_verify($password, $admin['password'])) {
                     // Check active status
                     if (isset($admin['is_active']) && !(bool)$admin['is_active']) {
-                        record_login_attempt($pdo, 'admin', $username_val, (int)$admin['id'], false);
+                        record_login_attempt($pdo, 'admin', $canonicalIdent, (int)$admin['id'], false);
                         log_event($pdo, 'admin_login_attempt_deactivated', 'admin', (int)$admin['id'], $admin['email'], null, 'warning');
                         $error_message = "This administrative account has been deactivated. Please contact a super administrator.";
                     } else {
                         // ── STEP 1 PASSED: Credentials Valid ─────────────────
-                        clear_failed_attempts($pdo, 'admin', $username_val);
+                        clear_failed_attempts($pdo, 'admin', $canonicalIdent);
 
                         // Generate Admin Login OTP
                         $otpCode = generate_otp($pdo, $admin['email'], 'admin_login', null, (int)$admin['id']);
@@ -121,7 +120,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                             'admin_code'      => $admin['admin_id'],
                             'admin_username'  => $admin['username'],
                             'admin_full_name' => $admin['full_name'],
-                            'admin_name'      => $admin['full_name'],
                             'admin_campus'    => $admin['campus'],
                             'admin_role'      => $admin['role'] ?? 'moderator',
                             'email'           => $admin['email'],
@@ -134,15 +132,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     }
                 } else {
                     $matchedAdminId = $admin ? (int)$admin['id'] : null;
-                    record_login_attempt($pdo, 'admin', $username_val, $matchedAdminId, false);
+                    record_login_attempt($pdo, 'admin', $canonicalIdent, $matchedAdminId, false);
                     log_event($pdo, 'admin_login_failed', 'admin', $matchedAdminId, $username_val, ['ip' => client_ip()]);
 
-                    $show_captcha = is_captcha_required($pdo, 'admin', $username_val);
+                    // IP block (handbook §5): 10 failures / 10 min → 10 min
+                    $ipFailCount = count_ip_failures_10m($pdo, 'admin');
+                    if ($ipFailCount >= IP_BLOCK_THRESHOLD) {
+                        insert_ip_block($pdo, 'admin');
+                        log_event($pdo, 'IP_BLOCKED', 'admin', null, $username_val, ['failures' => $ipFailCount, 'ip' => client_ip()], 'warning');
+                    }
+
+                    $show_captcha = is_captcha_required($pdo, 'admin', $canonicalIdent);
                     $error_message = "Invalid username or password.";
                 }
             } catch (PDOException $e) {
                 error_log('[GP Collective] Admin login database error: ' . $e->getMessage());
-                $error_message = "A database error occurred. Please try again later.";
+                $error_message = "Something went wrong on our side. Please try again in a moment.";
             }
         }
     }

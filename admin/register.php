@@ -1,17 +1,13 @@
 <?php require_once __DIR__ . '/includes/handlers/register.inc.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff Onboarding — GP Collective</title>
-    <meta name="description" content="Register as an authorized campus store moderator for GP Collective.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="../assets/css/admin.css">
-</head>
+<?php
+$page_title      = 'Staff Onboarding — GP Collective';
+$page_description = 'Register as an authorized campus store moderator for GP Collective.';
+$page_fonts      = ['Plus+Jakarta+Sans:wght@500;600;700;800', 'Inter:wght@400;500;600;700'];
+$page_stylesheet = '../assets/css/admin.css';
+require __DIR__ . '/../includes/views/head.php';
+?>
 <body>
 <div class="auth-layout">
 
@@ -96,14 +92,10 @@
                         </div>
                     </div>
 
-                    <?php if (!empty($error_message)): ?>
-                        <div class="alert alert-danger" style="margin-bottom: 20px;">
-                            <i data-lucide="alert-circle" width="17" height="17"></i>
-                            <span><?= htmlspecialchars($error_message); ?></span>
-                        </div>
-                    <?php endif; ?>
+                    <?php render_alert('danger', $error_message ?? ''); ?>
 
-                    <form action="register.php" method="POST" id="admin-register-form" novalidate>
+                    <form action="register.php" method="POST" id="admin-register-form" novalidate data-validate-form>
+                        <?= csrf_field() ?>
                         <input type="hidden" name="invite_token" value="<?= htmlspecialchars($invite_token); ?>">
 
                         <!-- ── Personal Info ─────────────────────────────────── -->
@@ -112,36 +104,30 @@
                         <!-- Full Name -->
                         <div class="form-group">
                             <label class="form-label" for="adm-full-name">
-                                <i data-lucide="user"></i> Full Name
+                                <i data-lucide="user"></i> Full Name <span class="u-text-required">*</span>
                             </label>
                             <div class="input-wrapper">
-                                <input type="text" name="full_name" id="adm-full-name" class="form-control"
+                                <input type="text" name="full_name" id="adm-full-name" data-validate="required" data-label="Full name" class="form-control"
                                     placeholder="e.g. Maria Santos"
                                     value="<?= htmlspecialchars($full_name); ?>" required>
                             </div>
-                            <div class="field-error-msg" id="adm-full-name-error">
-                                <i data-lucide="alert-circle"></i>
-                                <span>Please enter your full name.</span>
-                            </div>
+                            <?php field_error('adm-full-name', $field_errors['full_name'] ?? []); ?>
                         </div>
 
                         <!-- Admin ID -->
                         <div class="form-group">
                             <label class="form-label" for="adm-admin-id">
-                                <i data-lucide="badge-check"></i> Staff / Admin ID
+                                <i data-lucide="badge-check"></i> Admin ID <span class="u-text-required">*</span>
                             </label>
                             <div class="input-wrapper">
-                                <input type="text" name="admin_id" id="adm-admin-id" class="form-control"
-                                    placeholder="e.g. 2021-0001 or 021-00001"
+                                <input type="text" name="admin_id" id="adm-admin-id" data-validate="staff-id" data-label="Admin ID" class="form-control"
+                                    placeholder="e.g. 2021-0001 or ADM-1001"
                                     value="<?= htmlspecialchars($admin_id_val); ?>" required>
                             </div>
                             <small class="text-secondary" style="font-size:0.72rem;display:block;margin-top:0.25rem;">
-                                Format: 4-4 digits (2021-0001) or 3-5 digits (021-00001)
+                                Letters, digits and hyphens, 3–20 characters
                             </small>
-                            <div class="field-error-msg" id="adm-admin-id-error">
-                                <i data-lucide="alert-circle"></i>
-                                <span>Invalid Admin ID format. Allowed: 0000-0000 or 000-00000.</span>
-                            </div>
+                            <?php field_error('adm-admin-id', $field_errors['admin_id'] ?? []); ?>
                         </div>
 
                         <!-- ── Account Details ───────────────────────────────── -->
@@ -150,26 +136,23 @@
                         <!-- Username -->
                         <div class="form-group">
                             <label class="form-label" for="adm-username">
-                                <i data-lucide="at-sign"></i> Desired Username
+                                <i data-lucide="at-sign"></i> Desired Username <span class="u-text-required">*</span>
                             </label>
                             <div class="input-wrapper">
-                                <input type="text" name="username" id="adm-username" class="form-control"
-                                    placeholder="4–20 characters, letters / numbers / underscores"
+                                <input type="text" name="username" id="adm-username" data-validate="admin-username" data-label="Username" class="form-control"
+                                    placeholder="6–20 characters: letters, numbers, underscores"
                                     value="<?= htmlspecialchars($username_val); ?>" required>
                             </div>
-                            <div class="field-error-msg" id="adm-username-error">
-                                <i data-lucide="alert-circle"></i>
-                                <span>Username must be 4–20 characters (letters, numbers, underscores).</span>
-                            </div>
+                            <?php field_error('adm-username', $field_errors['username'] ?? []); ?>
                         </div>
 
                         <!-- Email -->
                         <div class="form-group">
                             <label class="form-label" for="adm-email">
-                                <i data-lucide="mail"></i> Official School Email
+                                <i data-lucide="mail"></i> Official School Email <span class="u-text-required">*</span>
                             </label>
                             <div class="input-wrapper">
-                                <input type="email" name="email" id="adm-email" class="form-control"
+                                <input type="email" name="email" id="adm-email" data-validate="csu-email" data-label="Email" class="form-control"
                                     placeholder="username@carsu.edu.ph or username@csucc.edu.ph"
                                     value="<?= htmlspecialchars($email_val); ?>"
                                     <?= !empty($invitation['invited_email']) ? 'readonly style="background-color: #f8fafc;"' : '' ?>
@@ -180,10 +163,7 @@
                                     Locked to the designated invited email address.
                                 </small>
                             <?php endif; ?>
-                            <div class="field-error-msg" id="adm-email-error">
-                                <i data-lucide="alert-circle"></i>
-                                <span>Please enter your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).</span>
-                            </div>
+                            <?php field_error('adm-email', $field_errors['email'] ?? []); ?>
                         </div>
 
                         <!-- ── Security ──────────────────────────────────────── -->
@@ -192,19 +172,16 @@
                         <!-- Password -->
                         <div class="form-group">
                             <label class="form-label" for="adm-password">
-                                <i data-lucide="lock"></i> Password
+                                <i data-lucide="lock"></i> Password <span class="u-text-required">*</span>
                             </label>
                             <div class="input-wrapper has-toggle">
-                                <input type="password" name="password" class="form-control" id="adm-password"
-                                    placeholder="At least 8 characters" required>
+                                <input type="password" name="password" class="form-control" id="adm-password" data-validate="new-password" data-label="Password"
+                                    placeholder="At least <?= PASSWORD_MIN_LENGTH ?> characters" required minlength="<?= PASSWORD_MIN_LENGTH ?>" maxlength="<?= PASSWORD_MAX_LENGTH ?>">
                                 <button type="button" class="password-toggle" data-target="adm-password" aria-label="Toggle visibility">
                                     <i data-lucide="eye"></i>
                                 </button>
                             </div>
-                            <div class="field-error-msg" id="adm-password-error">
-                                <i data-lucide="alert-circle"></i>
-                                <span>Password must be at least 8 characters long.</span>
-                            </div>
+                            <?php field_error('adm-password', $field_errors['password'] ?? []); ?>
                             <div class="password-strength" id="adm-pwd-strength-container">
                                 <div class="strength-bar-container">
                                     <div class="strength-bar bar-1"></div>
@@ -213,8 +190,9 @@
                                 </div>
                                 <span class="strength-text" id="adm-pwd-strength-text">Password strength</span>
                                 <div class="password-requirements">
-                                    <div class="requirement-item" id="adm-req-length"><i data-lucide="check" width="12" height="12"></i> At least 8 characters</div>
+                                    <div class="requirement-item" id="adm-req-length"><i data-lucide="check" width="12" height="12"></i> At least <?= PASSWORD_MIN_LENGTH ?> characters</div>
                                     <div class="requirement-item" id="adm-req-upper"><i data-lucide="check" width="12" height="12"></i> One uppercase letter</div>
+                                    <div class="requirement-item" id="adm-req-lower"><i data-lucide="check" width="12" height="12"></i> One lowercase letter</div>
                                     <div class="requirement-item" id="adm-req-num"><i data-lucide="check" width="12" height="12"></i> One number</div>
                                     <div class="requirement-item" id="adm-req-spec"><i data-lucide="check" width="12" height="12"></i> One special character</div>
                                 </div>
@@ -224,19 +202,16 @@
                         <!-- Confirm Password -->
                         <div class="form-group">
                             <label class="form-label" for="adm-confirm-password">
-                                <i data-lucide="check-circle"></i> Confirm Password
+                                <i data-lucide="check-circle"></i> Confirm Password <span class="u-text-required">*</span>
                             </label>
                             <div class="input-wrapper has-toggle">
-                                <input type="password" name="confirm_password" class="form-control" id="adm-confirm-password"
+                                <input type="password" name="confirm_password" class="form-control" id="adm-confirm-password" data-validate="match" data-match="adm-password" data-msg-required="Please re-enter your password."
                                     placeholder="Re-enter your password" required>
                                 <button type="button" class="password-toggle" data-target="adm-confirm-password" aria-label="Toggle visibility">
                                     <i data-lucide="eye"></i>
                                 </button>
                             </div>
-                            <div class="field-error-msg" id="adm-confirm-password-error">
-                                <i data-lucide="alert-circle"></i>
-                                <span>Passwords do not match.</span>
-                            </div>
+                            <?php field_error('adm-confirm-password', $field_errors['confirm_password'] ?? []); ?>
                         </div>
 
                         <button type="submit" class="btn btn-green btn-block btn-reg-submit-spacing" style="margin-top: 24px;">
@@ -255,7 +230,7 @@
 
 </div>
 
+<script src="../assets/js/forms.js"></script>
 <script src="../assets/js/script.js"></script>
-<script>lucide.createIcons();</script>
 </body>
 </html>

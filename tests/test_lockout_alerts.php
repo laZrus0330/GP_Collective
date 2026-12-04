@@ -4,6 +4,11 @@
  * CLI assertions for the handbook §8.3 lockout ladder + §5 IP block (handbook).
  */
 declare(strict_types=1);
+// CLI only: these tests write to the live database (handbook test harness).
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Access denied: run this test from the command line.');
+}
 
 require_once __DIR__ . '/../config/security_config.php';
 require_once __DIR__ . '/../includes/core/security.php';
@@ -60,6 +65,38 @@ try {
 } finally {
     // Cleanup test attempts (best-effort; ladder history not part of the log in this test DB)
     $pdo->prepare('DELETE FROM login_attempts WHERE actor_type = ? AND identifier_attempted = ?')->execute(['user', $testId]);
+}
+
+// Admin canonical identifier: username and email must share one failure ladder
+$admSuffix = bin2hex(random_bytes(3));
+$admUser   = 'lockouttest_' . $admSuffix;
+$admEmail  = 'lockouttest.' . $admSuffix . '@carsu.edu.ph';
+$admRowId  = null;
+try {
+    $pdo->prepare('INSERT INTO admins (admin_id, username, email, password, full_name, campus, role, is_active)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, 0)')
+        ->execute(['LT-' . $admSuffix, $admUser, $admEmail, password_hash('Unused1!', PASSWORD_DEFAULT), 'Lockout Test', 'Main', 'moderator']);
+    $admRowId = (int) $pdo->lastInsertId();
+
+    $byUser  = canonical_account_identifier($pdo, 'admin', $admUser);
+    $byEmail = canonical_account_identifier($pdo, 'admin', strtoupper($admEmail));
+    assert_eq("admin canonical(username) = email", $byUser, $admEmail, $firstFailure);
+    assert_eq("admin canonical(EMAIL) = email", $byEmail, $admEmail, $firstFailure);
+
+    // Alternate username / email: failures must accumulate on one ladder
+    for ($i = 1; $i <= 6; $i++) {
+        $typed = ($i % 2) ? $admUser : $admEmail;
+        record_login_attempt($pdo, 'admin', canonical_account_identifier($pdo, 'admin', $typed), $admRowId, false);
+    }
+    assert_eq("admin alternating failures = 6", consecutive_failures_for_identifier($pdo, 'admin', $admEmail), 6, $firstFailure);
+    assert_eq("admin alternating tier = 2", get_lockout_status($pdo, 'admin', $admEmail)['tier'], 2, $firstFailure);
+} catch (PDOException $e) {
+    assert_eq("admin DB access", false, true, $firstFailure);
+} finally {
+    $pdo->prepare('DELETE FROM login_attempts WHERE actor_type = ? AND identifier_attempted = ?')->execute(['admin', $admEmail]);
+    if ($admRowId) {
+        $pdo->prepare('DELETE FROM admins WHERE id = ?')->execute([$admRowId]);
+    }
 }
 
 echo "Done. failures = {$failures}" . ($firstFailure ? " — FIRST: {$firstFailure}" : '') . "\n";

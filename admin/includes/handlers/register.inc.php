@@ -9,31 +9,26 @@ declare(strict_types=1);
  * inserts the new moderator account and marks the token as used using PDO.
  */
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// If admin already logged in, redirect to dashboard
-if (isset($_SESSION['admin_id'])) {
-    header("Location: overview.php");
-    exit();
-}
-
+require_once __DIR__ . '/../../../includes/core/security.php';
+require_once __DIR__ . '/../../../includes/core/flash.php';
 require_once __DIR__ . '/../../../includes/core/db.php';
 require_once __DIR__ . '/../../../config/admin_config.php';
 require_once __DIR__ . '/../../../includes/services/validators.php';
+require_once __DIR__ . '/../functions.php';
 
-if (!function_exists('e')) {
-    function e(?string $s): string {
-        return htmlspecialchars($s ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    }
-}
+// Same session cookie (GPC_SESS_ID) and headers as every other admin page,
+// so the "already signed in" check and the post-registration flash both work.
+secure_session_start();
+send_security_headers();
+send_no_cache_headers();
+require_admin_guest('overview.php');
 
 $error_message = '';
 $full_name     = '';
 $admin_id_val  = '';
 $username_val  = '';
 $email_val     = '';
+$field_errors  = []; // field => messages, printed under each input
 
 // ── 1. Retrieve and Validate Invitation Token ────────────────────────────────
 $invite_token = trim($_GET['invite'] ?? $_POST['invite_token'] ?? '');
@@ -76,26 +71,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $invite_valid) {
     $username_val  = trim($_POST['username'] ?? '');
     $email_val     = strtolower(trim($_POST['email'] ?? ''));
     $password      = $_POST['password'] ?? '';
-    $password_conf = $_POST['password_confirm'] ?? '';
+    $password_conf = $_POST['confirm_password'] ?? '';
 
-    // Enforce invited_email constraint if specified
-    if (!empty($invitation['invited_email']) && strtolower($invitation['invited_email']) !== $email_val) {
-        $error_message = "This invitation was issued specifically for " . e($invitation['invited_email']) . ". Please use that email.";
-    } elseif (empty($full_name) || empty($admin_id_val) || empty($username_val) || empty($email_val) || empty($password)) {
-        $error_message = "Please complete all required fields.";
-    } elseif ($password !== $password_conf) {
-        $error_message = "Passwords do not match.";
-    } elseif (!is_password_complex($password)) {
-        $error_message = validate_password_strength($password)['errors'][0];
+    if (!csrf_verify()) {
+        $error_message = "Your security token has expired. Please try submitting again.";
     } else {
-        // Enforce CSU institutional email domain matching assigned campus
+        // Every problem goes under its own field (handbook §3.3).
+        if ($full_name === '') {
+            $field_errors['full_name'][] = 'Full name is required.';
+        }
+        foreach (validate_admin_id($admin_id_val)['errors'] as $e) {
+            $field_errors['admin_id'][] = $e;
+        }
+        foreach (validate_admin_username($username_val)['errors'] as $e) {
+            $field_errors['username'][] = $e;
+        }
+
         $assigned_campus = $invitation['campus'];
         $expected_domain = ($assigned_campus === 'Main') ? 'carsu.edu.ph' : 'csucc.edu.ph';
-        $email_campus = csu_campus_from_email($email_val);
+        if ($email_val === '') {
+            $field_errors['email'][] = 'Email is required.';
+        } elseif (!filter_var($email_val, FILTER_VALIDATE_EMAIL)) {
+            $field_errors['email'][] = 'Please enter a valid email address.';
+        } elseif (!empty($invitation['invited_email']) && strtolower($invitation['invited_email']) !== $email_val) {
+            $field_errors['email'][] = 'This invitation is for ' . $invitation['invited_email'] . '. Please use that email.';
+        } elseif (csu_campus_from_email($email_val) !== $assigned_campus) {
+            $field_errors['email'][] = "This invitation is for the {$assigned_campus} Campus. Please use your @{$expected_domain} email address.";
+        }
 
-        if ($email_campus !== $assigned_campus) {
-            $error_message = "CSU {$assigned_campus} Campus moderators must use an official @{$expected_domain} email address.";
+        if ($password === '') {
+            $field_errors['password'][] = 'Password is required.';
         } else {
+            foreach (validate_password_strength($password)['errors'] as $e) {
+                $field_errors['password'][] = $e;
+            }
+        }
+        if ($password_conf === '') {
+            $field_errors['confirm_password'][] = 'Please re-enter your password.';
+        } elseif ($password !== $password_conf) {
+            $field_errors['confirm_password'][] = 'Passwords do not match.';
+        }
+
+        if (empty($field_errors)) {
             try {
                 // Verify uniqueness of admin_id, username, email
                 $checkSql = 'SELECT admin_id, username, email FROM admins
@@ -107,11 +124,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $invite_valid) {
 
                 if ($existing) {
                     if (strcasecmp($existing['admin_id'], $admin_id_val) === 0) {
-                        $error_message = "Staff ID '{$admin_id_val}' is already registered.";
-                    } elseif (strcasecmp($existing['username'], $username_val) === 0) {
-                        $error_message = "Username '{$username_val}' is already taken.";
-                    } else {
-                        $error_message = "Email '{$email_val}' is already associated with an admin account.";
+                        $field_errors['admin_id'][] = 'This Admin ID is already registered.';
+                    }
+                    if (strcasecmp($existing['username'], $username_val) === 0) {
+                        $field_errors['username'][] = 'This username is already taken.';
+                    }
+                    if (strcasecmp($existing['email'], $email_val) === 0) {
+                        $field_errors['email'][] = 'This email address already has an admin account.';
                     }
                 } else {
                     // All validations passed — create account inside transaction
@@ -141,19 +160,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $invite_valid) {
                     $useStmt = $pdo->prepare($useSql);
                     $useStmt->execute([$new_admin_id, (int)$invitation['id']]);
 
-                    // Audit log entry
-                    $ip = $_SERVER['REMOTE_ADDR'] ?? null;
-                    $logSql = "INSERT INTO admin_activity_log (admin_id, action, target_type, target_id, detail, ip_address)
-                               VALUES (?, ?, ?, ?, ?, ?)";
-                    $logStmt = $pdo->prepare($logSql);
-                    $act = 'moderator_onboarded';
-                    $tt  = 'admin';
-                    $det = "Moderator account '{$username_val}' ({$full_name}) registered via single-use invitation for CSU {$assigned_campus}.";
-                    $logStmt->execute([$new_admin_id, $act, $tt, $new_admin_id, $det, $ip]);
+                    // Audit log entry (the new moderator is both actor and target)
+                    log_activity(
+                        $pdo,
+                        'moderator_onboarded',
+                        'admin',
+                        $new_admin_id,
+                        "Moderator account '{$username_val}' ({$full_name}) registered via single-use invitation for CSU {$assigned_campus}.",
+                        $new_admin_id
+                    );
 
                     $pdo->commit();
 
-                    $_SESSION['success_message'] = "Your Moderator account has been created successfully! You can now sign in.";
+                    flash_set('success', 'Your Moderator account has been created successfully! You can now sign in.');
                     header("Location: login.php");
                     exit();
                 }
@@ -162,8 +181,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $invite_valid) {
                     $pdo->rollBack();
                 }
                 error_log('[GP Collective] admin register error: ' . $e->getMessage());
-                $error_message = "A database error occurred during registration. Please try again.";
+                $error_message = "We couldn't create your account. Please try again.";
             }
+        }
+
+        if (!empty($field_errors)) {
+            $error_message = fix_fields_message(count($field_errors));
         }
     }
 }

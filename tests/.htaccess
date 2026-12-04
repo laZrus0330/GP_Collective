@@ -1,0 +1,7 @@
+# Deny all browser access to the CLI test harness. These scripts write to
+# the live database and must only run via: php tests/<name>.php
+Order allow,deny
+Deny from all
+
+# No directory listing as a second layer
+Options -Indexes
