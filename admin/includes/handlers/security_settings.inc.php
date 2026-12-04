@@ -44,8 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $newGen     = $currentGen + 1;
         set_security_setting($pdo, 'session_generation', (string)$newGen, $adminId);
 
-        // Keep current session authenticated with the new generation
-        $_SESSION['auth_session_generation'] = $newGen;
+        // Keep the admin who pressed the button signed in
+        $_SESSION['admin_auth_session_generation'] = $newGen;
 
         log_event($pdo, 'global_session_invalidation', 'admin', $adminId, $adminEmail, [
             'new_generation' => $newGen,

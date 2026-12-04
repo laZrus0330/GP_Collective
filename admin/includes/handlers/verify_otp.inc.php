@@ -89,8 +89,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['admin_full_name'] = $pending['admin_full_name'];
                 $_SESSION['admin_campus']    = $pending['admin_campus'];
                 $_SESSION['admin_role']      = $pending['admin_role'];
-                $_SESSION['last_activity']   = time();
-                $_SESSION['auth_session_generation'] = (int) get_security_setting($pdo, 'session_generation', '1');
+                $_SESSION['admin_last_activity'] = time();
+                // The admin guard compares this key (not the storefront's
+                // auth_session_generation) with the global session generation.
+                $_SESSION['admin_auth_session_generation'] = (int) get_security_setting($pdo, 'session_generation', '1');
 
                 try {
                     // Update last_login timestamp on admins record
