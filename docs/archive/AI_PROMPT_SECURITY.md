@@ -3,8 +3,8 @@
 > **Archival note (26 Nov 2026):** This is the historical retrofit prompt used
 > to build the security layer. It is kept for development history only. Some
 > assumptions here are outdated (for example, the old faculty/staff role
-> toggle and older password copy). The current source of truth is
-> `docs/FINAL_STATUS.md` and `docs/RENOVATION_PLAN.md`.
+> toggle and older password copy). The current docs are
+> listed in `docs/README.md`.
 >
 > Copy everything below the line and paste it into your AI assistant / agent.
 > Work through the phases in order. Say "continue" (or "proceed to Phase N")

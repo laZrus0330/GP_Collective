@@ -20,7 +20,9 @@ portal with monitoring.
      `C:\xampp\secure_credentials\gp_collective_credentials.php`;
    - fill in the database, SMTP, `master_key`, and `hmac_search_key` values.
    `config/security_config.php` refuses to boot if the file is missing or
-   invalid. There is no `.env` loader in this project.
+   invalid. There is no `.env` loader in this project. To keep the file
+   somewhere else, set the `GPC_CREDENTIALS_FILE` environment variable to
+   its full path.
 3. Restore the database using one of the canonical files:
    ```powershell
    # Full demo database (schema + current demo data)
@@ -104,14 +106,16 @@ GP_Collective/
 
 ## Documentation
 
-- `docs/FINAL_STATUS.md` — current handbook compliance and recent fixes
-- `docs/RENOVATION_PLAN.md` — phased cleanup/consolidation plan
+- `docs/README.md` — index of current and archived docs
+- `docs/CLEANUP_PLAN.md` — phased code cleanup plan with per-phase status
+- `docs/SECURITY_VALUES.md` — the adviser's fixed security values and where each is enforced
 - `docs/TEST_ACCOUNTS.md` — demo accounts and security answers
 - `docs/STRUCTURE.md` — layering and file-placement rules
 - `docs/SYSTEM_PROPOSAL.md`, `docs/THREAT_MODEL.md`,
   `docs/DESIGN_DECISIONS.md`, `docs/PRIVACY_NOTE.md`,
   `docs/ERROR_MESSAGE_MAPPING.md` — submission deliverables
-- `docs/AI_PROMPT_SECURITY.md` — historical retrofit prompt (archival)
+- `docs/archive/` — finished plans and status reports (`FINAL_STATUS.md`,
+  `RENOVATION_PLAN.md`, the retrofit prompt and others), kept for history
 - `docs/monitoring_setup.md`, `docs/security_test.md` — operations/testing notes
 
 ## Verification

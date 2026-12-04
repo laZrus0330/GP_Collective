@@ -3,6 +3,8 @@
  * config/credentials.sample.php - Master Credentials Template
  * 
  * Copy this file to: C:\xampp\secure_credentials\gp_collective_credentials.php
+ * (or anywhere outside the web root, and set the GPC_CREDENTIALS_FILE
+ * environment variable to that path).
  * DO NOT commit live credentials, API secrets, or master encryption keys into Git.
  */
 

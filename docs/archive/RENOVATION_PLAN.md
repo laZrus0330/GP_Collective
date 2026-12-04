@@ -2,8 +2,8 @@
 
 **Date:** 26 November 2026  
 **Scope:** `C:\xampp\HTDocs\GP_Collective`  
-**Basis:** read-only audit of the current tree, plus `docs/NEXT_STEPS_PLAN.md`,
-`docs/UX_IMPROVEMENT_PLAN.md`, and `docs/FINAL_STATUS.md`.  
+**Basis:** read-only audit of the current tree, plus `docs/archive/NEXT_STEPS_PLAN.md`,
+`docs/archive/UX_IMPROVEMENT_PLAN.md`, and `docs/archive/FINAL_STATUS.md`.  
 **Status:** Phase 0–1 complete (26 Nov 2026); Phase 2 pending. Phase 1 changed
 docs/setup files only — no application logic changed.
 
@@ -76,9 +76,9 @@ missing files or an outdated schema.
    - document a restore command and the migration order.
 3. **`docs/STRUCTURE.md`** — remove the missing `database/seeds/` path and
    refresh the file-placement list.
-4. **`docs/FINAL_STATUS.md`** — fix the duplicated `SYSTEM_PROPOSAL.md` entry and
+4. **`docs/archive/FINAL_STATUS.md`** — fix the duplicated `SYSTEM_PROPOSAL.md` entry and
    add a short “renovation” pointer to this plan.
-5. **`docs/AI_PROMPT_SECURITY.md`** — label as historical/archival (or move to
+5. **`docs/archive/AI_PROMPT_SECURITY.md`** — label as historical/archival (or move to
    `docs/archive/`); it contains older assumptions that now contradict
    `FINAL_STATUS.md`.
 6. **Legacy DB files** — choose one:
@@ -93,8 +93,8 @@ missing files or an outdated schema.
 **Completed (26 Nov 2026):** all seven tasks applied. `README.md` and
 `database/README.md` were rewritten around the current student-only system;
 `docs/STRUCTURE.md` no longer points at `database/seeds/`; the duplicate doc
-entry in `docs/FINAL_STATUS.md` was fixed and this plan was linked;
-`docs/AI_PROMPT_SECURITY.md` is marked archival; `database/schema.sql` and
+entry in `docs/archive/FINAL_STATUS.md` was fixed and this plan was linked;
+`docs/archive/AI_PROMPT_SECURITY.md` is marked archival; `database/schema.sql` and
 `database/sample_data.sql` moved to `database/legacy/` with a warning README;
 `.env.example` was removed because no code loads it.
 
@@ -267,7 +267,7 @@ grep before deletion).
 
 ### 5.2 Documentation and packaging
 
-- [ ] Update `docs/FINAL_STATUS.md` with the renovation summary and final commit.
+- [ ] Update `docs/archive/FINAL_STATUS.md` with the renovation summary and final commit.
 - [ ] Convert submission docs to `.docx` (proposal, threat model, design
       decisions, privacy note, error mapping, test accounts, status).
 - [ ] Before publishing the dump, review it for real personal data; either

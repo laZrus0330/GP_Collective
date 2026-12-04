@@ -1,6 +1,6 @@
 # Next-Steps Plan — lockout canonicalization + Wave 3 polish + deliverables
 
-Extends the previous audit: `docs/UX_IMPROVEMENT_PLAN.md`. Two deferred
+Extends the previous audit: `docs/archive/UX_IMPROVEMENT_PLAN.md`. Two deferred
 audit items + two carry-overs from before the plan. Ordered by impact.
 
 ## 1. Lockout: canonicalize the identifier — DONE (25 Nov 2026)
@@ -61,9 +61,9 @@ Checklist for the professor (PDFs they ask for are accepted):
       `docs/SYSTEM_PROPOSAL.md`, `docs/THREAT_MODEL.md`,
       `docs/DESIGN_DECISIONS.md`, `docs/PRIVACY_NOTE.md`,
       `docs/ERROR_MESSAGE_MAPPING.md`, `docs/TEST_ACCOUNTS.md`,
-      `docs/UX_IMPROVEMENT_PLAN.md`, `docs/FINAL_STATUS.md`.
+      `docs/archive/UX_IMPROVEMENT_PLAN.md`, `docs/archive/FINAL_STATUS.md`.
 - [ ] Keep `.md` copies in the repo (or rename) and note the upload format in
-      `docs/FINAL_STATUS.md`.
+      `docs/archive/FINAL_STATUS.md`.
 
 ## 4. Carry-over: GitLab repo + push
 

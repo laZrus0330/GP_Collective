@@ -33,7 +33,7 @@ require_once $root . '/config/security_config.php';
 require_once $root . '/includes/services/crypto.php';
 
 // Credentials: gp_migrator has DDL access; load from credentials file directly.
-$_creds_path = 'C:\\xampp\\secure_credentials\\gp_collective_credentials.php';
+$_creds_path = CREDENTIALS_FILE;   // resolved by config/security_config.php
 $_creds_raw  = file_exists($_creds_path) ? (require $_creds_path) : [];
 $_mig_user   = $_creds_raw['migration_user'] ?? DB_USER;
 $_mig_pass   = $_creds_raw['migration_pass'] ?? DB_PASS;

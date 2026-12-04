@@ -4,7 +4,7 @@
 
 - **Repo:** `C:\xampp\HTDocs\GP_Collective`, branch `main` — 21+ commits (retrofit launch, Nov 18)
 - **Key docs:** `docs/SYSTEM_PROPOSAL.md` (Appendix A), `docs/THREAT_MODEL.md` (Appendix B), `docs/DESIGN_DECISIONS.md`, `docs/PRIVACY_NOTE.md`, `docs/ERROR_MESSAGE_MAPPING.md`, `docs/TEST_ACCOUNTS.md`
-- **Renovation plan:** `docs/RENOVATION_PLAN.md` (26 Nov 2026)
+- **Renovation plan:** `docs/archive/RENOVATION_PLAN.md` (26 Nov 2026)
 - **DB:** 9 users, 61 security_events, 1 active flag, `security_events` never deleted (append-only)
 
 ## 2. Handbook compliance, final per section
@@ -54,7 +54,7 @@ php scripts\monitor.php                  # manual scan (4 patterns)
 ## 5. Post-final wave (20–25 November 2026): UX/flow audit + hardening retrofits
 
 After the final handbook retrofit, the code was re-analysed page by page, and
-`docs/UX_IMPROVEMENT_PLAN.md` was written (Wave 1 + Wave 2; Wave 3 skipped — the
+`docs/archive/UX_IMPROVEMENT_PLAN.md` was written (Wave 1 + Wave 2; Wave 3 skipped — the
 fixes deliver the same value for the small, student-focused demo).
 
 ### 5.1 Wave 1 — demo blockers (all fixed and verified)
