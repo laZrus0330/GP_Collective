@@ -135,7 +135,7 @@ require __DIR__ . '/includes/views/head.php';
                                 <div class="form-group">
                                     <label class="form-label" for="reg-campus"><i data-lucide="map-pin"></i> Campus <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <select name="campus" id="reg-campus" class="form-control" data-label="Campus" data-msg-required="Please select your campus." required>
+                                        <select name="campus" id="reg-campus" class="form-control" data-validate="campus" data-label="Campus" data-msg-required="Please select your campus." required>
                                             <option value="">-- Select your campus --</option>
                                             <option value="Main" <?= $campus_choice === 'Main' ? 'selected' : '' ?>>Main Campus (Ampayon, Butuan City)</option>
                                             <option value="Cabadbaran" <?= $campus_choice === 'Cabadbaran' ? 'selected' : '' ?>>Cabadbaran Campus</option>

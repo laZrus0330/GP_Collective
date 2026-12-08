@@ -7,8 +7,9 @@
  * data-msg-required, else "<Label> is required.". Messages go into the element
  * with id "<input id>-error", printed by field_error() in core/flash.php.
  *
- * Every invalid field is marked at once, focus moves to the first one, and a
- * marked field is re-checked as the user types. Errors the server printed are
+ * A field is checked when the user leaves it (tabs or clicks to the next
+ * one). On submit every invalid field is marked at once, focus moves to the
+ * first one, and a marked field is re-checked as the user types. Errors the server printed are
  * marked the same way on page load.
  *
  * Rules and messages mirror includes/services/validators.php and answers.php,
@@ -240,6 +241,21 @@ function initFormValidation(form) {
     };
     form.addEventListener('input', recheck);
     form.addEventListener('change', recheck);
+
+    // Check a field as soon as the user moves on from it. Focus going to a
+    // button in the same input box (show-password eye) or to another window
+    // or tab does not count as moving on.
+    form.addEventListener('focusout', (e) => {
+        const box = e.target.closest('.input-wrapper');
+        const el  = e.target.matches('[data-validate]') ? e.target
+                  : box ? box.querySelector('[data-validate]') : null;
+        if (!el || !form.contains(el)) return;
+        const next = e.relatedTarget;
+        if (!next && !document.hasFocus()) return;
+        const area = el.closest('.input-wrapper') || el;
+        if (next && area.contains(next)) return;
+        setFieldErrors(el, validateField(el));
+    });
 }
 
 /** Errors printed by the server (field_error() with messages): mark their
