@@ -304,8 +304,12 @@ function validate_admin_id(string $value): array
  */
 function username_is_available(PDO $pdo, string $username): bool
 {
-    $stmt = $pdo->prepare('SELECT id_number FROM users WHERE username = ? LIMIT 1');
-    $stmt->execute([$username]);
+    // An unverified registration older than PENDING_ACCOUNT_TTL_HOURS does
+    // not hold the username (registration removes it when the name is reused).
+    $stmt = $pdo->prepare("SELECT id_number FROM users WHERE username = ?
+                             AND NOT (status = 'pending' AND created_at < (CURRENT_TIMESTAMP - INTERVAL ? HOUR))
+                           LIMIT 1");
+    $stmt->execute([$username, (int) PENDING_ACCOUNT_TTL_HOURS]);
     return $stmt->fetch() === false;
 }
 

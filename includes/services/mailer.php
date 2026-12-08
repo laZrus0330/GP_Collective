@@ -142,6 +142,12 @@ function send_otp_email(
     string  $purpose = 'registration',
     ?string $name    = null
 ): bool {
+    // No code (e.g. the limit of codes per 15 minutes was reached): send
+    // nothing rather than an email that says "Your code is ."
+    if (trim($otpCode) === '') {
+        return false;
+    }
+
     $recipientName = $name ?: 'there';
     $ttlMinutes    = OTP_TTL_MINUTES;
 

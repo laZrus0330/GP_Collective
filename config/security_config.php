@@ -146,6 +146,11 @@ if (!defined('OTP_MAX_ATTEMPTS')) {
 if (!defined('OTP_RESEND_LIMIT')) {
     define('OTP_RESEND_LIMIT', 3); // handbook §6: "3 resends per 15 minutes"
 }
+if (!defined('PENDING_ACCOUNT_TTL_HOURS')) {
+    // A registration never verified by OTP stops holding its school ID,
+    // email and username after this long; a new registration may take them.
+    define('PENDING_ACCOUNT_TTL_HOURS', 24);
+}
 if (!defined('OTP_RESEND_COOLDOWN_SECONDS')) {
     define('OTP_RESEND_COOLDOWN_SECONDS', 60);
 }

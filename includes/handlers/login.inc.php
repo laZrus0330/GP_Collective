@@ -113,7 +113,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         // as an active account below).
                         clear_failed_attempts($pdo, 'user', $canonicalEmail);
                         $otp = generate_otp($pdo, $user['email'], 'registration', $user['id_number']);
-                        send_otp_email($user['email'], $otp, 'registration', $user['full_name']);
+                        if ($otp === '') {
+                            flash_set('warning', otp_limit_message());
+                        } else {
+                            send_otp_email($user['email'], $otp, 'registration', $user['full_name']);
+                        }
                         $_SESSION['pending_otp'] = [
                             'actor_type' => 'user',
                             'user_id'    => $user['id_number'],
@@ -129,8 +133,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
                         // Generate Login OTP (Two-Step Authentication)
                         $otpCode = generate_otp($pdo, $user['email'], 'login', $user['id_number']);
-                        send_otp_email($user['email'], $otpCode, 'login', $user['full_name']);
-                        log_event($pdo, 'login_otp_issued', 'user', $user['id_number'], $user['email']);
+                        if ($otpCode === '') {
+                            flash_set('warning', otp_limit_message());
+                        } else {
+                            send_otp_email($user['email'], $otpCode, 'login', $user['full_name']);
+                            log_event($pdo, 'login_otp_issued', 'user', $user['id_number'], $user['email']);
+                        }
 
                         // Stage pending login authentication in session
                         $_SESSION['pending_otp'] = [

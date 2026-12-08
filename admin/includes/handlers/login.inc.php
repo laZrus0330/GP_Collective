@@ -111,8 +111,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
                         // Generate Admin Login OTP
                         $otpCode = generate_otp($pdo, $admin['email'], 'admin_login', null, (int)$admin['id']);
-                        send_otp_email($admin['email'], $otpCode, 'admin_login', $admin['full_name']);
-                        log_event($pdo, 'admin_otp_issued', 'admin', (int)$admin['id'], $admin['email']);
+                        if ($otpCode === '') {
+                            flash_set('warning', otp_limit_message());
+                        } else {
+                            send_otp_email($admin['email'], $otpCode, 'admin_login', $admin['full_name']);
+                            log_event($pdo, 'admin_otp_issued', 'admin', (int)$admin['id'], $admin['email']);
+                        }
 
                         // Stage pending admin verification
                         $_SESSION['pending_admin_otp'] = [

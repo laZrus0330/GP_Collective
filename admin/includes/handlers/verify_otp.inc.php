@@ -61,12 +61,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error_message = "Please wait {$rem} second(s) before requesting another code.";
             } else {
                 $newCode = generate_otp($pdo, $email, $purpose, null, $adminId);
-                send_otp_email($email, $newCode, $purpose, $adminName);
-                log_event($pdo, 'admin_otp_resend', 'admin', $adminId, $email, ['purpose' => $purpose]);
+                if ($newCode === '') {
+                    $error_message = otp_limit_message();
+                } else {
+                    send_otp_email($email, $newCode, $purpose, $adminName);
+                    log_event($pdo, 'admin_otp_resend', 'admin', $adminId, $email, ['purpose' => $purpose]);
 
-                flash_set('info', 'We sent a new code to ' . mask_email($email) . '.');
-                header('Location: verify_otp.php');
-                exit();
+                    flash_set('info', 'We sent a new code to ' . mask_email($email) . '.');
+                    header('Location: verify_otp.php');
+                    exit();
+                }
             }
         }
         // ── VERIFY ADMIN OTP ─────────────────────────────────────────────────

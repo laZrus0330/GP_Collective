@@ -234,6 +234,29 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
         if (empty($field_errors)) {
             try {
+                // ── STEP 7: Unverified accounts older than a day give way ────
+                //    Someone who registered but never entered the code (or
+                //    used another person's ID or email) must not block the
+                //    real owner forever. Only reached when the new
+                //    registration is otherwise valid.
+                $staleStmt = $pdo->prepare(
+                    "SELECT id_number FROM users
+                     WHERE status = 'pending'
+                       AND created_at < (CURRENT_TIMESTAMP - INTERVAL ? HOUR)
+                       AND (id_number = ? OR email = ? OR username = ?)"
+                );
+                $staleStmt->execute([(int) PENDING_ACCOUNT_TTL_HOURS, $id_number, $email_lower, $username]);
+                foreach ($staleStmt->fetchAll(PDO::FETCH_COLUMN) as $staleId) {
+                    $del = $pdo->prepare("DELETE FROM users WHERE id_number = ? AND status = 'pending'");
+                    $del->execute([$staleId]);
+                    if ($del->rowCount() > 0) {
+                        log_event($pdo, 'stale_pending_account_removed', 'user', $staleId, null, [
+                            'replaced_by' => $id_number,
+                            'older_than_hours' => (int) PENDING_ACCOUNT_TTL_HOURS,
+                        ]);
+                    }
+                }
+
                 // ── STEP 7a: ID uniqueness in users table ────────────────────
                 $idSql = "SELECT id_number FROM users WHERE id_number = ? LIMIT 1";
                 $stmt = $pdo->prepare($idSql);
@@ -345,8 +368,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     // Generate Registration OTP & Dispatch via Mailer
                     try {
                         $otpCode = generate_otp($pdo, $email_lower, 'registration', $newUserId);
-                        send_otp_email($email_lower, $otpCode, 'registration', $full_name);
-                        log_event($pdo, 'otp_issued', 'user', $newUserId, $email_lower, ['purpose' => 'registration']);
+                        if ($otpCode === '') {
+                            flash_set('warning', otp_limit_message());
+                        } else {
+                            send_otp_email($email_lower, $otpCode, 'registration', $full_name);
+                            log_event($pdo, 'otp_issued', 'user', $newUserId, $email_lower, ['purpose' => 'registration']);
+                        }
                     } catch (\Throwable $e) {
                         error_log('[GP Collective] Failed to generate/dispatch OTP: ' . $e->getMessage());
                     }

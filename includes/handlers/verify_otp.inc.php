@@ -41,6 +41,22 @@ $fullName = $pending['full_name'] ?? 'CSU Member';
 $error_message   = '';
 $success_message = '';
 
+/**
+ * A correct code for an account that is not active (suspended or
+ * deactivated): log it, end the pending step and send them to log-in.
+ */
+function refuse_inactive_account(PDO $pdo, array $user, string $purpose): never
+{
+    log_event($pdo, 'otp_refused_inactive_account', 'user', $user['id_number'], $user['email'],
+        ['purpose' => $purpose, 'status' => $user['status']], 'warning');
+    unset($_SESSION['pending_otp']);
+    flash_set('danger', $user['status'] === 'suspended'
+        ? 'Your account has been suspended. Please contact the campus administrator.'
+        : 'This account is not active. Please contact the campus administrator.');
+    header('Location: login.php');
+    exit();
+}
+
 // Handle Cancel / Abort
 if (isset($_GET['cancel']) && $_GET['cancel'] === '1') {
     unset($_SESSION['pending_otp']);
@@ -97,8 +113,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 if ($purpose === 'registration') {
                     try {
-                        // Activate account in users table
-                        $updStmt = $pdo->prepare("UPDATE users SET status = 'active' WHERE id_number = ?");
+                        // Activate the account, but only while it is still
+                        // pending: a code must never undo a suspension.
+                        $updStmt = $pdo->prepare("UPDATE users SET status = 'active' WHERE id_number = ? AND status = 'pending'");
                         $updStmt->execute([$userId]);
 
                         // Fetch complete user profile for session
@@ -109,6 +126,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $stmt->execute([$userId]);
                         $user = $stmt->fetch();
 
+                        if ($user && $user['status'] !== 'active') {
+                            refuse_inactive_account($pdo, $user, $purpose);
+                        }
                         if ($user) {
                             session_regenerate_id(true);
 
@@ -145,6 +165,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $stmt->execute([$userId]);
                         $user = $stmt->fetch();
 
+                        // Suspended or deactivated after the password step:
+                        // the code alone must not sign them in.
+                        if ($user && $user['status'] !== 'active') {
+                            refuse_inactive_account($pdo, $user, $purpose);
+                        }
                         if ($user) {
                             session_regenerate_id(true);
 

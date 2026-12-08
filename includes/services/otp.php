@@ -79,6 +79,16 @@ function get_resend_cooldown_remaining(PDO $pdo, string $email, string $purpose)
 }
 
 /**
+ * What to tell someone when generate_otp() made no new code (the limit of
+ * codes per 15 minutes was reached). Their latest code still works if it
+ * has not expired.
+ */
+function otp_limit_message(): string
+{
+    return 'We already sent you several codes. Use the latest code from your email, or request a new one in a few minutes.';
+}
+
+/**
  * Seconds until the current code for this email and purpose expires, so the
  * page timer continues where it was after a refresh instead of restarting.
  * 0 when there is no usable code (none, used, expired or out of attempts).
@@ -136,10 +146,10 @@ function generate_otp(
     $emailLower = strtolower(trim($email));
 
     try {
-        // 1. Resend cap (handbook §6): max 3 codes per 15 minutes (P0-9).
-        //    Checked before invalidation so a capped request never kills the
-        //    code the user already has.
-        $resendLimit = (int) OTP_RESEND_LIMIT;
+        // 1. Resend cap (handbook §6): 3 resends per 15 minutes, so the
+        //    first code plus 3 more. Checked before invalidation so a capped
+        //    request never kills the code the user already has.
+        $resendLimit = (int) OTP_RESEND_LIMIT + 1;
         $capStmt = $pdo->prepare('SELECT COUNT(*) FROM otps WHERE email = ? AND purpose = ? AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 15 MINUTE)');
         $capStmt->execute([$emailLower, $purpose]);
         $recentCount = (int) $capStmt->fetchColumn();
