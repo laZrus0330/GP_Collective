@@ -14,9 +14,7 @@ require_once __DIR__ . '/../../includes/core/security.php';
 
 // Only the admin role (super_admin) may call this endpoint (handbook §13.1)
 if (($current_admin['role'] ?? '') !== 'super_admin') {
-    log_event($pdo, 'ADMIN_ACCESS_DENIED', 'admin', (int)($_SESSION['admin_id'] ?? 0),
-              $_SESSION['admin_username'] ?? null, ['page' => 'dashboard_stats', 'remote' => true]);
-    exit('{"error":"Access denied"}');
+    deny_admin_access($pdo, 'admin', (int) ($_SESSION['admin_id'] ?? 0), $_SESSION['admin_username'] ?? null, ['page' => 'dashboard_stats']);
 }
 
 $loggedView = false;

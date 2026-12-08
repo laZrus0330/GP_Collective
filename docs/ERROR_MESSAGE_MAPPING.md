@@ -110,6 +110,7 @@ password, and the super-admin "create admin" / "reset admin password" forms in
 | Admin login required fields | Missing (server) | `Please enter both your admin username/email and password.` | `admin/includes/handlers/login.inc.php` |
 | Admin login credentials | Invalid | `Invalid username or password.` | `admin/includes/handlers/login.inc.php` |
 | Admin account inactive | Deactivated | `This administrative account has been deactivated. Please contact an administrator.` | `admin/includes/handlers/login.inc.php` |
+| Admin pages | Signed-in student, or an admin without the Admin role on Admin-only pages | `Access denied` page (HTTP 403): `This page is for GP Collective admins only. Your attempt was recorded.` — logged as ADMIN_ACCESS_DENIED | `admin/includes/auth_guard.php`, `deny_admin_access()` |
 
 ## 6. Forgot/reset/change password
 

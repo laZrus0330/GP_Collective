@@ -13,9 +13,7 @@ require_once __DIR__ . '/../includes/services/lockout.php';
 
 // Handbook §13.1 — only the admin role (super_admin) may open the dashboard.
 if (($current_admin['role'] ?? '') !== 'super_admin') {
-    log_event($pdo, 'ADMIN_ACCESS_DENIED', 'admin', (int)($_SESSION['admin_id'] ?? 0),
-              $_SESSION['admin_username'] ?? null, ['page' => 'monitoring']);
-    die('Access denied');
+    deny_admin_access($pdo, 'admin', (int) ($_SESSION['admin_id'] ?? 0), $_SESSION['admin_username'] ?? null, ['page' => 'monitoring']);
 }
 log_event($pdo, 'ADMIN_VIEWED_DASHBOARD', 'admin', (int)($_SESSION['admin_id'] ?? 0), $_SESSION['admin_username'] ?? null);
 

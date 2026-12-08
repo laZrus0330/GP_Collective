@@ -528,7 +528,7 @@ function event_label(string $code): string
     static $labels = [
         'account_locked_manual'           => 'Account locked by an admin',
         'account_unlocked_manual'         => 'Account unlocked by an admin',
-        'admin_access_denied'             => 'Admin blocked from monitoring',
+        'admin_access_denied'             => 'Admin page access denied',
         'admin_captcha_failed'            => 'Admin CAPTCHA failed',
         'admin_login_attempt_deactivated' => 'Sign-in to a deactivated admin account',
         'admin_login_blocked_locked'      => 'Admin sign-in blocked (locked out)',
@@ -606,4 +606,54 @@ function event_details(?string $raw): string
         $parts[] = $label . $value;
     }
     return implode(' · ', $parts);
+}
+
+
+// ============================================================================
+// ACCESS DENIED (handbook §13.1)
+// ============================================================================
+
+/**
+ * Refuse the request with HTTP 403, log ADMIN_ACCESS_DENIED, and stop.
+ * Used for a signed-in student who opens an admin page and for an admin
+ * without the Admin role on admin-only pages. JSON endpoints (admin/api/)
+ * get {"error":"Access denied"}; pages get a short explanation.
+ */
+function deny_admin_access(PDO $pdo, string $actorType, ?int $actorId, ?string $who, array $details = []): never
+{
+    $details['page'] = $details['page'] ?? basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '.php');
+    log_event($pdo, 'ADMIN_ACCESS_DENIED', $actorType, $actorId, $who, $details, 'warning');
+
+    http_response_code(403);
+    if (str_contains(str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/api/')) {
+        header('Content-Type: application/json; charset=UTF-8');
+        exit('{"error":"Access denied"}');
+    }
+
+    $isStudent = ($actorType === 'user');
+    $back      = $isStudent ? APP_BASE_URL . '/index.php' : 'index.php';
+    $backLabel = $isStudent ? 'Back to the store' : 'Back to the dashboard';
+    $message   = $isStudent
+        ? 'This page is for GP Collective admins only. Your attempt was recorded.'
+        : 'Only Admins can open this page. Your attempt was recorded.';
+    ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Access denied — GP Collective</title>
+</head>
+<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#EEF2EF;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1D2A23;">
+  <main style="max-width:420px;margin:24px;padding:36px 32px;background:#fff;border:1px solid #DCE4DE;border-top:4px solid #B42318;border-radius:14px;text-align:center;">
+    <p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#B42318;">Error 403</p>
+    <h1 style="margin:0 0 12px;font-size:26px;color:#0B3B2A;">Access denied</h1>
+    <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#3E4C44;"><?= e($message) ?></p>
+    <a href="<?= e($back) ?>" style="display:inline-block;padding:12px 24px;background:#0B3B2A;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;"><?= e($backLabel) ?></a>
+  </main>
+</body>
+</html>
+<?php
+    exit();
 }
