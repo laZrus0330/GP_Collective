@@ -202,7 +202,15 @@ require __DIR__ . '/includes/views/head.php';
 
                                 <!-- ── Address (handbook §4.7) ── -->
                                 <div class="form-section-label">Address</div>
-                                <small class="u-field-hint" id="address-hint">Start with your province. Suggestions appear as you type; pick one or type your own.</small>
+                                <small class="u-field-hint" id="address-hint">Fill these in from top to bottom. Suggestions appear as you type; pick one or type your own.</small>
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-country"><i data-lucide="globe"></i> Country <span class="u-text-required">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="country" id="reg-country" list="dl-country" autocomplete="off" data-validate="address" data-label="Country" class="form-control" placeholder="Philippines" required
+                                            value="<?php echo htmlspecialchars($country); ?>">
+                                    </div>
+                                    <?php field_error('reg-country', $field_errors['country'] ?? []); ?>
+                                </div>
                                 <div class="form-group">
                                     <label class="form-label" for="reg-province"><i data-lucide="map-pin"></i> Province <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
@@ -234,14 +242,6 @@ require __DIR__ . '/includes/views/head.php';
                                             value="<?php echo htmlspecialchars($purok); ?>">
                                     </div>
                                     <?php field_error('reg-purok', $field_errors['purok'] ?? []); ?>
-                                </div>
-                                <div class="form-group">
-                                    <label class="form-label" for="reg-country"><i data-lucide="globe"></i> Country <span class="u-text-required">*</span></label>
-                                    <div class="input-wrapper">
-                                        <input type="text" name="country" id="reg-country" list="dl-country" autocomplete="off" data-validate="address" data-label="Country" class="form-control" placeholder="Philippines" required
-                                            value="<?php echo htmlspecialchars($country); ?>">
-                                    </div>
-                                    <?php field_error('reg-country', $field_errors['country'] ?? []); ?>
                                 </div>
                                 <datalist id="dl-province"></datalist>
                                 <datalist id="dl-city"></datalist>
