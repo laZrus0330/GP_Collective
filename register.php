@@ -202,7 +202,6 @@ require __DIR__ . '/includes/views/head.php';
 
                                 <!-- ── Address (handbook §4.7) ── -->
                                 <div class="form-section-label">Address</div>
-                                <small class="u-field-hint" id="address-hint">Fill these in from top to bottom. Suggestions appear as you type; pick one or type your own.</small>
                                 <div class="form-group">
                                     <label class="form-label" for="reg-country"><i data-lucide="globe"></i> Country <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
