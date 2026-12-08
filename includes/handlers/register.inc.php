@@ -26,6 +26,7 @@ require_once __DIR__ . '/../services/lockout.php';
 require_once __DIR__ . '/../services/validators.php';
 require_once __DIR__ . '/../services/crypto.php';
 require_once __DIR__ . '/../services/questions.php';
+require_once __DIR__ . '/../services/courses.php';
 require_once __DIR__ . '/../services/answers.php';
 require_once __DIR__ . '/../core/db.php';
 
@@ -208,6 +209,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             } else {
                 $campus = $campus_choice;
             }
+        }
+        // Course is optional, but if chosen it must be offered at that campus.
+        if ($course !== '' && $campus !== null && !is_campus_course($campus, $course)) {
+            $field_errors['course'][] = "That course is not offered at the {$campus} Campus. Please choose one from the list.";
         }
         if ($password === '') {
             $field_errors['password'][] = 'Password is required.';

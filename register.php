@@ -149,15 +149,27 @@ require __DIR__ . '/includes/views/head.php';
                                 <div class="form-group">
                                     <label class="form-label" for="reg-course"><i data-lucide="book-open"></i> Course / Program <span class="register-span-color">optional</span></label>
                                     <div class="input-wrapper">
-                                        <select name="course" id="reg-course" class="form-control">
+                                        <?php
+                                        $allCourses   = get_campus_courses();
+                                        $courseCampus = csu_campus_from_email($email) ?? (in_array($campus_choice, ['Main', 'Cabadbaran'], true) ? $campus_choice : null);
+                                        ?>
+                                        <select name="course" id="reg-course" class="form-control" data-validate="course" data-label="Course"
+                                                data-courses="<?= e(json_encode($allCourses)) ?>">
+                                            <?php if ($courseCampus === null): ?>
+                                            <option value="">-- Select your campus first --</option>
+                                            <?php else: ?>
                                             <option value="">-- Select your academic program --</option>
-                                            <option value="BSIT"  <?php echo ($role==='student' && $course==='BSIT')  ? 'selected':''; ?>>BSIT — Information Technology</option>
-                                            <option value="BSCS"  <?php echo ($role==='student' && $course==='BSCS')  ? 'selected':''; ?>>BSCS — Computer Science</option>
-                                            <option value="BSED"  <?php echo ($role==='student' && $course==='BSED')  ? 'selected':''; ?>>BSED — Secondary Education</option>
-                                            <option value="BSBA"  <?php echo ($role==='student' && $course==='BSBA')  ? 'selected':''; ?>>BSBA — Business Administration</option>
-                                            <option value="BSN"   <?php echo ($role==='student' && $course==='BSN')   ? 'selected':''; ?>>BSN — Nursing</option>
+                                            <?php foreach ($allCourses[$courseCampus] as $college => $programs): ?>
+                                            <optgroup label="<?= e($college) ?>">
+                                                <?php foreach ($programs as $program): ?>
+                                                <option value="<?= e($program) ?>" <?= ($role === 'student' && $course === $program) ? 'selected' : '' ?>><?= e($program) ?></option>
+                                                <?php endforeach; ?>
+                                            </optgroup>
+                                            <?php endforeach; ?>
+                                            <?php endif; ?>
                                         </select>
                                     </div>
+                                    <?php field_error('reg-course', $field_errors['course'] ?? []); ?>
                                 </div>
 
                                 <!-- Username -->
