@@ -58,7 +58,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         redirect('reviews.php');
     }
 
-    // ── Action: Delete Review (Super Admin only) ──
+    // ── Action: Delete Review (Admin only) ──
     if ($action === 'delete_review') {
         require_role('super_admin');
 

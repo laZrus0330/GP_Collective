@@ -51,7 +51,7 @@ require __DIR__ . '/../includes/views/head.php';
 
                         <?php if ($invite_error === 'expired'): ?>
                             <h2>Invitation Expired</h2>
-                            <p>This invitation link has expired. Please contact the Super Administrator to issue a new invite link.</p>
+                            <p>This invitation link has expired. Please contact the Admin to issue a new invite link.</p>
                         <?php elseif ($invite_error === 'already_used'): ?>
                             <h2>Invitation Already Used</h2>
                             <p>This invitation has already been used to register an administrator account. Each invitation link can only be used once.</p>
@@ -60,7 +60,7 @@ require __DIR__ . '/../includes/views/head.php';
                             <p>This invitation token is not recognized or has been revoked by the system administrator.</p>
                         <?php else: ?>
                             <h2>Invitation Required</h2>
-                            <p>Registration for GP Collective campus moderators is strictly by private invitation. Please use the unique invitation link sent to you by the Super Administrator.</p>
+                            <p>Registration for GP Collective campus moderators is strictly by private invitation. Please use the unique invitation link sent to you by the Admin.</p>
                         <?php endif; ?>
 
                         <a href="login.php" class="btn btn-green btn-block">

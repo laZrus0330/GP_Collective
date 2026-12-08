@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * admin/admins.php — Campus Store Staff & Administrator Accounts
  * ───────────────────────────────────────────────────────────────
- * Super Admin control panel for managing moderators & store managers,
+ * Admin control panel for managing moderators & store managers,
  * role permissions, password resets, account activations, and
  * generating single-use moderator invite onboarding links.
  */
@@ -12,7 +12,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth_guard.php';
 require_once __DIR__ . '/../includes/services/validators.php';
 
-// Strict server-side role gate: Only Super Admins can access
+// Strict server-side role gate: only Admins (role super_admin) can access
 require_role('super_admin');
 
 $page_title  = 'Admin & Moderator Management';
@@ -362,9 +362,9 @@ require_once __DIR__ . '/includes/views/header.php';
                             <label for="role" class="form-label">System Role</label>
                             <select name="role" id="role" class="form-select">
                                 <option value="moderator" <?= ($admin_edit['role'] ?? 'moderator') === 'moderator' ? 'selected' : '' ?>>Moderator (Campus Scoped)</option>
-                                <option value="super_admin" <?= ($admin_edit['role'] ?? '') === 'super_admin' ? 'selected' : '' ?>>Super Administrator (Full System Root)</option>
+                                <option value="super_admin" <?= ($admin_edit['role'] ?? '') === 'super_admin' ? 'selected' : '' ?>>Admin (full access)</option>
                             </select>
-                            <div class="form-hint">Super Admins can manage other staff and system configurations. Moderators manage day-to-day operations.</div>
+                            <div class="form-hint">Admins can manage other staff and system settings. Moderators manage day-to-day operations for one campus.</div>
                         </div>
 
                         <button type="submit" class="btn btn--primary u-w-full">
@@ -494,7 +494,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             <label for="role_dir" class="form-label">System Role</label>
                             <select name="role" id="role_dir" class="form-select">
                                 <option value="moderator">Moderator (Campus Scoped)</option>
-                                <option value="super_admin" <?= ($create_old['role'] ?? '') === 'super_admin' ? 'selected' : '' ?>>Super Administrator (Full System Root)</option>
+                                <option value="super_admin" <?= ($create_old['role'] ?? '') === 'super_admin' ? 'selected' : '' ?>>Admin (full access)</option>
                             </select>
                         </div>
 

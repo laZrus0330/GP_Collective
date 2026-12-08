@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * admin/security_settings.php — Admin Security & Lockout Control Panel
  * ─────────────────────────────────────────────────────────────────────────────
- * Allows Super Administrators to configure brute-force lockout thresholds,
+ * Allows Admins to configure brute-force lockout thresholds,
  * CAPTCHA triggers, idle session timeouts, view active lockouts, unlock
  * accounts, and trigger an emergency global session invalidation.
  */
@@ -12,7 +12,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth_guard.php';
 require_once __DIR__ . '/../includes/services/lockout.php';
 
-// Super Admin Only Access
+// Admin-only access
 require_role('super_admin');
 
 $page_title  = 'Security Settings';

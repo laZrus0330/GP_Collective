@@ -197,7 +197,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             // Guard: Cannot downgrade the last active super_admin
             if ($target_admin['role'] === 'super_admin' && $role !== 'super_admin') {
                 if ($count_active_super_admins($pdo) <= 1) {
-                    flash_set('error', "You can't change the role of the only active Super Admin. Make another admin a Super Admin first.");
+                    flash_set('error', "You can't change the role of the only active Admin. Make another account an Admin first.");
                     redirect('admins.php');
                 }
             }
@@ -287,7 +287,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             // Guard: Cannot deactivate the last active super_admin
             if ($new_active === 0 && $target['role'] === 'super_admin') {
                 if ($count_active_super_admins($pdo) <= 1) {
-                    flash_set('error', "You can't deactivate the only active Super Admin. Make another admin a Super Admin first.");
+                    flash_set('error', "You can't deactivate the only active Admin. Make another account an Admin first.");
                     redirect('admins.php');
                 }
             }

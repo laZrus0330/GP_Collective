@@ -293,7 +293,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                         <?php endif; ?>
                                     </form>
 
-                                    <!-- Delete Button (Super Admin Only) -->
+                                    <!-- Delete Button (Admin only) -->
                                     <?php if ($is_super_admin): ?>
                                         <form class="u-inline" method="POST" action="reviews.php" data-confirm="Delete review #<?= (int) $rev['id'] ?>? This can't be undone.">
                                             <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">

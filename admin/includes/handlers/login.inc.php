@@ -104,7 +104,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     if (isset($admin['is_active']) && !(bool)$admin['is_active']) {
                         record_login_attempt($pdo, 'admin', $canonicalIdent, (int)$admin['id'], false);
                         log_event($pdo, 'admin_login_attempt_deactivated', 'admin', (int)$admin['id'], $admin['email'], null, 'warning');
-                        $error_message = "This administrative account has been deactivated. Please contact a super administrator.";
+                        $error_message = "This administrative account has been deactivated. Please contact an administrator.";
                     } else {
                         // ── STEP 1 PASSED: Credentials Valid ─────────────────
                         clear_failed_attempts($pdo, 'admin', $canonicalIdent);

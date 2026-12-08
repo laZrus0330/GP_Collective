@@ -53,7 +53,7 @@ function role_badge(string $role): string
     $map = [
         'student'       => ['badge-role--student',    'Student'],
         'faculty_staff' => ['badge-role--faculty',    'Faculty / Staff'],
-        'super_admin'   => ['badge-role--admin',      'Super Admin'],
+        'super_admin'   => ['badge-role--admin',      'Admin'],
         'moderator'     => ['badge-role--moderator',  'Moderator'],
     ];
     [$class, $label] = $map[$role] ?? ['badge-role--student', e($role)];

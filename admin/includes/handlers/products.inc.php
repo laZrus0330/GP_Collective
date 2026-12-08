@@ -342,7 +342,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         redirect('products.php?filter=archived');
     }
 
-    // ── Action: Permanent Delete (Super Admin only, strictly if 0 orders) ──
+    // ── Action: Permanent Delete (Admin only, strictly if 0 orders) ──
     if ($action === 'delete_product') {
         require_role('super_admin');
 
