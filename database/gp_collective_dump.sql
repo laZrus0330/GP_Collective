@@ -24,19 +24,19 @@ DROP TABLE IF EXISTS `admin_activity_log`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `admin_activity_log` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `admin_id` int NOT NULL COMMENT 'Refers to admins.id',
-  `action` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Short action descriptor',
-  `target_type` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Entity type affected',
-  `target_id` int DEFAULT NULL COMMENT 'PK of the affected record',
-  `detail` text COLLATE utf8mb4_unicode_ci COMMENT 'Extra context (JSON or plain text)',
-  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Admin IP at time of action',
+  `admin_id` int NOT NULL,
+  `action` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_type` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `target_id` int DEFAULT NULL,
+  `detail` text COLLATE utf8mb4_unicode_ci,
+  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_log_admin` (`admin_id`),
   KEY `idx_log_target` (`target_type`,`target_id`),
   KEY `idx_log_created_at` (`created_at`),
   CONSTRAINT `fk_activity_admin` FOREIGN KEY (`admin_id`) REFERENCES `admins` (`id`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Immutable audit log of all admin state-changing actions';
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -58,14 +58,14 @@ DROP TABLE IF EXISTS `admin_invitations`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `admin_invitations` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `token` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Unique single-use token',
+  `token` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
   `campus` enum('Main','Cabadbaran') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Main',
   `role` enum('super_admin','moderator') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'moderator',
-  `invited_email` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Optional email restriction or note',
-  `created_by` int NOT NULL COMMENT 'Refers to admins.id',
+  `invited_email` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_by` int NOT NULL,
   `expires_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `used_at` timestamp NULL DEFAULT NULL,
-  `used_by` int DEFAULT NULL COMMENT 'Refers to created admin id',
+  `used_by` int DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `token` (`token`),
@@ -76,7 +76,7 @@ CREATE TABLE `admin_invitations` (
   KEY `idx_invite_used` (`used_at`),
   CONSTRAINT `fk_invite_created_by` FOREIGN KEY (`created_by`) REFERENCES `admins` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_invite_used_by` FOREIGN KEY (`used_by`) REFERENCES `admins` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Single-use admin onboarding invitation links';
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -97,15 +97,15 @@ DROP TABLE IF EXISTS `admins`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `admins` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `admin_id` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Format: 0000-0000 or ADM-XXXX',
+  `admin_id` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `username` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Official CSU email',
-  `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Hashed password using PHP password_hash()',
+  `email` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `full_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `campus` enum('Main','Cabadbaran') COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Managed campus scope',
+  `campus` enum('Main','Cabadbaran') COLLATE utf8mb4_unicode_ci NOT NULL,
   `role` enum('super_admin','moderator') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'moderator',
-  `is_active` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 = active, 0 = deactivated',
-  `last_login` timestamp NULL DEFAULT NULL COMMENT 'Timestamp of the most recent successful login',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `last_login` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `admin_id` (`admin_id`),
@@ -136,7 +136,7 @@ DROP TABLE IF EXISTS `cart_items`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `cart_items` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `user_id` int NOT NULL COMMENT 'Refers to students.id',
+  `user_id` int NOT NULL,
   `product_id` int NOT NULL,
   `quantity` int NOT NULL DEFAULT '1',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -171,7 +171,7 @@ CREATE TABLE `categories` (
   `slug` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `description` text COLLATE utf8mb4_unicode_ci,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT 'Last modification timestamp',
+  `updated_at` timestamp NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`),
   UNIQUE KEY `slug` (`slug`)
@@ -257,18 +257,18 @@ DROP TABLE IF EXISTS `login_attempts`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `login_attempts` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `actor_type` enum('user','admin') COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Whether attempt was storefront user or admin portal',
-  `identifier_attempted` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Email, Student ID, or Admin Username attempted',
-  `actor_id` int DEFAULT NULL COMMENT 'Resolved user_id or admin_id if account exists',
-  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Client IP address (IPv4 or IPv6)',
-  `user_agent` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Browser user agent string',
-  `success` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 = successful authentication, 0 = failed',
+  `actor_type` enum('user','admin') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `identifier_attempted` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `actor_id` int DEFAULT NULL,
+  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_agent` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `success` tinyint(1) NOT NULL DEFAULT '0',
   `attempted_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_attempts_actor_ident` (`actor_type`,`identifier_attempted`,`attempted_at`),
   KEY `idx_attempts_actor_ip` (`actor_type`,`ip_address`,`attempted_at`),
   KEY `idx_attempts_created` (`attempted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=141 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Audit log of authentication attempts for brute-force defense';
+) ENGINE=InnoDB AUTO_INCREMENT=141 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -292,7 +292,7 @@ CREATE TABLE `order_items` (
   `order_id` int NOT NULL,
   `product_id` int NOT NULL,
   `quantity` int NOT NULL,
-  `unit_price` decimal(10,2) NOT NULL COMMENT 'Historical price snapshot at purchase time',
+  `unit_price` decimal(10,2) NOT NULL,
   `subtotal` decimal(10,2) NOT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_order_items_order` (`order_id`),
@@ -321,8 +321,8 @@ DROP TABLE IF EXISTS `orders`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `orders` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `order_number` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Human-readable order ID e.g. GPC-2026-0001',
-  `user_id` int NOT NULL COMMENT 'Refers to students.id',
+  `order_number` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` int NOT NULL,
   `total_amount` decimal(10,2) NOT NULL,
   `payment_method` enum('Cash on Pickup','GCash','Maya') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Cash on Pickup',
   `payment_status` enum('pending','paid','refunded') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
@@ -360,14 +360,14 @@ DROP TABLE IF EXISTS `otps`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `otps` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `user_id` int DEFAULT NULL COMMENT 'Refers to users.id (NULL for pending registration)',
-  `admin_id` int DEFAULT NULL COMMENT 'Refers to admins.id',
-  `email` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Destination email address',
+  `user_id` int DEFAULT NULL,
+  `admin_id` int DEFAULT NULL,
+  `email` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `purpose` enum('registration','login','password_reset','admin_login') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `code_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Bcrypt hash of the 6-digit OTP',
-  `expires_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'OTP expiration timestamp (usually now + 10m)',
-  `used_at` timestamp NULL DEFAULT NULL COMMENT 'Timestamp when successfully consumed',
-  `attempt_count` tinyint unsigned NOT NULL DEFAULT '0' COMMENT 'Number of failed verification attempts',
+  `code_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `expires_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `used_at` timestamp NULL DEFAULT NULL,
+  `attempt_count` tinyint unsigned NOT NULL DEFAULT '0',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `fk_otps_admin` (`admin_id`),
@@ -377,7 +377,7 @@ CREATE TABLE `otps` (
   KEY `fk_otps_user` (`user_id`),
   CONSTRAINT `fk_otps_admin` FOREIGN KEY (`admin_id`) REFERENCES `admins` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_otps_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Cryptographically hashed single-use OTP codes';
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -433,14 +433,14 @@ CREATE TABLE `products` (
   `description` text COLLATE utf8mb4_unicode_ci,
   `price` decimal(10,2) NOT NULL,
   `stock_quantity` int NOT NULL DEFAULT '0',
-  `campus` enum('Main','Cabadbaran','Both') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Both' COMMENT 'Scope of availability',
-  `image_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Path to product image asset',
-  `is_active` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 = Visible in store, 0 = Hidden',
-  `is_archived` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 = archived (soft-deleted), 0 = active',
-  `created_by` int DEFAULT NULL COMMENT 'Foreign key to admins.id',
+  `campus` enum('Main','Cabadbaran','Both') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Both',
+  `image_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `is_archived` tinyint(1) NOT NULL DEFAULT '0',
+  `created_by` int DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `low_stock_threshold` int NOT NULL DEFAULT '10' COMMENT 'Alert when stock_quantity falls at or below this value',
+  `low_stock_threshold` int NOT NULL DEFAULT '10',
   PRIMARY KEY (`id`),
   KEY `fk_products_category` (`category_id`),
   KEY `fk_products_created_by` (`created_by`),
@@ -472,10 +472,10 @@ DROP TABLE IF EXISTS `reviews`;
 CREATE TABLE `reviews` (
   `id` int NOT NULL AUTO_INCREMENT,
   `product_id` int NOT NULL,
-  `user_id` int NOT NULL COMMENT 'Refers to students.id',
+  `user_id` int NOT NULL,
   `rating` tinyint unsigned NOT NULL,
   `comment` text COLLATE utf8mb4_unicode_ci,
-  `is_hidden` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 = hidden from storefront, 0 = visible',
+  `is_hidden` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `fk_reviews_product` (`product_id`),
@@ -533,14 +533,14 @@ DROP TABLE IF EXISTS `security_events`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `security_events` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `event_type` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'e.g. login_success, login_failed, account_locked, otp_issued, otp_verified',
+  `event_type` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
   `actor_type` enum('user','admin','system') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'system',
-  `actor_id` int DEFAULT NULL COMMENT 'user_id or admin_id',
+  `actor_id` int DEFAULT NULL,
   `email` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `user_agent` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `request_uri` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `details` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin COMMENT 'Structured event context (old/new values, failure reason)',
+  `details` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
   `severity` enum('info','warning','critical') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'info',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -550,7 +550,7 @@ CREATE TABLE `security_events` (
   KEY `idx_sec_events_created` (`created_at`),
   KEY `idx_sec_events_ip` (`ip_address`),
   CONSTRAINT `security_events_chk_1` CHECK (json_valid(`details`))
-) ENGINE=InnoDB AUTO_INCREMENT=71 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Centralized security event trail for real-time monitoring';
+) ENGINE=InnoDB AUTO_INCREMENT=71 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -572,13 +572,13 @@ DROP TABLE IF EXISTS `security_flags`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `security_flags` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `flag_type` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'e.g. IP_THRESHOLD, TARGETED_ACCOUNT, OTP_GUESSING, OFF_HOURS',
-  `target` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'IP or username being flagged',
+  `flag_type` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `detail` text COLLATE utf8mb4_unicode_ci,
   `flagged_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `reviewed` tinyint(1) NOT NULL DEFAULT '0',
-  `severity` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'HIGH/MED/LOW',
-  `flag_date` date DEFAULT NULL COMMENT 'Day of the flag (dedupe key)',
+  `severity` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `flag_date` date DEFAULT NULL,
   `created_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_sf_type_target_date` (`flag_type`,`target`,`flag_date`),
@@ -608,11 +608,11 @@ CREATE TABLE `security_settings` (
   `settings_key` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `settings_value` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `updated_by` int DEFAULT NULL COMMENT 'Refers to admins.id who last changed the setting',
+  `updated_by` int DEFAULT NULL,
   PRIMARY KEY (`settings_key`),
   KEY `fk_sec_settings_admin` (`updated_by`),
   CONSTRAINT `fk_sec_settings_admin` FOREIGN KEY (`updated_by`) REFERENCES `admins` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Dynamic runtime security thresholds and session configuration';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -635,8 +635,8 @@ DROP TABLE IF EXISTS `user_security_answers`;
 CREATE TABLE `user_security_answers` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
-  `question_index` tinyint unsigned NOT NULL COMMENT 'Index into canonical 8-question bank (1-8)',
-  `answer_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'bcrypt of normalized lowercase answer',
+  `question_index` tinyint unsigned NOT NULL,
+  `answer_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
