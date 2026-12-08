@@ -3,7 +3,7 @@
 <html lang="en">
 <?php
 $page_title      = 'Change Password — GP Collective';
-$page_fonts      = ['Inter:wght@400;500;600;700', 'Playfair+Display:wght@700'];
+$page_fonts      = ['Plus+Jakarta+Sans:wght@500;600;700;800', 'Inter:wght@400;500;600;700'];
 $page_stylesheet = 'assets/css/styles.css';
 require __DIR__ . '/includes/views/head.php';
 ?>

@@ -12,11 +12,17 @@ declare(strict_types=1);
  *   $page_stylesheet  (string)   e.g. 'assets/css/styles.css' or '../assets/css/admin.css'
  *   $page_fonts       (string[]) Google Fonts families, e.g. 'Inter:wght@400;500;600;700'
  *   $page_description (string, optional)
+ *   $page_extra_css   (string[], optional) more stylesheets, e.g. login.css
+ *
+ * ui.css (shared type, surfaces and focus styles) is always loaded last,
+ * from the same folder as $page_stylesheet.
  *
  * Requires includes/core/security.php (for e()).
  */
 
-$page_fonts = $page_fonts ?? ['Inter:wght@400;500;600;700', 'Playfair+Display:wght@700'];
+$page_fonts = $page_fonts ?? ['Plus+Jakarta+Sans:wght@500;600;700;800', 'Inter:wght@400;500;600;700'];
+$css_dir    = dirname($page_stylesheet);
+$page_css   = array_merge([$page_stylesheet], $page_extra_css ?? [], [$css_dir . '/ui.css']);
 $fonts_url  = 'https://fonts.googleapis.com/css2?family=' . implode('&family=', $page_fonts) . '&display=swap';
 ?>
 <head>
@@ -30,5 +36,7 @@ $fonts_url  = 'https://fonts.googleapis.com/css2?family=' . implode('&family=', 
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="<?= e($fonts_url) ?>" rel="stylesheet">
     <script src="https://unpkg.com/lucide@1.76.0/dist/umd/lucide.min.js"></script>
-    <link rel="stylesheet" href="<?= e($page_stylesheet) ?>">
+<?php foreach ($page_css as $css): ?>
+    <link rel="stylesheet" href="<?= e($css) ?>">
+<?php endforeach; ?>
 </head>

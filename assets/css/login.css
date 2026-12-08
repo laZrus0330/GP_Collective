@@ -1,0 +1,31 @@
+.auth-card .login-recovery {
+    margin-top: 0.55rem;
+    text-align: end;
+    font-size: 0.85rem;
+}
+
+.auth-card .login-recovery a {
+    color: var(--green-dark);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.auth-card .login-submit {
+    margin-top: 1rem;
+}
+
+.auth-card .login-footer {
+    display: grid;
+    gap: 0.65rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+    overflow-wrap: anywhere;
+}
+
+.auth-card .login-recovery a:focus-visible,
+.auth-card .login-footer a:focus-visible {
+    outline: 2px solid var(--green-dark);
+    outline-offset: 3px;
+    border-radius: 2px;
+}

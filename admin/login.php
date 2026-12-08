@@ -5,8 +5,9 @@
 <?php
 $page_title      = 'Admin Login — GP Collective';
 $page_description = 'Sign in to GP Collective Administrator Portal for Caraga State University.';
-$page_fonts      = ['Inter:wght@400;500;600;700', 'Playfair+Display:wght@700'];
+$page_fonts      = ['Plus+Jakarta+Sans:wght@500;600;700;800', 'Inter:wght@400;500;600;700'];
 $page_stylesheet = '../assets/css/admin.css';
+$page_extra_css  = ['../assets/css/login.css'];
 require __DIR__ . '/../includes/views/head.php';
 ?>
 <body>
@@ -79,6 +80,9 @@ require __DIR__ . '/../includes/views/head.php';
                             </button>
                         </div>
                         <?php field_error('admin-password'); ?>
+                        <div class="login-recovery">
+                            <a href="../forgot_password.php">Forgot password?</a>
+                        </div>
                     </div>
 
                     <?php if (!empty($show_captcha)): ?>
@@ -98,14 +102,13 @@ require __DIR__ . '/../includes/views/head.php';
                         </div>
                     <?php endif; ?>
 
-                    <button type="submit" class="btn btn-green btn-block btn-submit-spacing u-mt-125">
-                        <i data-lucide="log-in" width="16" height="16"></i> Login to Admin Portal
+                    <button type="submit" class="btn btn-green btn-block login-submit">
+                        <i data-lucide="log-in" width="16" height="16"></i> Sign In
                     </button>
                 </form>
 
-                <div class="auth-footer">
-                    <a href="../forgot_password.php">Forgot password?</a><br>
-                    Need an admin account? <a href="register.php">Register here</a><br>
+                <div class="auth-footer login-footer">
+                    <p>Have an admin invitation? <a href="register.php">Register here</a></p>
                     <a href="../index.php">Back to store</a>
                 </div>
 

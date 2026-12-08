@@ -15,8 +15,9 @@ $forgotFailures = (!empty($lockoutIdent)) ? consecutive_failures_for_identifier(
 <html lang="en">
 <?php
 $page_title      = 'Student Login — GP Collective';
-$page_fonts      = ['Inter:wght@400;500;600;700', 'Playfair+Display:wght@700'];
+$page_fonts      = ['Plus+Jakarta+Sans:wght@500;600;700;800', 'Inter:wght@400;500;600;700'];
 $page_stylesheet = 'assets/css/styles.css';
+$page_extra_css  = ['assets/css/login.css'];
 require __DIR__ . '/includes/views/head.php';
 ?>
 <body>
@@ -81,8 +82,8 @@ require __DIR__ . '/includes/views/head.php';
                             </button>
                         </div>
                         <?php field_error('login-password'); ?>
-                        <div id="forgot-link-row" style="text-align:right;margin-top:0.4rem;<?= ($forgotFailures < FORGOT_LINK_AFTER_FAILURES) ? 'display:none;' : '' ?>">
-                            <a id="forgot-link" href="forgot_password.php" style="font-size:0.8rem;color:var(--text-secondary);text-decoration:none;">Forgot password? Reset Here</a>
+                        <div id="forgot-link-row" class="login-recovery"<?= $forgotFailures < FORGOT_LINK_AFTER_FAILURES ? ' hidden' : '' ?>>
+                            <a id="forgot-link" href="forgot_password.php">Forgot password?</a>
                         </div>
                     </div>
 
@@ -108,13 +109,13 @@ require __DIR__ . '/includes/views/head.php';
                          data-retry-after="<?= (int)($lockoutInfo['retry_after'] ?? 0) ?>">
                         <i data-lucide="shield-alert"></i> <span class="u-text-required" id="lockout-timer-text"></span>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block u-mt-125" id="login-submit">
+                    <button type="submit" class="btn btn-primary btn-block login-submit" id="login-submit">
                         Sign In
                     </button>
                 </form>
 
-                <div class="auth-footer">
-                    Don't have an account? <a id="register-link" href="register.php">Create an account</a>
+                <div class="auth-footer login-footer">
+                    <p>Don't have an account? <a id="register-link" href="register.php">Create an account</a></p>
                 </div>
             </div>
         </div>

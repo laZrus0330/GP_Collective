@@ -12,7 +12,7 @@ secure_session_start();
 <?php
 $page_title      = 'Your Privacy Matters — GP Collective Data Privacy Notice';
 $page_description = 'How GP Collective collects, uses, protects, and shares personal information for Caraga State University students and employees — under the Data Privacy Act of 2012 (RA 10173).';
-$page_fonts      = ['Sora:wght@600;700;800', 'Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400'];
+$page_fonts      = ['Plus+Jakarta+Sans:wght@500;600;700;800', 'Inter:wght@400;500;600;700'];
 $page_stylesheet = 'assets/css/styles.css';
 require __DIR__ . '/includes/views/head.php';
 ?>

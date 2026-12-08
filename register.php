@@ -5,7 +5,7 @@
 <html lang="en">
 <?php
 $page_title      = 'Create Account — GP Collective';
-$page_fonts      = ['Inter:wght@400;500;600;700', 'Playfair+Display:wght@700'];
+$page_fonts      = ['Plus+Jakarta+Sans:wght@500;600;700;800', 'Inter:wght@400;500;600;700'];
 $page_stylesheet = 'assets/css/styles.css';
 require __DIR__ . '/includes/views/head.php';
 ?>
@@ -207,7 +207,7 @@ require __DIR__ . '/includes/views/head.php';
                                 <div class="form-group">
                                     <label class="form-label" for="reg-purok"><i data-lucide="home"></i> Purok / Street <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="purok" id="reg-purok" data-validate="address" data-allow-digits data-label="Purok / Street" class="form-control" placeholder="Phase 1 Street 7" required
+                                        <input type="text" name="purok" id="reg-purok" data-validate="address" data-allow-digits data-label="Purok / Street" class="form-control" placeholder="Purok 1" required
                                             value="<?php echo htmlspecialchars($purok); ?>">
                                     </div>
                                     <?php field_error('reg-purok', $field_errors['purok'] ?? []); ?>
@@ -215,7 +215,7 @@ require __DIR__ . '/includes/views/head.php';
                                 <div class="form-group">
                                     <label class="form-label" for="reg-barangay"><i data-lucide="map"></i> Barangay <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="barangay" id="reg-barangay" data-validate="address" data-allow-digits data-label="Barangay" class="form-control" placeholder="Sanakit" required
+                                        <input type="text" name="barangay" id="reg-barangay" data-validate="address" data-allow-digits data-label="Barangay" class="form-control" placeholder="Ampayon" required
                                             value="<?php echo htmlspecialchars($barangay); ?>">
                                     </div>
                                     <?php field_error('reg-barangay', $field_errors['barangay'] ?? []); ?>
@@ -223,7 +223,7 @@ require __DIR__ . '/includes/views/head.php';
                                 <div class="form-group">
                                     <label class="form-label" for="reg-municipality"><i data-lucide="building-2"></i> Municipality / City <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="municipality" id="reg-municipality" data-validate="address" data-label="Municipality / City" class="form-control" placeholder="Cabadbaran" required
+                                        <input type="text" name="municipality" id="reg-municipality" data-validate="address" data-label="Municipality / City" class="form-control" placeholder="Butuan City" required
                                             value="<?php echo htmlspecialchars($municipality); ?>">
                                     </div>
                                     <?php field_error('reg-municipality', $field_errors['municipality'] ?? []); ?>
@@ -231,7 +231,7 @@ require __DIR__ . '/includes/views/head.php';
                                 <div class="form-group">
                                     <label class="form-label" for="reg-province"><i data-lucide="map-pin"></i> Province <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="province" id="reg-province" data-validate="address" data-label="Province" class="form-control" placeholder="Agusan Del Sur" required
+                                        <input type="text" name="province" id="reg-province" data-validate="address" data-label="Province" class="form-control" placeholder="Agusan Del Norte" required
                                             value="<?php echo htmlspecialchars($province); ?>">
                                     </div>
                                     <?php field_error('reg-province', $field_errors['province'] ?? []); ?>
@@ -247,7 +247,7 @@ require __DIR__ . '/includes/views/head.php';
                                 <div class="form-group">
                                     <label class="form-label" for="reg-zip"><i data-lucide="hash"></i> ZIP Code <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="zip_code" id="reg-zip" data-validate="zip" data-label="ZIP code" class="form-control" placeholder="9000" maxlength="4" required
+                                        <input type="text" name="zip_code" id="reg-zip" data-validate="zip" data-label="ZIP code" class="form-control" placeholder="8600" maxlength="4" required
                                             value="<?php echo htmlspecialchars($zip_code); ?>">
                                     </div>
                                     <?php field_error('reg-zip', $field_errors['zip_code'] ?? []); ?>

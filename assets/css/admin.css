@@ -88,7 +88,7 @@
     --radius-full: 9999px;
 
     /* Modern Typography Stack */
-    --font-heading: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-heading: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-family: var(--font-body);
     --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", "Courier New", monospace;
@@ -1771,7 +1771,7 @@ a:hover {
     --success: #2D6B1F;
     --warning: #B8860B;
     --error: #C0392B;
-    --font-display: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --border-radius: 8px;
     --border-radius-lg: 14px;
     --shadow-card: 0 4px 24px -4px rgba(0, 0, 0, 0.08), 0 1px 6px -1px rgba(0, 0, 0, 0.05);
@@ -1785,6 +1785,7 @@ a:hover {
 .auth-layout {
     display: flex;
     min-height: 100vh;
+    font-family: var(--font-body);
 }
 
 /* ─── Decorative left brand panel ───────────────────────────────────────── */

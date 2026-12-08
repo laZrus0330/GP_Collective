@@ -1,0 +1,162 @@
+/* Shared surfaces and typography for the storefront, account pages, and admin portal. */
+:root {
+    --ui-canvas: #f5f7f2;
+    --ui-surface: #fff;
+    --ui-line: #dbe3d6;
+    --ui-ink: #192619;
+    --ui-muted: #4d604c;
+    --ui-focus: #306923;
+    --ui-radius: 16px;
+    --ui-shadow: 0 12px 30px -20px rgba(26, 58, 25, 0.35);
+}
+
+:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 3px;
+}
+
+.auth-layout,
+body.admin-body {
+    background: var(--ui-canvas);
+}
+
+.auth-layout .auth-card,
+.privacy-page .privacy-card,
+.product-card,
+.category-card,
+.admin-body .card,
+.admin-body .admin-card,
+.admin-body .stat-card {
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-shadow);
+}
+
+.auth-layout .auth-card {
+    padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.auth-layout .subtitle,
+.auth-layout .auth-footer {
+    color: var(--ui-muted);
+}
+
+.auth-layout .form-control,
+.admin-body .form-control {
+    min-height: 44px;
+}
+
+.auth-layout .form-control::placeholder,
+.admin-body .form-control::placeholder {
+    color: #687364;
+}
+
+.main-header,
+.privacy-nav,
+.admin-topbar {
+    border-bottom: 1px solid var(--ui-line);
+}
+
+.hero-section {
+    background-color: #edf3e4;
+}
+
+.hero-title,
+.section-title,
+.product-title {
+    text-wrap: balance;
+}
+
+.section-subtitle {
+    max-width: 60ch;
+    margin-inline: auto;
+}
+
+.product-card .product-price {
+    font-variant-numeric: tabular-nums;
+}
+
+.cart-drawer {
+    max-width: 100%;
+    border-inline-start: 1px solid var(--ui-line);
+    right: 0;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.3s;
+}
+
+.cart-drawer.active {
+    transform: translateX(0);
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+@media (max-width: 1050px) {
+    .main-header .header-container {
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        padding-inline: 1rem;
+    }
+
+    .main-header nav {
+        order: 1;
+        flex: 1 0 100%;
+        min-width: 0;
+        overflow-x: auto;
+    }
+
+    .main-header .nav-menu {
+        gap: 0.85rem;
+        width: max-content;
+        padding: 0.3rem;
+    }
+}
+
+@media (max-width: 540px) {
+    .main-header .header-actions {
+        flex: 1 0 100%;
+        justify-content: space-between;
+        gap: 0.45rem;
+    }
+
+    .main-header .header-logo {
+        height: 36px;
+    }
+}
+
+.privacy-page {
+    --pv-font-display: var(--font-display);
+    font-family: var(--font-body);
+}
+
+.admin-body .admin-main {
+    padding: clamp(1rem, 3vw, 2rem);
+}
+
+.admin-body .table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.admin-body .table th {
+    background-color: #edf2e9;
+    color: var(--ui-ink);
+}
+
+.admin-body .table td {
+    border-bottom-color: var(--ui-line);
+}
+
+.admin-body .table tbody tr:hover {
+    background-color: #f4f7f1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
