@@ -25,23 +25,27 @@ require __DIR__ . '/includes/views/head.php';
 
     <!-- ── Form Panel ── -->
     <main class="auth-main">
-        <div class="auth-wrapper verify-otp-auth-wrapper-max-width">
+        <div class="auth-wrapper otp-wrapper">
 
             <!-- Mobile Logo -->
             <div class="auth-logo">
                 <img src="assets/logo/gp-logo.png" alt="GP Collective Logo">
             </div>
 
-            <div class="auth-card">
-                <div class="verify-otp-div-text-align-margin-bottom">
-                    <div class="verify-otp-div-display-align-items">
-                        <i data-lucide="shield-check" width="26" height="26"></i>
+            <div class="auth-card otp-card">
+                <header class="otp-card__header">
+                    <div class="otp-card__icon" aria-hidden="true">
+                        <i data-lucide="shield-check" width="23" height="23"></i>
                     </div>
-                    <h2>Verify Your Code</h2>
-                    <p class="subtitle verify-otp-subtitle-margin-top">
+                    <h2><?= match ($purpose) {
+                        'registration' => 'Activate your account',
+                        'password_reset' => 'Verify your password reset',
+                        default => 'Verify your sign-in',
+                    } ?></h2>
+                    <p class="otp-card__description">
                         We sent a 6-digit code to <strong><?= e($maskedEmail) ?></strong>.
                     </p>
-                </div>
+                </header>
 
                 <!-- Flash Messages -->
                 <?php render_storefront_alerts(); ?>
@@ -55,18 +59,18 @@ require __DIR__ . '/includes/views/head.php';
                 ?>
                     <div class="dev-otp-pill">
                         <i data-lucide="terminal" width="16" height="16"></i>
-                        <span><strong>Local Dev Mode:</strong> Outbox code: <code class="verify-otp-code-font-weight-font-size"><?= e($devOtp) ?></code></span>
+                        <span><strong>Local Dev Mode:</strong> Outbox code: <code><?= e($devOtp) ?></code></span>
                     </div>
                 <?php endif; ?>
 
                 <!-- ── VERIFY FORM ── -->
-                <form action="verify_otp.php" method="POST" id="otp-form" novalidate>
+                <form class="otp-card__form" action="verify_otp.php" method="POST" id="otp-form" novalidate>
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="verify">
 
-                    <div class="form-group u-text-center">
-                        <label class="form-label verify-otp-form-label-justify-content-margin-bottom" for="otp-code">
-                            <i data-lucide="key-round"></i> Enter 6-Digit Code
+                    <div>
+                        <label class="form-label" for="otp-code">
+                            Verification code
                         </label>
                         <input
                             type="text"
@@ -79,25 +83,25 @@ require __DIR__ . '/includes/views/head.php';
                             pattern="\d{6}"
                             inputmode="numeric"
                             autocomplete="one-time-code"
+                            aria-describedby="otp-expiry-countdown"
                             autofocus
                             required
                             value=""
                         >
-                        <small class="verify-otp-small-display-margin-top">
-                            Valid for <?= (int) OTP_TTL_MINUTES ?> minutes &bull; Single-use only
-                            <span class="verify-otp-otp-expiry-countdown-display-margin-top" id="otp-expiry-countdown" data-expires-in="<?= (int) (OTP_TTL_MINUTES * 60) ?>"></span>
+                        <small class="otp-card__expiry" id="otp-expiry-countdown" data-expires-in="<?= (int) (OTP_TTL_MINUTES * 60) ?>">
+                            The code is valid for <?= (int) OTP_TTL_MINUTES ?> minutes.
                         </small>
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-block u-mt-125">
-                        Verify &amp; Continue
+                    <button type="submit" class="btn btn-primary btn-block">
+                        Verify code
                     </button>
                 </form>
 
                 <!-- ── RESEND FORM ── -->
                 <div class="resend-box">
                     <span>Didn't receive the code?</span>
-                    <form class="verify-otp-resend-form-display-margin" action="verify_otp.php" method="POST" id="resend-form">
+                    <form action="verify_otp.php" method="POST" id="resend-form">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="resend">
                         <button
@@ -108,19 +112,18 @@ require __DIR__ . '/includes/views/head.php';
                             class="btn-link-resend"
                             <?= $cooldownRemaining > 0 ? 'disabled' : '' ?>
                         >
-                            <i data-lucide="refresh-cw" width="13" height="13"></i>
                             <span id="resend-btn-text">
-                                <?= $cooldownRemaining > 0 ? "Resend in {$cooldownRemaining}s" : 'Resend Code' ?>
+                                <?= $cooldownRemaining > 0 ? "Resend in {$cooldownRemaining}s" : 'Resend code' ?>
                             </span>
                         </button>
                     </form>
                 </div>
 
-                <div class="auth-footer u-mt-15">
+                <div class="auth-footer otp-card__footer">
                     <?php if ($purpose === 'password_reset'): ?>
-                        Entered the wrong email? <a href="verify_otp.php?cancel=1">Cancel and start over</a>
+                        <a href="verify_otp.php?cancel=1">Cancel and start over</a>
                     <?php else: ?>
-                        Entered wrong email? <a href="verify_otp.php?cancel=1">Cancel &amp; return to login</a>
+                        <a href="verify_otp.php?cancel=1">Back to login</a>
                     <?php endif; ?>
                 </div>
 

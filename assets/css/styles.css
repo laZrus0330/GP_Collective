@@ -647,140 +647,6 @@ select.registration-select:disabled {
     }
 }
 
-/* Searchable registration pickers. The native selects remain the form fields. */
-.registration-picker {
-    position: relative;
-    flex: 1;
-    min-inline-size: 0;
-    width: 100%;
-}
-
-.registration-picker:has(.registration-picker__panel:not([hidden])) {
-    z-index: 3;
-}
-
-.registration-picker__trigger {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.85rem;
-    min-block-size: 48px;
-    padding: 0.65rem 1rem;
-    text-align: start;
-    background: var(--white);
-    cursor: pointer;
-}
-
-.registration-picker__trigger::after {
-    content: "";
-    flex: 0 0 0.4rem;
-    block-size: 0.4rem;
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-}
-
-.registration-picker__trigger[aria-expanded="true"]::after {
-    transform: rotate(225deg);
-}
-
-.registration-picker__value {
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-}
-
-.registration-picker__trigger--prompt,
-.registration-picker__trigger:disabled {
-    color: var(--ui-muted);
-}
-
-.registration-picker__trigger:disabled {
-    background: var(--ui-canvas);
-    cursor: default;
-}
-
-.registration-picker__trigger:focus-visible,
-.registration-picker__search:focus-visible {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: 2px;
-    transform: none;
-}
-
-.registration-picker__panel {
-    position: absolute;
-    inset-inline: 0;
-    inset-block-start: calc(100% + 0.3rem);
-    padding: 0.45rem;
-    background: var(--white);
-    border: 1px solid var(--ui-line);
-    border-radius: 12px;
-    box-shadow: var(--shadow-lg);
-}
-
-.registration-picker__search {
-    margin-block-end: 0.35rem;
-    padding: 0.45rem 0.7rem;
-    font-size: 0.875rem;
-}
-
-.registration-picker__options {
-    max-block-size: min(15rem, 40vh);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-.registration-picker__group-label {
-    padding: 0.45rem 0.55rem 0.2rem;
-    color: var(--ui-muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-}
-
-.registration-picker__option {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 1rem;
-    align-items: center;
-    gap: 0.4rem;
-    min-block-size: 34px;
-    padding: 0.33rem 0.55rem;
-    border-radius: 6px;
-    font-size: 0.875rem;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-}
-
-.registration-picker__option[aria-selected="true"] {
-    color: var(--green-dark);
-    font-weight: 600;
-}
-
-.registration-picker__option[aria-selected="true"]::after {
-    content: "";
-    justify-self: center;
-    inline-size: 0.4rem;
-    block-size: 0.65rem;
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-}
-
-.registration-picker__option:hover,
-.registration-picker__option.is-active {
-    background: #edf4e9;
-}
-
-.registration-picker__option.is-active {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: -2px;
-}
-
-.registration-picker__empty {
-    padding: 0.45rem 0.55rem;
-    font-size: 0.85rem;
-    color: var(--ui-muted);
-}
-
 /* Textarea */
 textarea.form-control {
     resize: vertical;
@@ -4013,71 +3879,125 @@ textarea.form-control {
             }
         }
 
-/* ==========================================================================
-   Customer OTP verification (absorbed from verify_otp.php embedded <style>)
-   Dual-domain split 2026-11-07
-   ========================================================================== */
+/* Public verification card */
+.otp-wrapper {
+    max-width: 440px;
+}
+
+.auth-layout .otp-card {
+    padding: clamp(1.25rem, 5vw, 2rem);
+}
+
+.otp-card__header {
+    margin-bottom: 1.35rem;
+    text-align: center;
+}
+
+.otp-card__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 0.6rem;
+    border-radius: 50%;
+    background: #e8f1e6;
+    color: var(--green-dark);
+}
+
+.otp-card__description {
+    margin-top: 0.35rem;
+    color: var(--ui-muted);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.otp-card__form {
+    display: grid;
+    gap: 1rem;
+}
+
 .otp-input-field {
-            font-family: 'JetBrains Mono', 'Courier New', Courier, monospace;
-            font-size: 1.85rem;
-            font-weight: 700;
-            letter-spacing: 0.65rem;
-            text-align: center;
-            padding: 0.75rem 0.5rem;
-            border: 2px solid var(--border-color, #DFE7E0);
-            border-radius: 8px;
-            background: #FAFBFA;
-            color: var(--text-primary, #17231D);
-            width: 100%;
-            transition: all 0.2s ease;
-        }
-        .otp-input-field:focus {
-            outline: none;
-            border-color: var(--green-primary, #176B45);
-            background: #FFFFFF;
-            box-shadow: 0 0 0 3px rgba(23, 107, 69, 0.15);
-        }
-        .resend-box {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #F6F8F5;
-            padding: 0.75rem 1rem;
-            border-radius: 8px;
-            margin-top: 1.25rem;
-            font-size: 0.85rem;
-            border: 1px solid #DFE7E0;
-        }
-        .btn-link-resend {
-            background: none;
-            border: none;
-            color: var(--green-primary, #176B45);
-            font-weight: 600;
-            font-size: 0.85rem;
-            cursor: pointer;
-            padding: 0;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            text-decoration: underline;
-        }
-        .btn-link-resend:disabled {
-            color: #9CA3AF;
-            cursor: not-allowed;
-            text-decoration: none;
-        }
-        .dev-otp-pill {
-            background: #FEF3C7;
-            border: 1px solid #FCD34D;
-            color: #92400E;
-            padding: 0.5rem 0.75rem;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            margin-bottom: 1.25rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
+    width: 100%;
+    min-height: 54px;
+    padding: 0.65rem 0.5rem 0.65rem 0.8rem;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--ui-canvas);
+    color: var(--text-primary);
+    font: 700 1.6rem/1.25 'Courier New', monospace;
+    letter-spacing: 0.3em;
+    text-align: center;
+}
+
+.otp-input-field::placeholder {
+    color: var(--ui-muted);
+}
+
+.otp-input-field:focus {
+    background: var(--white);
+    border-color: var(--green);
+}
+
+.otp-card__expiry {
+    display: block;
+    margin-top: 0.4rem;
+    color: var(--ui-muted);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.resend-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.65rem;
+    margin-top: 1rem;
+    color: var(--ui-muted);
+    font-size: 0.85rem;
+}
+
+.btn-link-resend {
+    min-height: 36px;
+    padding: 0.2rem 0;
+    border: 0;
+    background: none;
+    color: var(--green-dark);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.btn-link-resend:disabled {
+    color: var(--ui-muted);
+    cursor: default;
+    text-decoration: none;
+}
+
+.otp-card__footer {
+    margin-top: 0.65rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--ui-line);
+}
+
+.dev-otp-pill {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #fcd34d;
+    border-radius: 6px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 0.8rem;
+}
+
+.dev-otp-pill code {
+    font-weight: 700;
+}
 
 /* Layout and component styles used by page templates. */
 .script-span-font-size-font-weight {
@@ -4504,62 +4424,6 @@ textarea.form-control {
     color: var(--green-primary, #176B45);
     font-weight: 600;
     text-decoration: underline;
-}
-
-.verify-otp-auth-wrapper-max-width {
-    max-width: 460px;
-}
-
-.verify-otp-div-text-align-margin-bottom {
-    text-align: center;
-    margin-bottom: 1.5rem;
-}
-
-.verify-otp-div-display-align-items {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: #E7F0E9;
-    color: #176B45;
-    margin-bottom: 0.75rem;
-}
-
-.verify-otp-subtitle-margin-top {
-    margin-top: 0.35rem;
-}
-
-.verify-otp-code-font-weight-font-size {
-    font-weight: 700;
-    font-size: 0.95rem;
-    background: #FFFFFF;
-    padding: 1px 6px;
-    border-radius: 4px;
-}
-
-.verify-otp-form-label-justify-content-margin-bottom {
-    justify-content: center;
-    margin-bottom: 0.6rem;
-}
-
-.verify-otp-small-display-margin-top {
-    display: block;
-    margin-top: 0.4rem;
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-}
-
-.verify-otp-otp-expiry-countdown-display-margin-top {
-    display: block;
-    margin-top: 0.2rem;
-    font-weight: 600;
-}
-
-.verify-otp-resend-form-display-margin {
-    display: inline;
-    margin: 0;
 }
 
 .main-header,

@@ -229,9 +229,8 @@ function setFieldErrors(el, messages) {
 
 function focusFirstInvalid(el) {
     window.requestAnimationFrame(() => {
-        const control = document.getElementById(el.id + '-picker-trigger') || el;
-        control.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        control.focus({ preventScroll: true });
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus({ preventScroll: true });
     });
 }
 
@@ -274,14 +273,12 @@ function initFormValidation(form) {
     // or tab does not count as moving on.
     form.addEventListener('focusout', (e) => {
         const box = e.target.closest('.input-wrapper');
-        const picker = e.target.closest('.registration-picker');
-        const el  = picker ? picker.querySelector('select[data-validate]')
-                  : e.target.matches('[data-validate]') ? e.target
+        const el  = e.target.matches('[data-validate]') ? e.target
                   : box ? box.querySelector('[data-validate]') : null;
         if (!el || !form.contains(el)) return;
         const next = e.relatedTarget;
         if (!next && !document.hasFocus()) return;
-        const area = picker || el.closest('.input-wrapper') || el;
+        const area = el.closest('.input-wrapper') || el;
         if (next && area.contains(next)) return;
         setFieldErrors(el, validateField(el));
     });

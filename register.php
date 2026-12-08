@@ -373,21 +373,8 @@ require __DIR__ . '/includes/views/head.php';
     </main>
 
 </div>
-<template id="registration-picker-template">
-    <div class="registration-picker">
-        <button type="button" class="form-control registration-picker__trigger" aria-expanded="false" aria-haspopup="listbox">
-            <span class="registration-picker__value"></span>
-        </button>
-        <div class="registration-picker__panel" hidden>
-            <input type="search" class="form-control registration-picker__search" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off">
-            <div class="registration-picker__options" role="listbox"></div>
-            <p class="registration-picker__empty" role="status" hidden>No matching options.</p>
-        </div>
-    </div>
-</template>
 <script src="assets/js/forms.js"></script>
 <script src="assets/js/script.js"></script>
-<script src="assets/js/registration-picker.js"></script>
 <script src="assets/js/address-suggest.js"></script>
 </body>
 </html>

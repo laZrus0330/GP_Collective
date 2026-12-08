@@ -498,7 +498,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (left <= 0) {
                 clearInterval(timer);
                 btn.removeAttribute('disabled');
-                text.textContent = 'Resend Code';
+                text.textContent = 'Resend code';
             } else {
                 text.textContent = `Resend in ${left}s`;
             }

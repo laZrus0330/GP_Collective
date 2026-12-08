@@ -76,7 +76,7 @@ require __DIR__ . '/includes/views/head.php';
                         <label class="form-label" for="login-email"><i data-lucide="mail"></i> Email or Student ID <span class="u-text-required">*</span></label>
                         <div class="input-wrapper">
                             <input type="text" name="email" id="login-email" class="form-control" data-validate="login-id" data-msg-required="Please enter your email or Student ID."
-                                placeholder="you@example.com or 2021-0281"
+                                placeholder="you@carsu.edu.ph or 1234-1234"
                                 autocomplete="username" autocapitalize="none" spellcheck="false" autofocus
                                 value="<?php echo htmlspecialchars($email); ?>" required>
                         </div>

@@ -71,7 +71,6 @@ function begin_reset_otp(PDO $pdo, array $stage, string &$error): void
     ];
     unset($_SESSION['reset_stage']);
 
-    flash_set('info', 'Enter the code to reset your password.');
     header('Location: verify_otp.php');
     exit();
 }
