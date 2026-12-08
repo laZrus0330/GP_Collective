@@ -117,15 +117,22 @@ const FORM_RULES = {
     address(v, label, el) {
         const e = [];
         const digits = el.dataset.allowDigits !== undefined;
-        if (!(digits ? /^[A-Za-z0-9][A-Za-z0-9 ]*$/ : /^[A-Za-z][A-Za-z ]*$/).test(v)) {
-            e.push(digits ? `${label} may contain letters, digits and spaces.` : `${label} must contain letters and spaces only.`);
+        const bad = v.match(digits ? /[^A-Za-z0-9 ]/g : /[^A-Za-z ]/g);
+        if (bad) {
+            const chars = [...new Set(bad)].map(x => `"${x}"`).join(', ');
+            e.push((digits ? `${label} may contain letters, digits and spaces only.` : `${label} must contain letters and spaces only.`)
+                + ` Remove ${chars}.`);
         }
-        if (v.includes('  ')) e.push(`${label} must not contain double spaces.`);
-        if (v.length < 2 || v.length > 50) e.push(`${label} must be between 2 and 50 characters.`);
+        if (v.includes('  ')) e.push(`${label} must not contain double spaces. Use one space between words.`);
+        if (v.length < 2 || v.length > 50) e.push(`${label} must be between 2 and 50 characters (it has ${v.length}).`);
         return e;
     },
     // validate_zip_code()
-    zip(v) { return /^\d{4}$/.test(v) ? [] : ['ZIP code must be exactly 4 digits.']; },
+    zip(v) {
+        const bad = v.match(/\D/g);
+        if (bad) return [`ZIP code must be exactly 4 digits. Remove ${[...new Set(bad)].map(x => `"${x}"`).join(', ')}.`];
+        return v.length === 4 ? [] : [`ZIP code must be exactly 4 digits (it has ${v.length}).`];
+    },
     // validate_security_answer()
     answer(v, label, el) {
         const e = [];

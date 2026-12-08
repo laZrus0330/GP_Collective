@@ -202,6 +202,31 @@ require __DIR__ . '/includes/views/head.php';
 
                                 <!-- ── Address (handbook §4.7) ── -->
                                 <div class="form-section-label">Address</div>
+                                <small class="u-field-hint" id="address-hint">Start with your province. Suggestions appear as you type; pick one or type your own.</small>
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-province"><i data-lucide="map-pin"></i> Province <span class="u-text-required">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="province" id="reg-province" list="dl-province" autocomplete="off" data-validate="address" data-label="Province" class="form-control" placeholder="Agusan Del Norte" required
+                                            value="<?php echo htmlspecialchars($province); ?>">
+                                    </div>
+                                    <?php field_error('reg-province', $field_errors['province'] ?? []); ?>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-municipality"><i data-lucide="building-2"></i> Municipality / City <span class="u-text-required">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="municipality" id="reg-municipality" list="dl-city" autocomplete="off" data-validate="address" data-label="Municipality / City" class="form-control" placeholder="Butuan City" required
+                                            value="<?php echo htmlspecialchars($municipality); ?>">
+                                    </div>
+                                    <?php field_error('reg-municipality', $field_errors['municipality'] ?? []); ?>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-barangay"><i data-lucide="map"></i> Barangay <span class="u-text-required">*</span></label>
+                                    <div class="input-wrapper">
+                                        <input type="text" name="barangay" id="reg-barangay" list="dl-barangay" autocomplete="off" data-validate="address" data-allow-digits data-label="Barangay" class="form-control" placeholder="Ampayon" required
+                                            value="<?php echo htmlspecialchars($barangay); ?>">
+                                    </div>
+                                    <?php field_error('reg-barangay', $field_errors['barangay'] ?? []); ?>
+                                </div>
                                 <div class="form-group">
                                     <label class="form-label" for="reg-purok"><i data-lucide="home"></i> Purok / Street <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
@@ -211,37 +236,17 @@ require __DIR__ . '/includes/views/head.php';
                                     <?php field_error('reg-purok', $field_errors['purok'] ?? []); ?>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-barangay"><i data-lucide="map"></i> Barangay <span class="u-text-required">*</span></label>
-                                    <div class="input-wrapper">
-                                        <input type="text" name="barangay" id="reg-barangay" data-validate="address" data-allow-digits data-label="Barangay" class="form-control" placeholder="Ampayon" required
-                                            value="<?php echo htmlspecialchars($barangay); ?>">
-                                    </div>
-                                    <?php field_error('reg-barangay', $field_errors['barangay'] ?? []); ?>
-                                </div>
-                                <div class="form-group">
-                                    <label class="form-label" for="reg-municipality"><i data-lucide="building-2"></i> Municipality / City <span class="u-text-required">*</span></label>
-                                    <div class="input-wrapper">
-                                        <input type="text" name="municipality" id="reg-municipality" data-validate="address" data-label="Municipality / City" class="form-control" placeholder="Butuan City" required
-                                            value="<?php echo htmlspecialchars($municipality); ?>">
-                                    </div>
-                                    <?php field_error('reg-municipality', $field_errors['municipality'] ?? []); ?>
-                                </div>
-                                <div class="form-group">
-                                    <label class="form-label" for="reg-province"><i data-lucide="map-pin"></i> Province <span class="u-text-required">*</span></label>
-                                    <div class="input-wrapper">
-                                        <input type="text" name="province" id="reg-province" data-validate="address" data-label="Province" class="form-control" placeholder="Agusan Del Norte" required
-                                            value="<?php echo htmlspecialchars($province); ?>">
-                                    </div>
-                                    <?php field_error('reg-province', $field_errors['province'] ?? []); ?>
-                                </div>
-                                <div class="form-group">
                                     <label class="form-label" for="reg-country"><i data-lucide="globe"></i> Country <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="text" name="country" id="reg-country" data-validate="address" data-label="Country" class="form-control" placeholder="Philippines" required
+                                        <input type="text" name="country" id="reg-country" list="dl-country" autocomplete="off" data-validate="address" data-label="Country" class="form-control" placeholder="Philippines" required
                                             value="<?php echo htmlspecialchars($country); ?>">
                                     </div>
                                     <?php field_error('reg-country', $field_errors['country'] ?? []); ?>
                                 </div>
+                                <datalist id="dl-province"></datalist>
+                                <datalist id="dl-city"></datalist>
+                                <datalist id="dl-barangay"></datalist>
+                                <datalist id="dl-country"><option value="Philippines"></option></datalist>
                                 <div class="form-group">
                                     <label class="form-label" for="reg-zip"><i data-lucide="hash"></i> ZIP Code <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
@@ -366,5 +371,6 @@ require __DIR__ . '/includes/views/head.php';
 </div>
 <script src="assets/js/forms.js"></script>
 <script src="assets/js/script.js"></script>
+<script src="assets/js/address-suggest.js"></script>
 </body>
 </html>

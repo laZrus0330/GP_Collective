@@ -224,8 +224,12 @@ function validate_zip_code(string $value): array
     if ($v === '') {
         return ['valid' => false, 'errors' => ['ZIP code is required.']];
     }
-    if (!preg_match('/^\d{4}$/', $v)) {
-        return ['valid' => false, 'errors' => ['ZIP code must be exactly 4 digits.']];
+    if (preg_match_all('/\D/u', $v, $m)) {
+        $chars = implode(', ', array_map(static fn($x) => "\"{$x}\"", array_values(array_unique($m[0]))));
+        return ['valid' => false, 'errors' => ["ZIP code must be exactly 4 digits. Remove {$chars}."]];
+    }
+    if (strlen($v) !== 4) {
+        return ['valid' => false, 'errors' => ['ZIP code must be exactly 4 digits (it has ' . strlen($v) . ').']];
     }
     return ['valid' => true, 'errors' => []];
 }
@@ -327,23 +331,30 @@ function validate_address_field(string $value, string $label, bool $allowDigits 
     if ($v === '') {
         return ['valid' => false, 'errors' => ["{$label} is required."]];
     }
-    $allowed = $allowDigits ? '/^[A-Za-z0-9][A-Za-z0-9 ]*$/' : '/^[A-Za-z][A-Za-z ]*$/';
-    if (!preg_match($allowed, $v)) {
-        $errors[] = $allowDigits ? "{$label} may contain letters, digits and spaces." : "{$label} must contain letters and spaces only.";
+    // Each message names the field, what is wrong, and how to fix it.
+    $bad = $allowDigits ? '/[^A-Za-z0-9 ]/u' : '/[^A-Za-z ]/u';
+    if (preg_match_all($bad, $v, $m)) {
+        $chars = implode(', ', array_map(static fn($x) => "\"{$x}\"", array_values(array_unique($m[0]))));
+        $errors[] = ($allowDigits ? "{$label} may contain letters, digits and spaces only." : "{$label} must contain letters and spaces only.")
+                  . " Remove {$chars}.";
     }
     if (strpos($v, '  ') !== false) {
-        $errors[] = "{$label} must not contain double spaces.";
+        $errors[] = "{$label} must not contain double spaces. Use one space between words.";
     }
     if ($titleCase) {
+        $fixes = [];
         foreach (explode(' ', $v) as $word) {
-            if ($word !== '' && !preg_match('/^[A-Z][a-z]*$/', $word)) {
-                $errors[] = "{$label} must be in Title Case (first letter capital, the rest small).";
-                break;
+            if ($word !== '' && preg_match('/^[A-Za-z]+$/', $word) && !preg_match('/^[A-Z][a-z]*$/', $word)) {
+                $fixes[] = "\"{$word}\" as \"" . ucfirst(strtolower($word)) . '"';
             }
         }
+        if ($fixes) {
+            $errors[] = "{$label} must be in Title Case (first letter capital, the rest small). Write " . implode(', ', $fixes) . '.';
+        }
     }
-    if (strlen($v) < $minLen || strlen($v) > $maxLen) {
-        $errors[] = "{$label} must be between {$minLen} and {$maxLen} characters.";
+    $len = mb_strlen($v);
+    if ($len < $minLen || $len > $maxLen) {
+        $errors[] = "{$label} must be between {$minLen} and {$maxLen} characters (it has {$len}).";
     }
     return ['valid' => empty($errors), 'errors' => array_values(array_unique($errors))];
 }
