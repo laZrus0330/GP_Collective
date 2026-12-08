@@ -82,6 +82,7 @@ require __DIR__ . '/../includes/views/head.php';
                         >
                         <small class="verify-otp-small-display-margin-top">
                             Valid for <?= (int) OTP_TTL_MINUTES ?> minutes &bull; Single-use only
+                            <span class="verify-otp-otp-expiry-countdown-display-margin-top" id="otp-expiry-countdown" data-expires-in="<?= (int) $otpSecondsLeft ?>"></span>
                         </small>
                     </div>
 

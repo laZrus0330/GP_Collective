@@ -79,6 +79,31 @@ function get_resend_cooldown_remaining(PDO $pdo, string $email, string $purpose)
 }
 
 /**
+ * Seconds until the current code for this email and purpose expires, so the
+ * page timer continues where it was after a refresh instead of restarting.
+ * 0 when there is no usable code (none, used, expired or out of attempts).
+ * Uses the same clock as verify_otp() (PHP time vs the stored expires_at).
+ */
+function get_otp_seconds_left(PDO $pdo, string $email, string $purpose): int
+{
+    try {
+        $stmt = $pdo->prepare('SELECT expires_at, attempt_count FROM otps
+                               WHERE email = ? AND purpose = ? AND used_at IS NULL
+                               ORDER BY id DESC LIMIT 1');
+        $stmt->execute([strtolower(trim($email)), $purpose]);
+        $row = $stmt->fetch();
+        if (!$row || (int) $row['attempt_count'] >= (int) OTP_MAX_ATTEMPTS) {
+            return 0;
+        }
+        $expires = strtotime((string) $row['expires_at']);
+        return $expires === false ? 0 : max(0, $expires - time());
+    } catch (PDOException $e) {
+        error_log('[GP Collective] get_otp_seconds_left error: ' . $e->getMessage());
+        return 0;
+    }
+}
+
+/**
  * Check whether a new OTP may be requested for the given email and purpose.
  *
  * @param PDO    $pdo

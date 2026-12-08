@@ -115,4 +115,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $cooldownRemaining = get_resend_cooldown_remaining($pdo, $email, $purpose);
+// Time left on the code itself, so a refresh does not restart the timer
+$otpSecondsLeft = get_otp_seconds_left($pdo, $email, $purpose);
 $maskedEmail = mask_email($email);

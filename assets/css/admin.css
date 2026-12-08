@@ -3550,6 +3550,12 @@ a:hover {
     margin-bottom: 0.6rem;
 }
 
+.verify-otp-otp-expiry-countdown-display-margin-top {
+    display: block;
+    margin-top: 0.2rem;
+    font-weight: 600;
+}
+
 .verify-otp-small-display-margin-top {
     display: block;
     margin-top: 0.4rem;

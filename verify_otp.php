@@ -88,7 +88,7 @@ require __DIR__ . '/includes/views/head.php';
                             required
                             value=""
                         >
-                        <small class="otp-card__expiry" id="otp-expiry-countdown" data-expires-in="<?= (int) (OTP_TTL_MINUTES * 60) ?>">
+                        <small class="otp-card__expiry" id="otp-expiry-countdown" data-expires-in="<?= (int) $otpSecondsLeft ?>">
                             The code is valid for <?= (int) OTP_TTL_MINUTES ?> minutes.
                         </small>
                     </div>

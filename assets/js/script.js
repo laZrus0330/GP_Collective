@@ -514,23 +514,24 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // OTP expiry countdown (display only; the server enforces real expiry).
+    // The server sends the seconds left on the current code, so a refresh
+    // continues the countdown; counting to a fixed end time keeps it right
+    // even when the tab was in the background.
     const expiryEl = document.querySelector('[data-expires-in]');
     if (expiryEl) {
-        let secs = parseInt(expiryEl.dataset.expiresIn, 10) || 0;
+        const end = Date.now() + (parseInt(expiryEl.dataset.expiresIn, 10) || 0) * 1000;
+        let timer = null;
         const render = () => {
-            const left = Math.max(0, secs);
+            const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
             const m = Math.floor(left / 60);
             const s = left % 60;
-            expiryEl.textContent = secs > 0
+            expiryEl.textContent = left > 0
                 ? `Expires in ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-                : 'Code may have expired. Request a new code.';
+                : 'This code has expired. Request a new code.';
+            if (left <= 0 && timer) clearInterval(timer);
         };
         render();
-        const timer = setInterval(() => {
-            secs--;
-            render();
-            if (secs <= 0) clearInterval(timer);
-        }, 1000);
+        timer = setInterval(render, 250);
     }
 });
 
