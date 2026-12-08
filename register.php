@@ -258,6 +258,7 @@ require __DIR__ . '/includes/views/head.php';
                                 <?php $bank = get_question_bank(); $sq = is_array($security_questions ?? null) ? $security_questions : ['a'=>0,'b'=>0,'c'=>0]; ?>
                                 <div class="form-group" style="margin-top:0.75rem;">
                                     <label class="form-label" for="reg-security-questions"><i data-lucide="lock"></i> Choose three different questions from the bank <span class="u-text-required">*</span></label>
+                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin:-0.15rem 0 0.35rem;">Answers are stored encrypted and shown only to you.</small>
                                     <div style="display:grid;gap:0.65rem;">
                                         <?php foreach (['a','b','c'] as $slot): ?>
                                         <div class="form-group" style="margin-top:0.4rem;">
@@ -278,7 +279,6 @@ require __DIR__ . '/includes/views/head.php';
                                         </div>
                                         <?php endforeach; ?>
                                     </div>
-                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:0.35rem;">Answers are stored encrypted and shown only to you.</small>
                                 </div>
 
                     </div><!-- /fields-student -->
