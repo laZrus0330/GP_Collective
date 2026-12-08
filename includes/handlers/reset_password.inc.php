@@ -31,7 +31,7 @@ if (!$verifiedReset || empty($verifiedReset['email']) || (time() - ($verifiedRes
 }
 
 $email    = strtolower(trim($verifiedReset['email']));
-$userId   = !empty($verifiedReset['user_id']) ? (int) $verifiedReset['user_id'] : null;
+$userId   = !empty($verifiedReset['user_id']) ? (string) $verifiedReset['user_id'] : null;
 $adminId  = !empty($verifiedReset['admin_id']) ? (int) $verifiedReset['admin_id'] : null;
 $actor    = !empty($adminId) ? 'admin' : 'user';
 
@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             try {
                 if ($userId) {
-                    $stmt = $pdo->prepare('SELECT password, full_name FROM users WHERE id = ? LIMIT 1');
+                    $stmt = $pdo->prepare('SELECT password, ' . user_name_sql() . ' AS full_name FROM users WHERE id_number = ? LIMIT 1');
                     $stmt->execute([$userId]);
                     $row = $stmt->fetch();
                     $currentHash = $row['password'] ?? null;
@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
 
                     if ($userId) {
-                        $upd = $pdo->prepare('UPDATE users SET password = ? WHERE id = ?');
+                        $upd = $pdo->prepare('UPDATE users SET password = ? WHERE id_number = ?');
                         $upd->execute([$newHash, $userId]);
                     } elseif ($adminId) {
                         $upd = $pdo->prepare('UPDATE admins SET password = ? WHERE id = ?');

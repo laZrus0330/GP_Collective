@@ -17,7 +17,7 @@ require_once __DIR__ . '/../services/alerts.php';
 send_no_cache_headers();
 require_login('login.php');
 
-$userId    = (int) ($_SESSION['user_id'] ?? 0);
+$userId    = (string) ($_SESSION['user_id'] ?? '');
 $userEmail = $_SESSION['email'] ?? '';
 $userName  = $_SESSION['full_name'] ?? 'CSU Member';
 
@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // problems, so one submit reports everything.
             $user = null;
             if ($currentPassword !== '') {
-                $stmt = $pdo->prepare('SELECT id, full_name, email, password FROM users WHERE id = ? LIMIT 1');
+                $stmt = $pdo->prepare('SELECT id_number, ' . user_name_sql() . ' AS full_name, email, password FROM users WHERE id_number = ? LIMIT 1');
                 $stmt->execute([$userId]);
                 $user = $stmt->fetch();
 
@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $field_errors['new_password'][] = 'You used this password recently. Please choose a different one.';
                 } else {
                     $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
-                    $updateStmt = $pdo->prepare('UPDATE users SET password = ? WHERE id = ?');
+                    $updateStmt = $pdo->prepare('UPDATE users SET password = ? WHERE id_number = ?');
                     $updateStmt->execute([$newHash, $userId]);
                     record_password_history($pdo, $userId, $newPassword);
 

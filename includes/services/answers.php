@@ -52,7 +52,7 @@ function hash_security_answer(string $value): string
 /**
  * Verify an answer against the stored hash (case-insensitive via lowercase).
  */
-function verify_security_answer(PDO $pdo, int $userId, int $questionIndex, string $value): bool
+function verify_security_answer(PDO $pdo, string $userId, int $questionIndex, string $value): bool
 {
     $stmt = $pdo->prepare('SELECT answer_hash FROM user_security_answers WHERE user_id = ? AND question_index = ? LIMIT 1');
     $stmt->execute([$userId, $questionIndex]);
@@ -69,7 +69,7 @@ function verify_security_answer(PDO $pdo, int $userId, int $questionIndex, strin
  *
  * @return array{a?: int, b?: int, c?: int}
  */
-function fetch_security_questions(PDO $pdo, int $userId): array
+function fetch_security_questions(PDO $pdo, string $userId): array
 {
     $stmt = $pdo->prepare('SELECT question_index FROM user_security_answers WHERE user_id = ? ORDER BY question_index LIMIT 3');
     $stmt->execute([$userId]);
@@ -84,7 +84,7 @@ function fetch_security_questions(PDO $pdo, int $userId): array
 /**
  * Delete all answers for a user and re-insert up to 3 (chosen at registration).
  */
-function set_security_answers(PDO $pdo, int $userId, array $answers): void
+function set_security_answers(PDO $pdo, string $userId, array $answers): void
 {
     $pdo->prepare('DELETE FROM user_security_answers WHERE user_id = ?')->execute([$userId]);
     // preserve_keys: question indices are 1-8, and reindexing would store 0-2.

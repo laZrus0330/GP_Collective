@@ -164,7 +164,7 @@ function log_activity(
     PDO $pdo,
     string $action,
     ?string $target_type = null,
-    ?int    $target_id   = null,
+    int|string|null $target_id = null,   // record id, or a user's school ID
     ?string $detail      = null,
     ?int    $actor_id    = null
 ): void {
@@ -410,6 +410,16 @@ function safe_id(mixed $value): int
 }
 
 /**
+ * Clean a user's school ID (users.id_number) from a request value.
+ * Returns '' if it is missing or not shaped like an ID (letters, digits, dashes).
+ */
+function safe_school_id(mixed $value): string
+{
+    $id = is_string($value) ? trim($value) : '';
+    return preg_match('/^[A-Za-z0-9-]{1,15}$/', $id) ? $id : '';
+}
+
+/**
  * Cast and validate a per-page value against the ALLOWED_PER_PAGE constant.
  */
 function safe_per_page(mixed $value): int
@@ -619,7 +629,7 @@ function event_details(?string $raw): string
  * without the Admin role on admin-only pages. JSON endpoints (admin/api/)
  * get {"error":"Access denied"}; pages get a short explanation.
  */
-function deny_admin_access(PDO $pdo, string $actorType, ?int $actorId, ?string $who, array $details = []): never
+function deny_admin_access(PDO $pdo, string $actorType, int|string|null $actorId, ?string $who, array $details = []): never
 {
     $details['page'] = $details['page'] ?? basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '.php');
     log_event($pdo, 'ADMIN_ACCESS_DENIED', $actorType, $actorId, $who, $details, 'warning');

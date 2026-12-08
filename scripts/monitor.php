@@ -110,7 +110,7 @@ try {
         $chk = $pdo->prepare('SELECT id FROM security_flags WHERE flag_type = ? AND target = ? AND flag_date = DATE(NOW())');
         $chk->execute([$pattern, $target]);
         if ($chk->fetch()) { $existing++; continue; }
-        $ins = $pdo->prepare('INSERT INTO security_flags (flag_type, target, severity, flagged_at, flag_date) VALUES (?, ?, ?, NOW(), DATE(NOW()))');
+        $ins = $pdo->prepare('INSERT INTO security_flags (flag_type, target, severity, flagged_at) VALUES (?, ?, ?, NOW())');
         $ins->execute([$pattern, $target, $sev]);
         $written++;
     }

@@ -304,7 +304,7 @@ function validate_admin_id(string $value): array
  */
 function username_is_available(PDO $pdo, string $username): bool
 {
-    $stmt = $pdo->prepare('SELECT id FROM users WHERE username = ? LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id_number FROM users WHERE username = ? LIMIT 1');
     $stmt->execute([$username]);
     return $stmt->fetch() === false;
 }

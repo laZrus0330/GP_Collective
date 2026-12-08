@@ -176,12 +176,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             }
         }
 
-        // Composite display name, assembled server-side from the 4 parts
-        $full_name = trim($first_name . ' ' . $middle_name . ' ' . $family_name);
-        $age = $birthdate !== '' ? calculate_age($birthdate) : false;
-        if ($age === false) {
-            $age = null;
-        }
+        // Display name for the email and session; users stores only the parts.
+        // (Age is not stored either: validate_birthdate() already enforces 18+.)
+        $full_name = format_user_name($first_name, $middle_name, $family_name, $name_ext);
 
         // ── STEP 1: Account fields. Every problem goes under its own field
         //    (handbook §3.3), so one submit shows them all. ─────────────────
@@ -238,9 +235,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if (empty($field_errors)) {
             try {
                 // ── STEP 7a: ID uniqueness in users table ────────────────────
-                $idSql = "SELECT id FROM users WHERE student_id = ? OR id_number = ? LIMIT 1";
+                $idSql = "SELECT id_number FROM users WHERE id_number = ? LIMIT 1";
                 $stmt = $pdo->prepare($idSql);
-                $stmt->execute([$id_number, $id_number]);
+                $stmt->execute([$id_number]);
                 if ($stmt->fetch()) {
                     $label = ($role === 'student') ? 'Student ID' : 'Employee ID';
                     $field_errors['id_number'][] = "This {$label} is already registered.";
@@ -248,7 +245,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
                 // ── STEP 7b: Email uniqueness ────────────────────────────────
                 if (empty($field_errors)) {
-                    $emailSql = "SELECT id FROM users WHERE email = ? LIMIT 1";
+                    $emailSql = "SELECT id_number FROM users WHERE email = ? LIMIT 1";
                     $stmt = $pdo->prepare($emailSql);
                     $stmt->execute([$email_lower]);
                     if ($stmt->fetch()) {
@@ -283,18 +280,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     }
 
                     $insertSql = "INSERT INTO users
-                                    (id_number, student_id, full_name, email, password, campus, role, department, status, privacy_consent_at, privacy_consent_ip, privacy_consent_version, dpa_consent, dpa_consent_timestamp, dpa_consent_ip,
-                                     first_name, middle_name, family_name, name_ext, birthdate, age, purok, barangay, municipality, province, country, zip_code, year_level, username, phone_encrypted, phone_iv, phone_tag, phone_bindex)
+                                    (id_number, email, password, campus, role, department, status, privacy_consent_at, privacy_consent_ip, privacy_consent_version,
+                                     first_name, middle_name, family_name, name_ext, birthdate, purok, barangay, municipality, province, country, zip_code, year_level, username, phone_encrypted, phone_iv, phone_tag, phone_bindex)
                                  VALUES
-                                    (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, 1, ?, ?,
-                                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                                    (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?,
+                                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
                     $pdo->beginTransaction();
                     $stmt = $pdo->prepare($insertSql);
                     $stmt->execute([
                         $id_number,
-                        $id_number,
-                        $full_name,
                         $email_lower,
                         $hash,
                         $campus,
@@ -303,22 +298,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         $now,
                         $ip,
                         $ver,
-                        $now,
-                        $ip,
                         // Handbook fields (§4.5–4.9)
                         $first_name,
                         $middle_name,
                         $family_name,
                         $name_ext,
                         $birthdate,
-                        $age,
                         $purok,
                         $barangay,
                         $municipality,
                         $province,
                         $country,
                         $zip_code,
-                        $year_level,
+                        $role === 'student' ? $year_level : null,   // ENUM('1'..'4'); faculty/staff have none
                         $username,
                         $phoneBlob['ciphertext'],
                         $phoneBlob['iv'],
@@ -326,7 +318,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         $phoneBindex
                     ]);
 
-                    $newUserId = (int) $pdo->lastInsertId();
+                    $newUserId = $id_number;
                     $pdo->commit();
 
                     // Store handbook security answers (§5), keyed by question index

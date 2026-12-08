@@ -22,22 +22,22 @@ $admin_campus   = $current_admin['campus'] ?? 'Main';
 require_once __DIR__ . '/includes/handlers/customers.inc.php';
 
 // ── 2. Determine Mode: Customer Profile Detail vs List Directory ─────────────
-$user_id = safe_id($_GET['id'] ?? null);
+$user_id = safe_school_id($_GET['id'] ?? '');
 
-if ($user_id > 0) {
+if ($user_id !== '') {
     // ════════════════════════════════════════════════════════════════════════
     // DETAIL VIEW: Single Customer Profile & Purchase History
     // ════════════════════════════════════════════════════════════════════════
     try {
         $stmt = $pdo->prepare(
-            'SELECT u.*,
+            'SELECT u.*, ' . user_name_sql('u') . ' AS full_name,
                     COUNT(o.id) AS total_orders,
                     COALESCE(SUM(CASE WHEN o.order_status = "completed" THEN o.total_amount ELSE 0 END), 0) AS total_spent,
                     COUNT(CASE WHEN o.order_status = "pending" THEN 1 END) AS pending_orders
              FROM users u
-             LEFT JOIN orders o ON u.id = o.user_id
-             WHERE u.id = ?
-             GROUP BY u.id
+             LEFT JOIN orders o ON u.id_number = o.user_id
+             WHERE u.id_number = ?
+             GROUP BY u.id_number
              LIMIT 1'
         );
         $stmt->execute([$user_id]);
@@ -85,17 +85,17 @@ if ($user_id > 0) {
                         <?= account_status_badge($customer['status']) ?>
                     </h2>
                     <p class="stat-card__meta u-mt-4px">
-                        <?= e($customer['student_id']) ?> &bull; Joined <?= format_date($customer['created_at']) ?>
+                        <?= e($customer['id_number']) ?> &bull; Joined <?= format_date($customer['created_at']) ?>
                     </p>
                 </div>
             </div>
 
             <!-- Suspension / Reactivation Button -->
             <div>
-                <form method="POST" action="customers.php?id=<?= (int)$customer['id'] ?>" data-confirm="<?= e($customer['status'] === 'active' ? "Suspend {$customer['full_name']}? They won't be able to sign in." : "Reactivate {$customer['full_name']}? They will be able to sign in again.") ?>">
+                <form method="POST" action="customers.php?id=<?= e(rawurlencode($customer['id_number'])) ?>" data-confirm="<?= e($customer['status'] === 'active' ? "Suspend {$customer['full_name']}? They won't be able to sign in." : "Reactivate {$customer['full_name']}? They will be able to sign in again.") ?>">
                     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                     <input type="hidden" name="action" value="toggle_status">
-                    <input type="hidden" name="user_id" value="<?= (int)$customer['id'] ?>">
+                    <input type="hidden" name="user_id" value="<?= e($customer['id_number']) ?>">
 
                     <?php if ($customer['status'] === 'active'): ?>
                         <button type="submit" class="btn btn--danger btn--sm customers-btn-color">
@@ -287,12 +287,12 @@ if (!empty($filter_search)) {
     // Phone numbers are encrypted — use HMAC blind index for exact-match phone search.
     $norm_phone = normalize_phone($filter_search);
     if ($norm_phone !== false) {
-        $where_parts[] = '(u.full_name LIKE ? OR u.student_id LIKE ? OR u.email LIKE ? OR u.department LIKE ? OR u.phone_bindex = ?)';
+        $where_parts[] = '(' . user_name_sql('u') . ' LIKE ? OR u.id_number LIKE ? OR u.email LIKE ? OR u.department LIKE ? OR u.phone_bindex = ?)';
         $q = '%' . $filter_search . '%';
         $bidx = phone_blind_index($norm_phone);
         $bind_values  = array_merge($bind_values, [$q, $q, $q, $q, $bidx]);
     } else {
-        $where_parts[] = '(u.full_name LIKE ? OR u.student_id LIKE ? OR u.email LIKE ? OR u.department LIKE ?)';
+        $where_parts[] = '(' . user_name_sql('u') . ' LIKE ? OR u.id_number LIKE ? OR u.email LIKE ? OR u.department LIKE ?)';
         $q = '%' . $filter_search . '%';
         $bind_values  = array_merge($bind_values, [$q, $q, $q, $q]);
     }
@@ -325,13 +325,13 @@ try {
     $pager = paginate($total_users, $per_page, $page);
 
     // Fetch users
-    $list_sql = "SELECT u.*,
+    $list_sql = "SELECT u.*, " . user_name_sql('u') . " AS full_name,
                    COUNT(o.id) AS total_orders,
                    COALESCE(SUM(CASE WHEN o.order_status = 'completed' THEN o.total_amount ELSE 0 END), 0) AS total_spent
             FROM users u
-            LEFT JOIN orders o ON u.id = o.user_id
+            LEFT JOIN orders o ON u.id_number = o.user_id
             {$where_sql}
-            GROUP BY u.id
+            GROUP BY u.id_number
             ORDER BY u.created_at DESC
             LIMIT ? OFFSET ?";
 
@@ -479,7 +479,7 @@ require_once __DIR__ . '/includes/views/header.php';
                         <tr>
                             <td>
                                 <div>
-                                    <a href="customers.php?id=<?= (int)$u['id'] ?>">
+                                    <a href="customers.php?id=<?= e(rawurlencode($u['id_number'])) ?>">
                                         <strong><?= e($u['full_name']) ?></strong>
                                     </a>
                                 </div>
@@ -489,7 +489,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             </td>
 
                             <td>
-                                <span class="table-code"><?= e($u['student_id']) ?></span>
+                                <span class="table-code"><?= e($u['id_number']) ?></span>
                             </td>
 
                             <td><?= role_badge($u['role']) ?></td>
@@ -516,14 +516,14 @@ require_once __DIR__ . '/includes/views/header.php';
 
                             <td class="u-text-right">
                                 <div class="u-inline-flex-gap6">
-                                    <a href="customers.php?id=<?= (int)$u['id'] ?>" class="btn btn--outline btn--sm">
+                                    <a href="customers.php?id=<?= e(rawurlencode($u['id_number'])) ?>" class="btn btn--outline btn--sm">
                                         Profile
                                     </a>
 
                                     <form class="customers-form-display-inline" method="POST" action="customers.php" data-confirm="<?= e($u['status'] === 'active' ? "Suspend {$u['full_name']}? They won't be able to sign in." : "Reactivate {$u['full_name']}? They will be able to sign in again.") ?>">
                                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                         <input type="hidden" name="action" value="toggle_status">
-                                        <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
+                                        <input type="hidden" name="user_id" value="<?= e($u['id_number']) ?>">
 
                                         <?php if ($u['status'] === 'active'): ?>
                                             <button type="submit" class="btn btn--outline btn--sm u-text-danger" title="Suspend Account">

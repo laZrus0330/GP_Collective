@@ -323,7 +323,7 @@ if (!function_exists('log_event')) {
         PDO $pdo,
         string $eventType,
         string $actorType = 'system',
-        ?int   $actorId   = null,
+        int|string|null $actorId = null,   // admin id or user's school ID
         ?string $email    = null,
         ?array $details   = null,
         string $severity  = 'info'

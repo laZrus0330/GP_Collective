@@ -31,7 +31,7 @@ $where_parts = [];
 $bind_values = [];
 
 if (!empty($filter_search)) {
-    $where_parts[] = '(r.comment LIKE ? OR p.name LIKE ? OR u.full_name LIKE ?)';
+    $where_parts[] = '(r.comment LIKE ? OR p.name LIKE ? OR ' . user_name_sql('u') . ' LIKE ?)';
     $q = '%' . $filter_search . '%';
     $bind_values  = array_merge($bind_values, [$q, $q, $q]);
 }
@@ -59,7 +59,7 @@ try {
     $count_sql = "SELECT COUNT(*) 
                   FROM reviews r
                   JOIN products p ON r.product_id = p.id
-                  JOIN users u ON r.user_id = u.id
+                  JOIN users u ON r.user_id = u.id_number
                   {$where_sql}";
     $count_stmt = $pdo->prepare($count_sql);
     $count_stmt->execute($bind_values);
@@ -71,10 +71,10 @@ try {
     // Fetch reviews
     $list_sql = "SELECT r.*,
                    p.name AS product_name, p.slug AS product_slug, p.image_path AS product_image,
-                   u.full_name AS reviewer_name, u.student_id, u.role AS reviewer_role, u.campus AS reviewer_campus
+                   " . user_name_sql('u') . " AS reviewer_name, u.id_number, u.role AS reviewer_role, u.campus AS reviewer_campus
             FROM reviews r
             JOIN products p ON r.product_id = p.id
-            JOIN users u ON r.user_id = u.id
+            JOIN users u ON r.user_id = u.id_number
             {$where_sql}
             ORDER BY r.created_at DESC
             LIMIT ? OFFSET ?";

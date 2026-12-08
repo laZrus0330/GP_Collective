@@ -49,7 +49,7 @@ function record_login_attempt(
     PDO    $pdo,
     string $actorType,
     string $identifier,
-    ?int   $actorId,
+    int|string|null $actorId,   // admin id or user's school ID
     bool   $success
 ): void {
     $ip = client_ip();
@@ -187,7 +187,7 @@ function canonical_account_identifier(PDO $pdo, string $actorType, string $ident
             $stmt = $pdo->prepare('SELECT email FROM admins WHERE email = ? OR username = ? LIMIT 1');
             $stmt->execute([$raw, $raw]);
         } else {
-            $stmt = $pdo->prepare('SELECT email FROM users WHERE email = ? OR student_id = ? OR username = ? LIMIT 1');
+            $stmt = $pdo->prepare('SELECT email FROM users WHERE email = ? OR id_number = ? OR username = ? LIMIT 1');
             $stmt->execute([$raw, $raw, $raw]);
         }
         $email = $stmt->fetchColumn();
@@ -296,11 +296,13 @@ function is_captcha_required(PDO $pdo, string $actorType, string $identifier = '
             WHERE actor_type = ?
               AND (identifier_attempted = ? OR ip_address = ?)
               AND success = 0
-              AND attempted_at >= (CURRENT_TIMESTAMP - INTERVAL 15 MINUTE)';
+              AND attempted_at >= (CURRENT_TIMESTAMP - INTERVAL 15 MINUTE)
+              AND id > COALESCE((SELECT MAX(s.id) FROM login_attempts s
+                                 WHERE s.actor_type = ? AND s.identifier_attempted = ? AND s.success = 1), 0)';
 
     try {
         $stmt = $pdo->prepare($sql);
-        $stmt->execute([$actorType, $identClean, $ip]);
+        $stmt->execute([$actorType, $identClean, $ip, $actorType, $identClean]);
         $row = $stmt->fetch();
         return $row && ((int) $row['fail_count'] >= $threshold);
     } catch (PDOException $e) {
@@ -309,7 +311,12 @@ function is_captcha_required(PDO $pdo, string $actorType, string $identifier = '
 }
 
 /**
- * Clear failed attempts upon successful login so future attempts start fresh.
+ * Reset the failure count after a successful sign-in (or a manual unlock).
+ *
+ * login_attempts is an append-only log (handbook §13.3), so nothing is
+ * deleted: a success row is added instead. The failure counters
+ * (consecutive_failures_for_identifier, is_captcha_required) only count
+ * failures after the latest success.
  *
  * @param PDO    $pdo
  * @param string $actorType
@@ -319,20 +326,11 @@ function is_captcha_required(PDO $pdo, string $actorType, string $identifier = '
 function clear_failed_attempts(PDO $pdo, string $actorType, string $identifier): void
 {
     $identClean = strtolower(trim($identifier));
-    $sql = 'DELETE FROM login_attempts
-            WHERE actor_type = ?
-              AND identifier_attempted = ?
-              AND success = 0';
-
-    try {
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([$actorType, $identClean]);
-    } catch (PDOException $e) {
-        error_log('[GP Collective] Clear failed attempts error: ' . $e->getMessage());
+    if ($identClean === '') {
+        return;
     }
-
-    secure_session_start();
-    $_SESSION["login_failures_{$actorType}"] = 0;
+    // Also resets the session failure counter.
+    record_login_attempt($pdo, $actorType, $identClean, null, true);
 }
 
 /**
@@ -388,7 +386,7 @@ function get_active_lockouts(PDO $pdo): array
 }
 
 /**
- * Manually unlock an account by clearing recorded failed attempts.
+ * Manually unlock an account: records a success row that resets the ladder.
  *
  * @param PDO      $pdo
  * @param string   $actorType

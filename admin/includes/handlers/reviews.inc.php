@@ -20,10 +20,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
         try {
             $stmt = $pdo->prepare(
-                'SELECT r.id, r.is_hidden, p.name AS product_name, u.full_name AS reviewer_name
+                'SELECT r.id, r.is_hidden, p.name AS product_name, ' . user_name_sql('u') . ' AS reviewer_name
                  FROM reviews r
                  JOIN products p ON r.product_id = p.id
-                 JOIN users u ON r.user_id = u.id
+                 JOIN users u ON r.user_id = u.id_number
                  WHERE r.id = ?
                  LIMIT 1'
             );

@@ -68,6 +68,9 @@ Notable migrations:
 | `department_replaces_course.sql` | Moves each user's course into `users.department` (the college at their campus), then drops `users.course` |
 | `users_drop_column_comments.sql` | Removes the column comments (notes and examples) from `users` |
 | `drop_column_comments.sql` | Removes the remaining column and table comments from every other table |
+| `users_id_number_only.sql` | Makes `users.id_number` the only user ID: drops `users.id` and `users.student_id`; every `user_id` column and its foreign key now uses the school ID |
+| `database_polish.sql` | OTP/invite expiry no longer resets on update; handbook column sizes and CHECK rules; removes unused columns, indexes, settings and `legacy_id_mappings`; triggers make the three log tables append-only |
+| `users_name_parts_only.sql` | Each fact stored once: drops `users.full_name` (the name is kept as its parts), `users.age` (worked out from `birthdate`) and `order_items.subtotal` (quantity × unit price); registration fields become required; `year_level` takes only 1–4; `security_flags.flag_date` is generated from `flagged_at` |
 
 ## Demo accounts
 

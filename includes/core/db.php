@@ -15,6 +15,8 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config/security_config.php';
+// Every page that queries users needs the name helper (users has no full_name column).
+require_once __DIR__ . '/../services/names.php';
 
 // DB_HOST, DB_NAME, DB_USER, DB_PASS are defined by security_config.php
 // via the external credentials file at C:\xampp\secure_credentials\gp_collective_credentials.php

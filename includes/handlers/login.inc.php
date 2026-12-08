@@ -90,9 +90,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
         // 7. Authenticate User Credentials
         else {
-            $sql = "SELECT id, student_id, full_name, email, password, campus, role, department, status
+            $sql = "SELECT id_number, " . user_name_sql() . " AS full_name, email, password, campus, role, department, status
                     FROM users
-                    WHERE email = ? OR student_id = ?
+                    WHERE email = ? OR id_number = ?
                     LIMIT 1";
 
             try {
@@ -104,16 +104,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($user && password_verify($password, $user['password'])) {
                     // Check account status
                     if (($user['status'] ?? '') === 'suspended') {
-                        record_login_attempt($pdo, 'user', $canonicalEmail, (int)$user['id'], false);
-                        log_event($pdo, 'login_attempt_suspended', 'user', (int)$user['id'], $user['email'], null, 'warning');
+                        record_login_attempt($pdo, 'user', $canonicalEmail, $user['id_number'], false);
+                        log_event($pdo, 'login_attempt_suspended', 'user', $user['id_number'], $user['email'], null, 'warning');
                         $error_message = "Your account has been suspended. Please contact the campus administrator.";
                     } elseif (($user['status'] ?? '') === 'pending') {
                         // User never verified registration OTP
-                        $otp = generate_otp($pdo, $user['email'], 'registration', (int)$user['id']);
+                        $otp = generate_otp($pdo, $user['email'], 'registration', $user['id_number']);
                         send_otp_email($user['email'], $otp, 'registration', $user['full_name']);
                         $_SESSION['pending_otp'] = [
                             'actor_type' => 'user',
-                            'user_id'    => (int)$user['id'],
+                            'user_id'    => $user['id_number'],
                             'email'      => $user['email'],
                             'full_name'  => $user['full_name'],
                             'purpose'    => 'registration',
@@ -126,14 +126,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         clear_failed_attempts($pdo, 'user', $canonicalEmail);
 
                         // Generate Login OTP (Two-Step Authentication)
-                        $otpCode = generate_otp($pdo, $user['email'], 'login', (int)$user['id']);
+                        $otpCode = generate_otp($pdo, $user['email'], 'login', $user['id_number']);
                         send_otp_email($user['email'], $otpCode, 'login', $user['full_name']);
-                        log_event($pdo, 'login_otp_issued', 'user', (int)$user['id'], $user['email']);
+                        log_event($pdo, 'login_otp_issued', 'user', $user['id_number'], $user['email']);
 
                         // Stage pending login authentication in session
                         $_SESSION['pending_otp'] = [
                             'actor_type' => 'user',
-                            'user_id'    => (int)$user['id'],
+                            'user_id'    => $user['id_number'],
                             'email'      => $user['email'],
                             'full_name'  => $user['full_name'],
                             'purpose'    => 'login',
@@ -145,7 +145,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     }
                 } else {
                     // Invalid credentials
-                    $matchedUserId = $user ? (int)$user['id'] : null;
+                    $matchedUserId = $user ? $user['id_number'] : null;
                     record_login_attempt($pdo, 'user', $canonicalEmail, $matchedUserId, false);
                     log_event($pdo, 'login_failed', 'user', $matchedUserId, $email, ['ip' => client_ip()]);
 
@@ -157,7 +157,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                             'failures'    => $tierStatus['failures'],
                             'retry_after' => $tierStatus['retry_after'],
                         ]);
-                        if (!tier_alert_recently_sent($pdo, $matchedUserId ?? 0, $tierStatus['tier'])) {
+                        if (!tier_alert_recently_sent($pdo, $matchedUserId ?? '', $tierStatus['tier'])) {
                             send_lockout_alert($pdo, [
                                 'id'        => $matchedUserId,
                                 'email'     => $user['email'] ?? $canonicalEmail,

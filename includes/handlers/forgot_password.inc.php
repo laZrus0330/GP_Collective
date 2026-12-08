@@ -46,7 +46,7 @@ require_guest('index.php');
  */
 function begin_reset_otp(PDO $pdo, array $stage, string &$error): void
 {
-    $uid         = (int) ($stage['user_id'] ?? 0) ?: null;
+    $uid         = (string) ($stage['user_id'] ?? '') ?: null;
     $adminId     = (int) ($stage['admin_id'] ?? 0) ?: null;
     $targetEmail = (string) ($stage['targetEmail'] ?? '');
     $targetName  = (string) ($stage['targetName'] ?? 'CSU Member');
@@ -174,7 +174,7 @@ if ($isPost) {
             $answersOk   = true;
             $wrong       = 0;
             $formatError = false;
-            $uid         = (int) ($resetStage['user_id'] ?? 0);
+            $uid         = (string) ($resetStage['user_id'] ?? '');
 
             foreach (['a', 'b', 'c'] as $slot) {
                 $qIdx  = (int) ($resetStage['questions'][$slot] ?? 0);
@@ -187,7 +187,7 @@ if ($isPost) {
                     $field_errors["answer_{$slot}"] = $r['errors'];
                     continue;
                 }
-                if (!empty($resetStage['decoy']) || $uid === 0) {
+                if (!empty($resetStage['decoy']) || $uid === '') {
                     $answersOk = false;
                     $wrong++;
                     continue;
@@ -238,7 +238,7 @@ if ($isPost) {
 
             try {
                 $stmt = $pdo->prepare(
-                    'SELECT id, full_name, email, status, username
+                    'SELECT id_number, ' . user_name_sql() . ' AS full_name, email, status, username
                      FROM users
                      WHERE email = ? OR id_number = ? OR username = ?
                      LIMIT 1'
@@ -249,11 +249,11 @@ if ($isPost) {
                 if ($user) {
                     $stage = [
                         'actor_type' => 'user',
-                        'user_id'    => (int) $user['id'],
+                        'user_id'    => (string) $user['id_number'],
                         'admin_id'   => null,
                         'targetEmail'=> strtolower((string) $user['email']),
                         'targetName' => (string) $user['full_name'],
-                        'questions'  => fetch_security_questions($pdo, (int) $user['id']),
+                        'questions'  => fetch_security_questions($pdo, (string) $user['id_number']),
                     ];
 
                     // Admins and legacy accounts have no questions on file:
@@ -278,7 +278,7 @@ if ($isPost) {
                     if ($admin) {
                         begin_reset_otp($pdo, [
                             'actor_type' => 'admin',
-                            'user_id'    => 0,
+                            'user_id'    => null,
                             'admin_id'   => (int) $admin['id'],
                             'targetEmail'=> strtolower((string) $admin['email']),
                             'targetName' => (string) $admin['full_name'],
@@ -288,7 +288,7 @@ if ($isPost) {
                         // Same page and same (stable) questions for unknown IDs.
                         $_SESSION['reset_stage'] = [
                             'actor_type' => 'user',
-                            'user_id'    => 0,
+                            'user_id'    => null,
                             'admin_id'   => null,
                             'targetEmail'=> '',
                             'targetName' => 'CSU Member',

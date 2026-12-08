@@ -34,7 +34,7 @@ send_no_cache_headers();
 // §13.1); a visitor who is not signed in at all goes to the admin sign-in.
 if (empty($_SESSION['admin_id'])) {
     if (!empty($_SESSION['user_id'])) {
-        deny_admin_access($pdo, 'user', (int) $_SESSION['user_id'], $_SESSION['email'] ?? null, ['reason' => 'student_session']);
+        deny_admin_access($pdo, 'user', (string) $_SESSION['user_id'], $_SESSION['email'] ?? null, ['reason' => 'student_session']);
     }
     if (str_contains(str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/api/')) {
         http_response_code(401);

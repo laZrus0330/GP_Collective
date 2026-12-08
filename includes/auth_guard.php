@@ -18,7 +18,7 @@ send_security_headers();
 
 // If user is logged in, perform security validation
 if (!empty($_SESSION['user_id'])) {
-    $userId = (int) $_SESSION['user_id'];
+    $userId = (string) $_SESSION['user_id'];
 
     // 1. Check Global Session Generation (Emergency Invalidation)
     $currentGen = (int) get_security_setting($pdo, 'session_generation', '1');
@@ -52,7 +52,7 @@ if (!empty($_SESSION['user_id'])) {
     // 3. Re-validate User against DB (Deactivation / Suspension Check)
     $activeUser = null;
     try {
-        $stmt = $pdo->prepare('SELECT id, student_id, full_name, email, campus, role, department, status FROM users WHERE id = ? LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id_number, ' . user_name_sql() . ' AS full_name, email, campus, role, department, status FROM users WHERE id_number = ? LIMIT 1');
         $stmt->execute([$userId]);
         $activeUser = $stmt->fetch();
     } catch (PDOException $e) {
@@ -74,7 +74,7 @@ if (!empty($_SESSION['user_id'])) {
     $_SESSION['email']         = $activeUser['email'];
     $_SESSION['campus']        = $activeUser['campus'];
     $_SESSION['role']          = $activeUser['role'];
-    $_SESSION['student_id']    = $activeUser['student_id'];
+    $_SESSION['student_id']    = $activeUser['id_number'];
     $_SESSION['department']    = $activeUser['department'];
 
     // 4. Periodic Session ID Regeneration (every 15 minutes)

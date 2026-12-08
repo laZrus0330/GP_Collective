@@ -75,7 +75,7 @@ if ($col_check === 0) {
 // ─── Step 2: Find rows that still need encryption ────────────────────────────
 
 $stmt = $pdo->query(
-    "SELECT id, phone_number, phone_encrypted
+    "SELECT id_number, phone_number, phone_encrypted
      FROM users
      WHERE phone_number IS NOT NULL
        AND phone_number <> ''
@@ -105,11 +105,11 @@ if ($total_pending === 0) {
              phone_iv        = ?,
              phone_tag       = ?,
              phone_bindex    = ?
-         WHERE id = ?"
+         WHERE id_number = ?"
     );
 
     foreach ($pending as $row) {
-        $uid   = (int)$row['id'];
+        $uid   = (string) $row['id_number'];
         $phone = $row['phone_number'];
 
         // Normalize phone before encrypting
@@ -176,7 +176,7 @@ echo "\n[OK] All phone numbers are encrypted. Running full round-trip spot-check
 // ─── Step 4: Spot-check — decrypt all encrypted phones and verify non-empty ──
 
 $stmt = $pdo->query(
-    "SELECT id, phone_encrypted, phone_iv, phone_tag FROM users
+    "SELECT id_number, phone_encrypted, phone_iv, phone_tag FROM users
      WHERE phone_encrypted IS NOT NULL AND phone_encrypted <> ''"
 );
 $all_enc = $stmt->fetchAll();
@@ -187,7 +187,7 @@ $spot_err = 0;
 foreach ($all_enc as $row) {
     $pt = decrypt_sensitive_data($row['phone_encrypted'], $row['phone_iv'], $row['phone_tag']);
     if ($pt === false || $pt === '') {
-        echo "  [FAIL] User {$row['id']}: decrypt returned false/empty.\n";
+        echo "  [FAIL] User {$row['id_number']}: decrypt returned false/empty.\n";
         $spot_err++;
     } else {
         $spot_ok++;

@@ -34,7 +34,7 @@ if (!$pending || empty($pending['email']) || empty($pending['purpose'])) {
 
 $email    = strtolower(trim($pending['email']));
 $purpose  = trim($pending['purpose']);
-$userId   = !empty($pending['user_id']) ? (int) $pending['user_id'] : null;
+$userId   = !empty($pending['user_id']) ? (string) $pending['user_id'] : null;
 $adminId  = !empty($pending['admin_id']) ? (int) $pending['admin_id'] : null;
 $fullName = $pending['full_name'] ?? 'CSU Member';
 
@@ -98,13 +98,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($purpose === 'registration') {
                     try {
                         // Activate account in users table
-                        $updStmt = $pdo->prepare("UPDATE users SET status = 'active' WHERE id = ?");
+                        $updStmt = $pdo->prepare("UPDATE users SET status = 'active' WHERE id_number = ?");
                         $updStmt->execute([$userId]);
 
                         // Fetch complete user profile for session
                         $stmt = $pdo->prepare(
-                            "SELECT id, student_id, full_name, email, campus, role, department, status
-                             FROM users WHERE id = ? LIMIT 1"
+                            "SELECT id_number, " . user_name_sql() . " AS full_name, email, campus, role, department, status
+                             FROM users WHERE id_number = ? LIMIT 1"
                         );
                         $stmt->execute([$userId]);
                         $user = $stmt->fetch();
@@ -112,8 +112,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if ($user) {
                             session_regenerate_id(true);
 
-                            $_SESSION['user_id']       = $user['id'];
-                            $_SESSION['student_id']    = $user['student_id'];
+                            $_SESSION['user_id']       = $user['id_number'];
+                            $_SESSION['student_id']    = $user['id_number'];
                             $_SESSION['full_name']     = $user['full_name'];
                             $_SESSION['email']         = $user['email'];
                             $_SESSION['campus']        = $user['campus'];
@@ -139,8 +139,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     try {
                         // Two-Step Login verification
                         $stmt = $pdo->prepare(
-                            "SELECT id, student_id, full_name, email, campus, role, department, status
-                             FROM users WHERE id = ? LIMIT 1"
+                            "SELECT id_number, " . user_name_sql() . " AS full_name, email, campus, role, department, status
+                             FROM users WHERE id_number = ? LIMIT 1"
                         );
                         $stmt->execute([$userId]);
                         $user = $stmt->fetch();
@@ -148,8 +148,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if ($user) {
                             session_regenerate_id(true);
 
-                            $_SESSION['user_id']                 = $user['id'];
-                            $_SESSION['student_id']              = $user['student_id'];
+                            $_SESSION['user_id']                 = $user['id_number'];
+                            $_SESSION['student_id']              = $user['id_number'];
                             $_SESSION['full_name']               = $user['full_name'];
                             $_SESSION['email']                   = $user['email'];
                             $_SESSION['campus']                  = $user['campus'];
@@ -159,11 +159,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_SESSION['auth_session_generation'] = (int) get_security_setting($pdo, 'session_generation', '1');
 
                             // Update last_login
-                            $lastLogStmt = $pdo->prepare("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?");
+                            $lastLogStmt = $pdo->prepare("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id_number = ?");
                             $lastLogStmt->execute([$userId]);
 
                             unset($_SESSION['pending_otp']);
-                            log_event($pdo, 'login_success', 'user', $user['id'], $user['email']);
+                            log_event($pdo, 'login_success', 'user', $user['id_number'], $user['email']);
 
                             flash_set('success', 'Welcome back, ' . $user['full_name'] . '.');
                             header('Location: index.php');

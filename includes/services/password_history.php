@@ -13,9 +13,9 @@ const PASSWORD_HISTORY_LIMIT = 3; // handbook §11, §19 S5
 /**
  * Store a new password hash in the history table, keeping the last N per user.
  */
-function record_password_history(PDO $pdo, int $userId, string $password): void
+function record_password_history(PDO $pdo, string $userId, string $password): void
 {
-    if ($userId <= 0) { return; }
+    if ($userId === '') { return; }
     $hash = password_hash($password, PASSWORD_DEFAULT);
     $pdo->prepare('INSERT INTO password_history (user_id, password_hash, changed_at) VALUES (?, ?, CURRENT_TIMESTAMP)')
         ->execute([$userId, $hash]);
@@ -35,9 +35,9 @@ function record_password_history(PDO $pdo, int $userId, string $password): void
 /**
  * True if the submitted password matches one of the user's last 3 stored hashes.
  */
-function is_password_in_history(PDO $pdo, int $userId, string $password): bool
+function is_password_in_history(PDO $pdo, string $userId, string $password): bool
 {
-    if ($userId <= 0 || trim($password) === '') { return false; }
+    if ($userId === '' || trim($password) === '') { return false; }
     $stmt = $pdo->prepare('SELECT password_hash FROM password_history WHERE user_id = ? ORDER BY changed_at DESC, id DESC LIMIT ?');
     $stmt->execute([$userId, PASSWORD_HISTORY_LIMIT]);
     foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $hash) {

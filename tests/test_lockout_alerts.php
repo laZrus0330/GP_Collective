@@ -43,9 +43,12 @@ assert_eq("lockout_tier_seconds(1) = 15s", lockout_tier_seconds(1), 15, $firstFa
 assert_eq("lockout_tier_seconds(2) = 30s", lockout_tier_seconds(2), 30, $firstFailure);
 assert_eq("lockout_tier_seconds(3) = 60s", lockout_tier_seconds(3), 60, $firstFailure);
 
-// Live ladder check against login_attempts (uses a throwaway identifier)
+// Live ladder check against login_attempts (uses a throwaway identifier).
+// login_attempts is append-only (DELETE is refused by a trigger), so the
+// test rows are written inside a transaction and rolled back.
 $testId = 'GPC-LOCKOUT-TEST-' . bin2hex(random_bytes(5));
 $uid = null;
+$pdo->beginTransaction();
 try {
     for ($i = 1; $i <= 12; $i++) {
         record_login_attempt($pdo, 'user', $testId, $uid, false);
@@ -63,8 +66,7 @@ try {
 } catch (PDOException $e) {
     assert_eq("DB access", false, true, $firstFailure);
 } finally {
-    // Cleanup test attempts (best-effort; ladder history not part of the log in this test DB)
-    $pdo->prepare('DELETE FROM login_attempts WHERE actor_type = ? AND identifier_attempted = ?')->execute(['user', $testId]);
+    if ($pdo->inTransaction()) { $pdo->rollBack(); }
 }
 
 // Admin canonical identifier: username and email must share one failure ladder
@@ -72,6 +74,7 @@ $admSuffix = bin2hex(random_bytes(3));
 $admUser   = 'lockouttest_' . $admSuffix;
 $admEmail  = 'lockouttest.' . $admSuffix . '@carsu.edu.ph';
 $admRowId  = null;
+$pdo->beginTransaction();
 try {
     $pdo->prepare('INSERT INTO admins (admin_id, username, email, password, full_name, campus, role, is_active)
                    VALUES (?, ?, ?, ?, ?, ?, ?, 0)')
@@ -93,10 +96,8 @@ try {
 } catch (PDOException $e) {
     assert_eq("admin DB access", false, true, $firstFailure);
 } finally {
-    $pdo->prepare('DELETE FROM login_attempts WHERE actor_type = ? AND identifier_attempted = ?')->execute(['admin', $admEmail]);
-    if ($admRowId) {
-        $pdo->prepare('DELETE FROM admins WHERE id = ?')->execute([$admRowId]);
-    }
+    // Removes the test admin and its attempts together.
+    if ($pdo->inTransaction()) { $pdo->rollBack(); }
 }
 
 echo "Done. failures = {$failures}" . ($firstFailure ? " — FIRST: {$firstFailure}" : '') . "\n";

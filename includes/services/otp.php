@@ -97,7 +97,7 @@ function can_resend_otp(PDO $pdo, string $email, string $purpose): bool
  * @param PDO      $pdo      Active database connection
  * @param string   $email    Recipient email address
  * @param string   $purpose  'registration' | 'login' | 'password_reset' | 'admin_login'
- * @param int|null $userId   Refers to users.id (optional)
+ * @param string|null $userId Refers to users.id_number (optional)
  * @param int|null $adminId  Refers to admins.id (optional)
  * @return string Plaintext 6-digit OTP code to dispatch to the recipient
  */
@@ -105,8 +105,8 @@ function generate_otp(
     PDO    $pdo,
     string $email,
     string $purpose,
-    ?int   $userId  = null,
-    ?int   $adminId = null
+    ?string $userId  = null,   // user's school ID
+    ?int    $adminId = null
 ): string {
     $emailLower = strtolower(trim($email));
 
@@ -159,7 +159,7 @@ function generate_otp(
  * @param string $email         Recipient email address
  * @param string $purpose       'registration' | 'login' | 'password_reset' | 'admin_login'
  * @param string $submittedCode 6-digit code entered by user
- * @return array{success: bool, error: ?string, user_id: ?int, admin_id: ?int, otp_id: ?int}
+ * @return array{success: bool, error: ?string, user_id: ?string, admin_id: ?int, otp_id: ?int}
  */
 function verify_otp(PDO $pdo, string $email, string $purpose, string $submittedCode): array
 {
@@ -206,7 +206,7 @@ function verify_otp(PDO $pdo, string $email, string $purpose, string $submittedC
             return [
                 'success'  => false,
                 'error'    => 'This verification code has expired. Please request a new one.',
-                'user_id'  => (int) ($otp['user_id'] ?? 0) ?: null,
+                'user_id'  => ($otp['user_id'] ?? null) !== null ? (string) $otp['user_id'] : null,
                 'admin_id' => (int) ($otp['admin_id'] ?? 0) ?: null,
                 'otp_id'   => $otpId,
             ];
@@ -221,7 +221,7 @@ function verify_otp(PDO $pdo, string $email, string $purpose, string $submittedC
             return [
                 'success'  => false,
                 'error'    => 'Too many incorrect attempts. For security, this code has been deactivated. Please request a new code.',
-                'user_id'  => (int) ($otp['user_id'] ?? 0) ?: null,
+                'user_id'  => ($otp['user_id'] ?? null) !== null ? (string) $otp['user_id'] : null,
                 'admin_id' => (int) ($otp['admin_id'] ?? 0) ?: null,
                 'otp_id'   => $otpId,
             ];
@@ -237,7 +237,7 @@ function verify_otp(PDO $pdo, string $email, string $purpose, string $submittedC
             return [
                 'success'  => false,
                 'error'    => 'Incorrect verification code. ' . ($remaining > 0 ? "You have {$remaining} attempt(s) remaining." : 'Please request a new code.'),
-                'user_id'  => (int) ($otp['user_id'] ?? 0) ?: null,
+                'user_id'  => ($otp['user_id'] ?? null) !== null ? (string) $otp['user_id'] : null,
                 'admin_id' => (int) ($otp['admin_id'] ?? 0) ?: null,
                 'otp_id'   => $otpId,
             ];
@@ -250,7 +250,7 @@ function verify_otp(PDO $pdo, string $email, string $purpose, string $submittedC
         return [
             'success'  => true,
             'error'    => null,
-            'user_id'  => (int) ($otp['user_id'] ?? 0) ?: null,
+            'user_id'  => ($otp['user_id'] ?? null) !== null ? (string) $otp['user_id'] : null,
             'admin_id' => (int) ($otp['admin_id'] ?? 0) ?: null,
             'otp_id'   => $otpId,
         ];

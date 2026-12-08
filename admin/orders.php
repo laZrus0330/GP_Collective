@@ -30,12 +30,12 @@ if ($order_id > 0) {
     try {
         $stmt = $pdo->prepare(
             'SELECT o.*,
-                    u.student_id, u.full_name AS customer_name, u.email AS customer_email,
+                    u.id_number, ' . user_name_sql('u') . ' AS customer_name, u.email AS customer_email,
                     u.phone_encrypted, u.phone_iv, u.phone_tag,
                     u.role AS customer_role, u.campus AS customer_campus,
                     u.department, u.status AS customer_status
              FROM orders o
-             JOIN users u ON o.user_id = u.id
+             JOIN users u ON o.user_id = u.id_number
              WHERE o.id = ?
              LIMIT 1'
         );
@@ -59,7 +59,7 @@ if ($order_id > 0) {
     // Fetch line items
     try {
         $item_stmt = $pdo->prepare(
-            'SELECT oi.*, p.name AS product_name, p.slug AS product_slug, p.image_path,
+            'SELECT oi.*, (oi.quantity * oi.unit_price) AS subtotal, p.name AS product_name, p.slug AS product_slug, p.image_path,
                     c.name AS category_name
              FROM order_items oi
              JOIN products p ON oi.product_id = p.id
@@ -225,7 +225,7 @@ if ($order_id > 0) {
                         <div>
                             <span class="stat-card__meta">ID Number</span>
                             <div class="orders-div-font-weight-margin-top">
-                                <?= e($order['student_id']) ?>
+                                <?= e($order['id_number']) ?>
                             </div>
                             <span class="stat-card__meta orders-stat-card-meta-margin-top-display">Department / Program</span>
                             <div class="orders-div-font-weight-font-size-2">
@@ -374,7 +374,7 @@ $where_parts  = [];
 $bind_values  = [];
 
 if (!empty($filter_search)) {
-    $where_parts[]  = '(o.order_number LIKE ? OR u.full_name LIKE ? OR u.email LIKE ? OR u.student_id LIKE ?)';
+    $where_parts[]  = '(o.order_number LIKE ? OR ' . user_name_sql('u') . ' LIKE ? OR u.email LIKE ? OR u.id_number LIKE ?)';
     $q = '%' . $filter_search . '%';
     $bind_values  = array_merge($bind_values, [$q, $q, $q, $q]);
 }
@@ -398,7 +398,7 @@ $where_sql = !empty($where_parts) ? 'WHERE ' . implode(' AND ', $where_parts) : 
 
 try {
     // Count total records for pagination
-    $count_sql  = "SELECT COUNT(*) FROM orders o JOIN users u ON o.user_id = u.id {$where_sql}";
+    $count_sql  = "SELECT COUNT(*) FROM orders o JOIN users u ON o.user_id = u.id_number {$where_sql}";
     $count_stmt = $pdo->prepare($count_sql);
     $count_stmt->execute($bind_values);
     $total_orders = (int) $count_stmt->fetchColumn();
@@ -409,10 +409,10 @@ try {
     // Fetch paginated order records
     $list_sql = "SELECT o.id, o.order_number, o.total_amount, o.payment_method, o.payment_status,
                    o.order_status, o.pickup_campus, o.created_at,
-                   u.full_name AS customer_name, u.student_id, u.role AS customer_role,
+                   " . user_name_sql('u') . " AS customer_name, u.id_number, u.role AS customer_role,
                    (SELECT COUNT(*) FROM order_items WHERE order_id = o.id) AS items_count
             FROM orders o
-            JOIN users u ON o.user_id = u.id
+            JOIN users u ON o.user_id = u.id_number
             {$where_sql}
             ORDER BY o.created_at DESC
             LIMIT ? OFFSET ?";
@@ -570,7 +570,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             <td>
                                 <div><strong><?= e($o['customer_name']) ?></strong></div>
                                 <div class="u-hint-sm">
-                                    <?= e($o['student_id']) ?> &bull; <?= role_badge($o['customer_role']) ?>
+                                    <?= e($o['id_number']) ?> &bull; <?= role_badge($o['customer_role']) ?>
                                 </div>
                             </td>
                             <td><?= campus_badge($o['pickup_campus']) ?></td>

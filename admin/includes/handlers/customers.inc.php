@@ -15,11 +15,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $action = trim($_POST['action'] ?? '');
 
     if ($action === 'toggle_status') {
-        $user_id = safe_id($_POST['user_id'] ?? 0);
+        $user_id = safe_school_id($_POST['user_id'] ?? '');
         $reason  = trim($_POST['reason'] ?? '');
 
         try {
-            $stmt = $pdo->prepare('SELECT id, full_name, student_id, status FROM users WHERE id = ? LIMIT 1');
+            $stmt = $pdo->prepare('SELECT id_number, ' . user_name_sql() . ' AS full_name, status FROM users WHERE id_number = ? LIMIT 1');
             $stmt->execute([$user_id]);
             $user = $stmt->fetch();
 
@@ -31,11 +31,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $current_st = $user['status'];
             $new_st     = ($current_st === 'active') ? 'suspended' : 'active';
 
-            $upd = $pdo->prepare('UPDATE users SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $upd = $pdo->prepare('UPDATE users SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id_number = ?');
             $upd->execute([$new_st, $user_id]);
 
             $action_key = ($new_st === 'suspended') ? 'user_suspended' : 'user_reactivated';
-            $detail_msg = "Account for {$user['full_name']} ({$user['student_id']}) changed from {$current_st} to {$new_st}.";
+            $detail_msg = "Account for {$user['full_name']} ({$user['id_number']}) changed from {$current_st} to {$new_st}.";
             if (!empty($reason)) {
                 $detail_msg .= " Reason: {$reason}";
             }
@@ -45,8 +45,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $label = ($new_st === 'suspended') ? 'suspended' : 'reactivated';
             flash_set('success', "Account for {$user['full_name']} {$label}.");
 
-            if (isset($_GET['id']) && (int)$_GET['id'] === $user_id) {
-                redirect('customers.php?id=' . $user_id);
+            if (isset($_GET['id']) && (string) $_GET['id'] === $user_id) {
+                redirect('customers.php?id=' . rawurlencode($user_id));
             }
         } catch (PDOException $e) {
             error_log('[GP Collective] User status update error: ' . $e->getMessage());

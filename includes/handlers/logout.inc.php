@@ -14,7 +14,7 @@ require_once __DIR__ . '/../core/db.php';
 
 secure_session_start();
 
-$userId    = !empty($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
+$userId    = !empty($_SESSION['user_id']) ? (string) $_SESSION['user_id'] : null;
 $userEmail = $_SESSION['email'] ?? null;
 
 if ($userId) {

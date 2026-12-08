@@ -21,9 +21,9 @@ require_once __DIR__ . '/lockout.php';
 /**
  * Whether an alert of this tier was sent for this user within 10 minutes.
  */
-function tier_alert_recently_sent(PDO $pdo, int $userId, int $tier): bool
+function tier_alert_recently_sent(PDO $pdo, string $userId, int $tier): bool
 {
-    if ($userId <= 0) { return false; }
+    if ($userId === '') { return false; }
     $stmt = $pdo->prepare(
         "SELECT COUNT(*) FROM security_events
          WHERE event_type = 'alert_email_sent' AND actor_id = ? AND details LIKE ?
@@ -39,7 +39,7 @@ function tier_alert_recently_sent(PDO $pdo, int $userId, int $tier): bool
 function send_lockout_alert(PDO $pdo, array $user, int $tier, int $failures): bool
 {
     $to  = (string)($user['email'] ?? '');
-    $uid = (int)($user['id'] ?? 0);
+    $uid = (string) ($user['id'] ?? '');
     if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) { return false; }
 
     $ip        = client_ip();
@@ -72,7 +72,7 @@ function send_lockout_alert(PDO $pdo, array $user, int $tier, int $failures): bo
     $bodyText = $mail['text'];
 
     $ok = send_email($to, (string)($user['full_name'] ?? 'User'), $subject, $body, $bodyText);
-    log_event($pdo, 'alert_email_sent', 'user', $uid, $to, ['tier' => $tier, 'failures' => $failures, 'ip' => $ip]);
+    log_event($pdo, 'alert_email_sent', 'user', $uid ?: null, $to, ['tier' => $tier, 'failures' => $failures, 'ip' => $ip]);
     return $ok;
 }
 
@@ -82,7 +82,7 @@ function send_lockout_alert(PDO $pdo, array $user, int $tier, int $failures): bo
 function send_password_changed_alert(PDO $pdo, array $user): bool
 {
     $to  = (string)($user['email'] ?? '');
-    $uid = (int)($user['id'] ?? 0);
+    $uid = (string) ($user['id'] ?? '');
     if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) { return false; }
 
     $mail = email_layout([
@@ -100,6 +100,6 @@ function send_password_changed_alert(PDO $pdo, array $user): bool
         'note'      => 'We never include passwords in emails, and we will never ask for yours.',
     ]);
     $ok = send_email($to, (string)($user['full_name'] ?? 'User'), 'Your GP Collective password was changed', $mail['html'], $mail['text']);
-    log_event($pdo, 'alert_email_sent', 'user', $uid, $to, ['reason' => 'password_changed']);
+    log_event($pdo, 'alert_email_sent', 'user', $uid ?: null, $to, ['reason' => 'password_changed']);
     return $ok;
 }
