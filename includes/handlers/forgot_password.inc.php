@@ -12,7 +12,7 @@ declare(strict_types=1);
  * forgot_password.php — Forgot Password, §10 (IT 107 Handbook)
  * ─────────────────────────────────────────────────────────────────────────────
  * Flow (handbook order):
- *   Step 1 — identify: official school email, Student ID, or username + CAPTCHA
+ *   Step 1 — identify: email, Student ID, or username + CAPTCHA
  *   Step 2 — ask questions: the account's own three security questions
  *            (answers stored hashed at registration); wrong answers count
  *            toward the account lockout (one attempt per submission)
@@ -225,7 +225,7 @@ if ($isPost) {
 
         $identifier_val = trim((string) ($_POST['identifier'] ?? ''));
         if ($identifier_val === '') {
-            $field_errors['identifier'][] = 'Please enter your school email, Student ID, or username.';
+            $field_errors['identifier'][] = 'Please enter your email, Student ID, or username.';
         }
         if (!verify_captcha($captchaInput)) {
             $field_errors['captcha'][] = 'The characters did not match. Please type the new ones shown.';

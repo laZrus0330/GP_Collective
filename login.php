@@ -44,7 +44,7 @@ require __DIR__ . '/includes/views/head.php';
 
             <div class="auth-card">
                 <h2>Welcome</h2>
-                <p class="subtitle">Sign in with your official school email to access campus merch.</p>
+                <p class="subtitle">Sign in with your email or Student ID to access campus merch.</p>
 
                 <!-- Flash Messages -->
                 <?php render_storefront_alerts(); ?>
@@ -61,10 +61,10 @@ require __DIR__ . '/includes/views/head.php';
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="login-email"><i data-lucide="mail"></i> Official School Email or Student ID <span class="u-text-required">*</span></label>
+                        <label class="form-label" for="login-email"><i data-lucide="mail"></i> Email or Student ID <span class="u-text-required">*</span></label>
                         <div class="input-wrapper">
-                            <input type="text" name="email" id="login-email" class="form-control" data-validate="login-id" data-msg-required="Please enter your school email or Student ID."
-                                placeholder="username@carsu.edu.ph or 2021-0281"
+                            <input type="text" name="email" id="login-email" class="form-control" data-validate="login-id" data-msg-required="Please enter your email or Student ID."
+                                placeholder="you@example.com or 2021-0281"
                                 autocomplete="username" autocapitalize="none" spellcheck="false" autofocus
                                 value="<?php echo htmlspecialchars($email); ?>" required>
                         </div>

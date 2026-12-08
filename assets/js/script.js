@@ -1,7 +1,7 @@
 /**
  * Campus Merch UX Script
  * Handles password visibility, live password strength meter, 
- * live campus detection based on CSU email domain, and client-side validation.
+ * campus detection from a CSU email domain, and client-side validation.
  */
 
 /** Trigger campus detection on a specific email input + badge pair */
@@ -9,19 +9,25 @@ function triggerCampusDetection(emailId, badgeId) {
     const emailInput = document.getElementById(emailId);
     const campusBox  = document.getElementById(badgeId);
     if (!emailInput || !campusBox) return;
+    const campusSelect = document.getElementById('reg-campus');
     const email = emailInput.value.trim().toLowerCase();
+    let detected = null;
     if (email.endsWith('@carsu.edu.ph')) {
+        detected = 'Main';
         campusBox.className = 'campus-detection detected-main';
         campusBox.innerHTML = '<i data-lucide="map-pin" width="14" height="14"></i> <strong>Detected campus:</strong> CSU Main Campus (Ampayon, Butuan)';
     } else if (email.endsWith('@csucc.edu.ph')) {
+        detected = 'Cabadbaran';
         campusBox.className = 'campus-detection detected-cabadbaran';
         campusBox.innerHTML = '<i data-lucide="map-pin" width="14" height="14"></i> <strong>Detected campus:</strong> CSU Cabadbaran Campus';
-    } else if (email.length > 0) {
-        campusBox.className = 'campus-detection detected-invalid';
-        campusBox.innerHTML = '<i data-lucide="alert-triangle" width="14" height="14"></i> <strong>Note:</strong> Email must be @carsu.edu.ph or @csucc.edu.ph';
     } else {
         campusBox.className = 'campus-detection neutral';
-        campusBox.innerHTML = '<i data-lucide="info" width="14" height="14"></i> Enter your CSU email to detect your campus';
+        campusBox.innerHTML = '<i data-lucide="info" width="14" height="14"></i> A CSU email (@carsu.edu.ph or @csucc.edu.ph) picks your campus automatically.';
+    }
+    // A CSU email decides the campus (the server ignores the dropdown then).
+    if (campusSelect) {
+        if (detected) campusSelect.value = detected;
+        campusSelect.disabled = detected !== null;
     }
     if (window.lucide) lucide.createIcons();
 }

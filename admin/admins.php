@@ -423,9 +423,9 @@ require_once __DIR__ . '/includes/views/header.php';
 
                         <div class="form-group">
                             <label for="inv_email" class="form-label">Designated Email <small style="color: var(--color-text-muted);">(Optional)</small></label>
-                            <input type="email" name="invited_email" id="inv_email" class="form-control" data-validate="csu-email" data-label="Email" placeholder="staff@carsu.edu.ph" value="<?= e($invite_state['old']['invited_email'] ?? '') ?>">
+                            <input type="email" name="invited_email" id="inv_email" class="form-control" data-validate="email" data-label="Email" placeholder="staff@example.com" value="<?= e($invite_state['old']['invited_email'] ?? '') ?>">
                             <?php field_error('inv_email', $invite_state['errors']['invited_email'] ?? []); ?>
-                            <div class="form-hint">Leave blank to allow any staff with official CSU email to use the link.</div>
+                            <div class="form-hint">Leave blank to let anyone with the link use it.</div>
                         </div>
 
                         <div class="form-group">
@@ -472,7 +472,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
                         <div class="form-group">
                             <label for="email" class="form-label">Official CSU Email <span class="u-text-danger">*</span></label>
-                            <input type="email" name="email" id="email" class="form-control" required data-validate="csu-email" data-label="Email" placeholder="user@carsu.edu.ph" value="<?= e($create_old['email'] ?? '') ?>">
+                            <input type="email" name="email" id="email" class="form-control" required data-validate="email" data-label="Email" placeholder="admin@example.com" value="<?= e($create_old['email'] ?? '') ?>">
                             <?php field_error('email', $create_state['errors']['email'] ?? []); ?>
                         </div>
 

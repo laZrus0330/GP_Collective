@@ -20,7 +20,7 @@ require __DIR__ . '/includes/views/head.php';
         <p class="auth-brand-name">GP Collective</p>
         <span class="auth-brand-tagline">— Merch &amp; Essentials —</span>
         <div class="auth-brand-divider"></div>
-        <p class="auth-brand-subtitle">Register with your official CSU email. Your campus is automatically detected. Available for <strong>both Campuses of Caraga State University</strong>.</p>
+        <p class="auth-brand-subtitle">Register with your email. A CSU email detects your campus automatically. Available for <strong>both Campuses of Caraga State University</strong>.</p>
     </aside>
 
     <!-- ── Form panel ── -->
@@ -122,16 +122,29 @@ require __DIR__ . '/includes/views/head.php';
 
                                 <!-- Official School Email -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-email-s"><i data-lucide="mail"></i> Official School Email <span class="u-text-required">*</span></label>
+                                    <label class="form-label" for="reg-email-s"><i data-lucide="mail"></i> Email <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <input type="email" name="email" id="reg-email-s" required data-validate="csu-email" data-label="Email" class="form-control"
-                                            placeholder="username@carsu.edu.ph or username@csucc.edu.ph"
+                                        <input type="email" name="email" id="reg-email-s" required data-validate="email" data-label="Email" class="form-control"
+                                            placeholder="you@example.com"
                                             value="<?php echo htmlspecialchars($email); ?>">
                                     </div>
                                     <div id="campus-detection-info" class="campus-detection neutral">
-                                        <i data-lucide="info" width="13" height="13"></i> Enter your CSU email to detect your campus
+                                        <i data-lucide="info" width="13" height="13"></i> A CSU email (@carsu.edu.ph or @csucc.edu.ph) picks your campus automatically.
                                     </div>
                                     <?php field_error('reg-email-s', $field_errors['email'] ?? []); ?>
+                                </div>
+
+                                <!-- Campus (set automatically for a CSU email) -->
+                                <div class="form-group">
+                                    <label class="form-label" for="reg-campus"><i data-lucide="map-pin"></i> Campus <span class="u-text-required">*</span></label>
+                                    <div class="input-wrapper">
+                                        <select name="campus" id="reg-campus" class="form-control" data-label="Campus" data-msg-required="Please select your campus." required>
+                                            <option value="">-- Select your campus --</option>
+                                            <option value="Main" <?= $campus_choice === 'Main' ? 'selected' : '' ?>>Main Campus (Ampayon, Butuan City)</option>
+                                            <option value="Cabadbaran" <?= $campus_choice === 'Cabadbaran' ? 'selected' : '' ?>>Cabadbaran Campus</option>
+                                        </select>
+                                    </div>
+                                    <?php field_error('reg-campus', $field_errors['campus'] ?? []); ?>
                                 </div>
 
                                 <!-- Course -->

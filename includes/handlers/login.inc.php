@@ -66,7 +66,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
     // 3. Presence Check
     elseif (empty($email) || empty($password)) {
-        $error_message = "Please enter your school email or Student ID, and your password.";
+        $error_message = "Please enter your email or Student ID, and your password.";
     }
     // 4. IP Block Check (handbook §5)
     elseif ($ipBlocked['blocked']) {

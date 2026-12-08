@@ -56,6 +56,7 @@ $province       = '';
 $country        = '';
 $zip_code       = '';
 $year_level     = '';
+$campus_choice  = '';
 $field_errors   = []; // handbook §4.10: field-keyed errors rendered under their own inputs
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
@@ -96,6 +97,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $country        = trim($_POST['country']        ?? '');
     $zip_code       = trim($_POST['zip_code']       ?? '');
     $year_level     = trim($_POST['year_level']     ?? '');
+    $campus_choice  = trim($_POST['campus']         ?? '');
 
     // Handpicked security questions + answers (handbook §5, "the user picks 3
     // different questions from the bank")
@@ -196,8 +198,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $field_errors['email'][] = 'Email is required.';
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $field_errors['email'][] = 'Please enter a valid email address.';
-        } elseif (!is_csu_email_domain($email)) {
-            $field_errors['email'][] = 'Please use your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).';
+        }
+        // Any email domain is accepted. A CSU address decides the campus; any
+        // other address needs the Campus dropdown.
+        $campus = csu_campus_from_email($email);
+        if ($campus === null) {
+            if (!in_array($campus_choice, ['Main', 'Cabadbaran'], true)) {
+                $field_errors['campus'][] = 'Please select your campus.';
+            } else {
+                $campus = $campus_choice;
+            }
         }
         if ($password === '') {
             $field_errors['password'][] = 'Password is required.';
@@ -224,8 +234,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
 
         if (empty($field_errors)) {
-            $campus = csu_campus_from_email($email) ?? 'Main';
-
             try {
                 // ── STEP 7a: ID uniqueness in users table ────────────────────
                 $idSql = "SELECT id FROM users WHERE student_id = ? OR id_number = ? LIMIT 1";

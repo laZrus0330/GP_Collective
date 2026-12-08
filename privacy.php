@@ -85,7 +85,7 @@ require __DIR__ . '/includes/views/head.php';
                 <ul>
                     <li><strong>Your full name</strong> — so staff can identify you when you claim your order.</li>
                     <li><strong>Your Student ID or Employee ID number</strong> — to confirm you are an enrolled or employed member of CSU.</li>
-                    <li><strong>Your official CSU email address</strong> — Main Campus (@carsu.edu.ph) or Cabadbaran Campus (@csucc.edu.ph). This is your login identifier and where we send verification codes.</li>
+                    <li><strong>Your email address</strong> — your login identifier and where we send verification codes. A CSU address (@carsu.edu.ph or @csucc.edu.ph) also sets your campus.</li>
                     <li><strong>Your campus</strong> — detected automatically from your email domain, so inventory and pickup points match your campus.</li>
                     <li><strong>Your course or department</strong> — students give their academic program; faculty and staff give their office — used to deliver college-specific merchandise.</li>
                 </ul>
@@ -119,7 +119,7 @@ require __DIR__ . '/includes/views/head.php';
                     <li><strong>Managing your account</strong> — creating it, verifying it, signing you in, and helping you reset a forgotten password.</li>
                     <li><strong>Processing and tracking orders</strong> — handling what you reserved or purchased and its status through fulfilment.</li>
                     <li><strong>Coordinating campus pickup</strong> — routing orders to the correct campus and keeping ordered items ready for you.</li>
-                    <li><strong>Sending verification codes and transactional notifications</strong> — one-time passcodes and order-status notices to your official CSU email.</li>
+                    <li><strong>Sending verification codes and transactional notifications</strong> — one-time passcodes and order-status notices to your email.</li>
                     <li><strong>Protecting the system</strong> — preventing unauthorized access, repeated guessing of passwords, automated ticket-hoarding, and other abuse.</li>
                 </ul>
                 <p>

@@ -122,7 +122,7 @@ function send_email(
 /**
  * Send a branded One-Time Password (OTP) verification email.
  *
- * @param string      $toEmail Destination CSU email address
+ * @param string      $toEmail Destination email address
  * @param string      $otpCode 6-digit numeric OTP code
  * @param string      $purpose 'registration' | 'login' | 'password_reset' | 'admin_login'
  * @param string|null $name    Recipient full name

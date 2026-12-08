@@ -684,7 +684,7 @@ require __DIR__ . '/includes/views/head.php';
                 <i data-lucide="mouse-pointer-click" width="24" height="24"></i>
             </div>
             <h4>Easy Online Order</h4>
-            <p>Order in seconds using your official school email account with automatic campus scoping.</p>
+            <p>Order in seconds using your email account, with orders scoped to your campus.</p>
         </div>
 
         <div class="why-card">

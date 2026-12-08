@@ -46,8 +46,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $errors['email'][] = 'Email is required.';
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors['email'][] = 'Please enter a valid email address.';
-        } elseif (!is_csu_email_domain($email)) {
-            $errors['email'][] = 'Please use an official CSU email address (@carsu.edu.ph or @csucc.edu.ph).';
         }
         if ($full_name === '') {
             $errors['full_name'][] = 'Full name is required.';
@@ -114,9 +112,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
         if (!empty($email)) {
             $email_lower = strtolower($email);
-            if (!filter_var($email_lower, FILTER_VALIDATE_EMAIL) || !is_csu_email_domain($email_lower)) {
+            if (!filter_var($email_lower, FILTER_VALIDATE_EMAIL)) {
                 form_state_set('admin_invite',
-                    ['invited_email' => ['Please use an official CSU email address (@carsu.edu.ph or @csucc.edu.ph).']],
+                    ['invited_email' => ['Please enter a valid email address.']],
                     ['invited_email' => $email, 'campus' => $campus, 'expiry_hours' => $hours]);
                 flash_set('error', fix_fields_message(1));
                 redirect('admins.php');

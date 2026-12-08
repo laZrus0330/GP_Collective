@@ -88,15 +88,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $invite_valid) {
         }
 
         $assigned_campus = $invitation['campus'];
-        $expected_domain = ($assigned_campus === 'Main') ? 'carsu.edu.ph' : 'csucc.edu.ph';
         if ($email_val === '') {
             $field_errors['email'][] = 'Email is required.';
         } elseif (!filter_var($email_val, FILTER_VALIDATE_EMAIL)) {
             $field_errors['email'][] = 'Please enter a valid email address.';
         } elseif (!empty($invitation['invited_email']) && strtolower($invitation['invited_email']) !== $email_val) {
             $field_errors['email'][] = 'This invitation is for ' . $invitation['invited_email'] . '. Please use that email.';
-        } elseif (csu_campus_from_email($email_val) !== $assigned_campus) {
-            $field_errors['email'][] = "This invitation is for the {$assigned_campus} Campus. Please use your @{$expected_domain} email address.";
         }
 
         if ($password === '') {

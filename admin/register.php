@@ -149,11 +149,11 @@ require __DIR__ . '/../includes/views/head.php';
                         <!-- Email -->
                         <div class="form-group">
                             <label class="form-label" for="adm-email">
-                                <i data-lucide="mail"></i> Official School Email <span class="u-text-required">*</span>
+                                <i data-lucide="mail"></i> Email <span class="u-text-required">*</span>
                             </label>
                             <div class="input-wrapper">
-                                <input type="email" name="email" id="adm-email" data-validate="csu-email" data-label="Email" class="form-control"
-                                    placeholder="username@carsu.edu.ph or username@csucc.edu.ph"
+                                <input type="email" name="email" id="adm-email" data-validate="email" data-label="Email" class="form-control"
+                                    placeholder="you@example.com"
                                     value="<?= htmlspecialchars($email_val); ?>"
                                     <?= !empty($invitation['invited_email']) ? 'readonly style="background-color: #f8fafc;"' : '' ?>
                                     required>

@@ -25,7 +25,7 @@ require __DIR__ . '/includes/views/head.php';
                 <p class="subtitle">
                     <?= $question_stage
                         ? 'Answer the three security questions you chose at registration. We will then email you a single-use 6-digit code.'
-                        : 'Enter your official school email, Student ID, or username to begin.' ?>
+                        : 'Enter your email, Student ID, or username to begin.' ?>
                 </p>
 
                 <?php render_storefront_alerts(); ?>
@@ -44,8 +44,8 @@ require __DIR__ . '/includes/views/head.php';
                         <div class="form-group">
                             <label class="form-label" for="forgot-identifier"><i data-lucide="mail"></i> Email, Student ID, or Username <span class="u-text-required">*</span></label>
                             <div class="input-wrapper">
-                                <input type="text" name="identifier" id="forgot-identifier" class="form-control" data-validate="required" data-msg-required="Please enter your school email, Student ID, or username."
-                                       placeholder="username@carsu.edu.ph, 2021-0281, or username"
+                                <input type="text" name="identifier" id="forgot-identifier" class="form-control" data-validate="required" data-msg-required="Please enter your email, Student ID, or username."
+                                       placeholder="you@example.com, 2021-0281, or username"
                                        autocomplete="username" autocapitalize="none" spellcheck="false"
                                        value="<?= e($identifier_val) ?>" required autofocus>
                             </div>

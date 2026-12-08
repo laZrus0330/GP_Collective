@@ -20,16 +20,11 @@
  * Field-level validation (UI/UX plan U2)
  * ========================================================================= */
 
-const CSU_EMAIL_DOMAINS = ['@carsu.edu.ph', '@csucc.edu.ph'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function csuEmailErrors(v) {
-    const lower = v.toLowerCase();
-    if (!EMAIL_RE.test(lower)) return ['Please enter a valid email address.'];
-    if (!CSU_EMAIL_DOMAINS.some(d => lower.endsWith(d))) {
-        return ['Please use your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).'];
-    }
-    return [];
+// Any email domain is accepted (a CSU address only picks the campus).
+function emailErrors(v) {
+    return EMAIL_RE.test(v.toLowerCase()) ? [] : ['Please enter a valid email address.'];
 }
 
 /** rule(value, label, input) → string[] of messages (empty = valid). Blank
@@ -78,9 +73,10 @@ const FORM_RULES = {
     'staff-id'(v, label) {
         return /^[A-Za-z0-9-]{3,20}$/.test(v) ? [] : [`${label} may contain letters, digits and hyphens only (3–20 characters).`];
     },
-    'csu-email': csuEmailErrors,
-    // Login: school email (checked like the register field) or Student ID
-    'login-id'(v) { return v.includes('@') ? csuEmailErrors(v) : []; },
+    'email': emailErrors,
+    'csu-email': emailErrors,
+    // Login: email (checked like the register field) or Student ID
+    'login-id'(v) { return v.includes('@') ? emailErrors(v) : []; },
     // validate_username()
     username(v) {
         const e = [];
