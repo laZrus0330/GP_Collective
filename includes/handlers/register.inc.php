@@ -347,7 +347,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         $otpCode = generate_otp($pdo, $email_lower, 'registration', $newUserId);
                         send_otp_email($email_lower, $otpCode, 'registration', $full_name);
                         log_event($pdo, 'otp_issued', 'user', $newUserId, $email_lower, ['purpose' => 'registration']);
-                    } catch (Exception $e) {
+                    } catch (\Throwable $e) {
                         error_log('[GP Collective] Failed to generate/dispatch OTP: ' . $e->getMessage());
                     }
 

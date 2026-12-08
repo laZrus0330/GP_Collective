@@ -17,7 +17,6 @@ require_once __DIR__ . '/../../libs/phpmailer/PHPMailer.php';
 require_once __DIR__ . '/email_template.php';
 
 use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception as MailerException;
 
 /**
  * Log an outgoing email to local development outbox when offline or during testing.
@@ -119,8 +118,10 @@ function send_email(
         error_log('[GP Collective Mailer] SMTP Send Failed: ' . $mail->getErrorInfo());
         log_offline_mail($toEmail, $subject . ' [SMTP FAILBACK]', $bodyText);
         return true;
-    } catch (MailerException $e) {
-        error_log('[GP Collective Mailer] Exception: ' . $e->getMessage());
+    } catch (\Throwable $e) {
+        // Any failure (mailer exception or a PHP error) falls back to the
+        // offline log, so a broken email never stops the page that sent it.
+        error_log('[GP Collective Mailer] ' . get_class($e) . ': ' . $e->getMessage());
         log_offline_mail($toEmail, $subject . ' [SMTP EXCEPTION FALLBACK]', $bodyText);
         return true;
     }

@@ -31,6 +31,11 @@ class PHPMailer
     protected $to = [];
     protected $ErrorInfo = '';
     protected $smtp = null;
+    /** Inline images: [path, cid, name, type] (shown in the HTML as cid:...) */
+    protected $embedded = [];
+    /** MIME header lines and body, built once per send() */
+    protected $mimeHeaders = [];
+    protected $mimeBody = '';
 
     public function isSMTP(): void
     {
@@ -60,12 +65,38 @@ class PHPMailer
         $this->to = [];
     }
 
+    /**
+     * Attach an image to show inside the HTML body as <img src="cid:$cid">.
+     * Same signature as the real PHPMailer method.
+     */
+    public function addEmbeddedImage(
+        string $path,
+        string $cid,
+        string $name = '',
+        string $encoding = self::ENCODING_BASE64,
+        string $type = ''
+    ): bool {
+        if (!is_file($path) || !is_readable($path)) {
+            $this->ErrorInfo = 'Could not access file: ' . $path;
+            return false;
+        }
+        $this->embedded[] = [
+            $path,
+            $cid,
+            $name !== '' ? $name : basename($path),
+            $type !== '' ? $type : (mime_content_type($path) ?: 'application/octet-stream'),
+        ];
+        return true;
+    }
+
     public function send(): bool
     {
         if (empty($this->to)) {
             $this->ErrorInfo = 'You must provide at least one recipient email address.';
             return false;
         }
+
+        $this->buildMime();
 
         if ($this->Mailer === 'smtp') {
             return $this->smtpSend();
@@ -187,8 +218,9 @@ class PHPMailer
         }
 
         $headers[] = 'MIME-Version: 1.0';
-        $headers[] = 'Content-Type: ' . $this->ContentType . '; charset=' . $this->CharSet;
-        $headers[] = 'Content-Transfer-Encoding: 8bit';
+        foreach ($this->mimeHeaders as $h) {
+            $headers[] = $h;
+        }
         $headers[] = 'X-Mailer: GP Collective Mailer';
 
         return implode("\r\n", $headers);
@@ -196,7 +228,67 @@ class PHPMailer
 
     protected function createBody(): string
     {
-        return $this->Body;
+        return $this->mimeBody;
+    }
+
+    /**
+     * Build the message structure:
+     *   one body only              -> a single part
+     *   HTML + plain-text version  -> multipart/alternative
+     *   + inline images            -> multipart/related around that
+     * Text parts are base64 so long HTML lines are never cut by mail servers.
+     */
+    protected function buildMime(): void
+    {
+        $charset = $this->CharSet;
+        $b64 = static fn(string $data): string => rtrim(chunk_split(base64_encode($data), 76, "\r\n"));
+        $isHtml = $this->ContentType === 'text/html';
+
+        // 1. The readable content: one part, or HTML + plain-text alternative
+        if ($isHtml && $this->AltBody !== '') {
+            $alt = 'alt_' . bin2hex(random_bytes(12));
+            $contentHeader = 'Content-Type: multipart/alternative; boundary="' . $alt . '"';
+            $content = "--{$alt}\r\n"
+                . "Content-Type: text/plain; charset={$charset}\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+                . $b64($this->AltBody) . "\r\n"
+                . "--{$alt}\r\n"
+                . "Content-Type: text/html; charset={$charset}\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+                . $b64($this->Body) . "\r\n"
+                . "--{$alt}--";
+        } else {
+            $contentHeader = 'Content-Type: ' . $this->ContentType . '; charset=' . $charset;
+            $content = null;   // single part: body goes straight in
+        }
+
+        // 2. No inline images: done
+        if (!$this->embedded) {
+            if ($content === null) {
+                $this->mimeHeaders = [$contentHeader, 'Content-Transfer-Encoding: base64'];
+                $this->mimeBody = $b64($this->Body);
+            } else {
+                $this->mimeHeaders = [$contentHeader];
+                $this->mimeBody = $content;
+            }
+            return;
+        }
+
+        // 3. Inline images: wrap the content and the images in multipart/related
+        $rel = 'rel_' . bin2hex(random_bytes(12));
+        $body = "--{$rel}\r\n" . $contentHeader . "\r\n";
+        $body .= $content === null
+            ? "Content-Transfer-Encoding: base64\r\n\r\n" . $b64($this->Body) . "\r\n"
+            : "\r\n" . $content . "\r\n";
+        foreach ($this->embedded as [$path, $cid, $name, $type]) {
+            $body .= "--{$rel}\r\n"
+                . "Content-Type: {$type}; name=\"{$name}\"\r\n"
+                . "Content-Transfer-Encoding: base64\r\n"
+                . "Content-ID: <{$cid}>\r\n"
+                . "Content-Disposition: inline; filename=\"{$name}\"\r\n\r\n"
+                . $b64((string) file_get_contents($path)) . "\r\n";
+        }
+        $body .= "--{$rel}--";
+        $this->mimeHeaders = ['Content-Type: multipart/related; boundary="' . $rel . '"'];
+        $this->mimeBody = $body;
     }
 
     public function getErrorInfo(): string
