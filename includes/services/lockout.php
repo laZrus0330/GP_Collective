@@ -256,11 +256,13 @@ function insert_ip_block(PDO $pdo, string $actorType = 'user', int $blockMinutes
         $chk->execute([$ip]);
         if ($chk->fetch()) { return false; }
 
+        // ip_blocks has no actor column (a block covers the whole IP), so the
+        // log-in page that triggered it goes into the reason instead.
         $stmt = $pdo->prepare(
-            'INSERT INTO ip_blocks (actor_type, ip_address, blocked_at, expires_at, reason)
-             VALUES (?, ?, CURRENT_TIMESTAMP, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ? MINUTE), ?)'
+            'INSERT INTO ip_blocks (ip_address, blocked_at, expires_at, reason)
+             VALUES (?, CURRENT_TIMESTAMP, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL ? MINUTE), ?)'
         );
-        $stmt->execute([$actorType, $ip, $blockMinutes, $reason !== '' ? $reason : "10 failures in 10 minutes"]);
+        $stmt->execute([$ip, $blockMinutes, $reason !== '' ? $reason : "10 failed {$actorType} log-ins in 10 minutes"]);
         return (int)$stmt->rowCount() > 0;
     } catch (PDOException $e) {
         error_log('[GP Collective] insert_ip_block error: ' . $e->getMessage());
