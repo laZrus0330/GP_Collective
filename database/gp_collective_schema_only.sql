@@ -465,7 +465,6 @@ CREATE TABLE `users` (
   `phone_iv` varbinary(16) NOT NULL,
   `phone_tag` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
   `phone_bindex` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `key_version` tinyint unsigned NOT NULL DEFAULT '1',
   `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `campus` enum('Main','Cabadbaran') COLLATE utf8mb4_unicode_ci NOT NULL,
   `role` enum('student','faculty_staff') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'student',
