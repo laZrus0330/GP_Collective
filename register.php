@@ -25,7 +25,7 @@ require __DIR__ . '/includes/views/head.php';
 
     <!-- ── Form panel ── -->
     <main class="auth-main">
-        <div class="auth-wrapper index-modal-card-max-width">
+        <div class="auth-wrapper register-auth-wrapper-max-width">
 
             <div class="auth-logo">
                 <img src="assets/logo/gp-logo.png" alt="GP Collective Logo">

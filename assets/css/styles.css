@@ -4193,6 +4193,11 @@ textarea.form-control {
     max-width: 520px;
 }
 
+/* Registration card: a little wider than the other sign-in cards (long course names). */
+.register-auth-wrapper-max-width {
+    max-width: 600px;
+}
+
 .index-h3-font-family-font-size {
     font-family: var(--font-display);
     font-size: 1.2rem;
