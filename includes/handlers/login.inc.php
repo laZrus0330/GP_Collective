@@ -108,7 +108,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         log_event($pdo, 'login_attempt_suspended', 'user', $user['id_number'], $user['email'], null, 'warning');
                         $error_message = "Your account has been suspended. Please contact the campus administrator.";
                     } elseif (($user['status'] ?? '') === 'pending') {
-                        // User never verified registration OTP
+                        // User never verified registration OTP. The password
+                        // was right, so earlier failures stop counting (same
+                        // as an active account below).
+                        clear_failed_attempts($pdo, 'user', $canonicalEmail);
                         $otp = generate_otp($pdo, $user['email'], 'registration', $user['id_number']);
                         send_otp_email($user['email'], $otp, 'registration', $user['full_name']);
                         $_SESSION['pending_otp'] = [

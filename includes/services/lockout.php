@@ -15,6 +15,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../config/security_config.php';
 require_once __DIR__ . '/../core/security.php';
 
+// Failed log-ins older than this no longer count toward the CAPTCHA
+// (both the database check and the browser-session copy).
+const CAPTCHA_FAILURE_WINDOW_SECONDS = 15 * 60;
+
 /**
  * Verify a submitted CAPTCHA challenge code against the session.
  * Always single-use: clears the stored challenge code immediately.
@@ -69,13 +73,28 @@ function record_login_attempt(
         error_log('[GP Collective] Failed to record login_attempt: ' . $e->getMessage());
     }
 
+    // Session copy of the failures: the times of recent failures, so they
+    // expire after the same 15 minutes as the database check below.
     secure_session_start();
     $sessKey = "login_failures_{$actorType}";
-    if ($success) {
-        $_SESSION[$sessKey] = 0;
-    } else {
-        $_SESSION[$sessKey] = ((int)($_SESSION[$sessKey] ?? 0)) + 1;
+    $_SESSION[$sessKey] = $success ? [] : [...recent_session_failures($actorType), time()];
+}
+
+/**
+ * Times of this browser session's failed log-ins in the last 15 minutes
+ * (older ones are dropped). Before this was a list it was a plain counter
+ * that never expired; an old counter is treated as no recent failures.
+ *
+ * @return int[]
+ */
+function recent_session_failures(string $actorType): array
+{
+    $stored = $_SESSION["login_failures_{$actorType}"] ?? [];
+    if (!is_array($stored)) {
+        return [];
     }
+    $since = time() - CAPTCHA_FAILURE_WINDOW_SECONDS;
+    return array_values(array_filter($stored, static fn($t): bool => is_int($t) && $t >= $since));
 }
 
 /**
@@ -282,9 +301,9 @@ function is_captcha_required(PDO $pdo, string $actorType, string $identifier = '
 {
     $threshold = (int) get_security_setting($pdo, "captcha_threshold_{$actorType}s", '2');
 
-    // 1. Session-based failure check
+    // 1. Session-based failure check (failures from the last 15 minutes)
     secure_session_start();
-    $sessionFailures = (int) ($_SESSION["login_failures_{$actorType}"] ?? 0);
+    $sessionFailures = count(recent_session_failures($actorType));
     if ($sessionFailures >= $threshold) {
         return true;
     }
@@ -298,13 +317,13 @@ function is_captcha_required(PDO $pdo, string $actorType, string $identifier = '
             WHERE actor_type = ?
               AND (identifier_attempted = ? OR ip_address = ?)
               AND success = 0
-              AND attempted_at >= (CURRENT_TIMESTAMP - INTERVAL 15 MINUTE)
+              AND attempted_at >= (CURRENT_TIMESTAMP - INTERVAL ? SECOND)
               AND id > COALESCE((SELECT MAX(s.id) FROM login_attempts s
                                  WHERE s.actor_type = ? AND s.identifier_attempted = ? AND s.success = 1), 0)';
 
     try {
         $stmt = $pdo->prepare($sql);
-        $stmt->execute([$actorType, $identClean, $ip, $actorType, $identClean]);
+        $stmt->execute([$actorType, $identClean, $ip, CAPTCHA_FAILURE_WINDOW_SECONDS, $actorType, $identClean]);
         $row = $stmt->fetch();
         return $row && ((int) $row['fail_count'] >= $threshold);
     } catch (PDOException $e) {
