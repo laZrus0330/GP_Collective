@@ -1,26 +1,20 @@
 # Test Accounts (Handbook §16.2 / A: "Test accounts")
 
-**Updated 26 November 2026.** These are the current live database accounts created for the project/demo environment. Passwords are intentionally simple for testing; rotate them before any real deployment.
+**Updated 4 December 2026.** The database was reset to these three demo accounts (1 admin, 2 students), and each email is an inbox the owner can open on demo day. Passwords are simple on purpose for testing; change them before any real deployment.
 
 ## Accounts
 
 | Role | ID | Full name | Email | Username | Password | Campus | Status |
 |---|---|---|---|---|---|---|---|
-| Admin | ADM-0001 | GP Collective Admin | `admin@carsu.edu.ph` | `admin` | `Admin123!` | Main | active |
-| Student | 2026-0101 | CSU Student 01 | `student01@carsu.edu.ph` | `student01` | `Student01!` | Main | active |
-| Student | 2026-0102 | CSU Student 02 | `student02@carsu.edu.ph` | `student02` | `Student02!` | Main | active |
-| Student | 2026-0103 | CSU Student 03 | `student03@carsu.edu.ph` | `student03` | `Student03!` | Main | active |
-| Student | 2026-0104 | CSU Student 04 | `student04@carsu.edu.ph` | `student04` | `Student04!` | Main | active |
-| Student | 2026-0105 | CSU Student 05 | `student05@carsu.edu.ph` | `student05` | `Student05!` | Main | active |
-| Student | 2026-0106 | CSU Student 06 | `student06@carsu.edu.ph` | `student06` | `Student06!` | Main | active |
-| Student | 2026-0107 | CSU Student 07 | `student07@carsu.edu.ph` | `student07` | `Student07!` | Main | active |
-| Student | 2026-0108 | CSU Student 08 | `student08@csucc.edu.ph` | `student08` | `Student08!` | Cabadbaran | active |
-| Student | 2026-0109 | CSU Student 09 | `student09@csucc.edu.ph` | `student09` | `Student09!` | Cabadbaran | active |
-| Student | 2026-0110 | CSU Student 10 | `student10@csucc.edu.ph` | `student10` | `Student10!` | Cabadbaran | active |
+| Admin | ADM-0001 | GP Collective Admin | `lazrus0330@gmail.com` | `admin` | `Admin123!` | Main | active |
+| Student | 2026-0101 | Vhen Ian Balsicas | `vhenian.balsicas@csucc.edu.ph` | `student01` | `Student01!` | Cabadbaran | active |
+| Student | 2026-0102 | Alexandria Camarin Dagani | `adagani0330@gmail.com` | `student02` | `Student02!` | Main | active |
 
-## Security questions & answers (default for all students)
+Any email domain can register. A CSU address (@carsu.edu.ph → Main, @csucc.edu.ph → Cabadbaran) sets the campus automatically; any other address picks it from the Campus dropdown.
 
-All student accounts have the same 3 default security questions set (3/3). Answers are case-insensitive in the app.
+## Security questions & answers (both students)
+
+Both student accounts have the same 3 security questions set. Answers are case-insensitive in the app.
 
 | # | Question | Answer |
 |---:|---|---|
@@ -28,13 +22,13 @@ All student accounts have the same 3 default security questions set (3/3). Answe
 | 2 | Who was your best friend in elementary school? | `Alex` |
 | 3 | Who was your favorite teacher in high school? | `Maria` |
 
-**Applies to:** `student01`–`student10`.
+**Applies to:** `student01` and `student02`.
 
 **Admin note:** the admin account does not use the student security-question flow.
 
 **Quick checks:**
-1. **Admin:** sign in at `admin/login.php` with `admin@carsu.edu.ph` / `Admin123!`.
-2. **Student:** sign in at `login.php` with any `student01`–`student10` account above.
+1. **Admin:** sign in at `admin/login.php` with `admin` (or `lazrus0330@gmail.com`) / `Admin123!`.
+2. **Student:** sign in at `login.php` with `student01` or `student02` (Student ID, email or username).
 3. **Forgot/reset:** use a student account, answer the 3 default questions (`Blue`, `Alex`, `Maria`), then complete OTP/reset.
 4. **Lockout:** 2 failed log-ins show the “Forgot Password?” link; 3 lock the account for 15 s, 6 for 30 s, 9 for 60 s (see `docs/SECURITY_VALUES.md`).
 

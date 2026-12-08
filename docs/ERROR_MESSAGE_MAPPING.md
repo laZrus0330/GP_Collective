@@ -30,7 +30,7 @@
 | Birthdate | Under 18 | `You must be at least 18 years old to register.` | `validators.php:validate_birthdate()`, `forms.js` |
 | Email | Required | `Email is required.` | `register.inc.php`, admin handlers, `forms.js` |
 | Email | Invalid format | `Please enter a valid email address.` | `register.inc.php`, admin handlers, `forms.js` |
-| Email | Not official CSU domain | `Please use your official CSU email address (@carsu.edu.ph or @csucc.edu.ph).` (admin forms: `Please use an official CSU email address (…)`) | `register.inc.php`, admin handlers, `forms.js` |
+| Campus | Required when the email is not a CSU address | `Please select your campus.` | `register.inc.php` |
 | Email | Already registered | `This email address is already registered.` | `register.inc.php` |
 | Username | Required | `Username is required.` | `validators.php:validate_username()`, `forms.js` |
 | Username | Invalid chars/start | `Username must contain letters and numbers only, starting with a letter.` | `validators.php:validate_username()`, `forms.js` |
@@ -109,7 +109,7 @@ password, and the super-admin "create admin" / "reset admin password" forms in
 | Admin login identifier | Blank | `Please enter your admin username or email.` | `forms.js` |
 | Admin login required fields | Missing (server) | `Please enter both your admin username/email and password.` | `admin/includes/handlers/login.inc.php` |
 | Admin login credentials | Invalid | `Invalid username or password.` | `admin/includes/handlers/login.inc.php` |
-| Admin account inactive | Deactivated | `This administrative account has been deactivated. Please contact a super administrator.` | `admin/includes/handlers/login.inc.php` |
+| Admin account inactive | Deactivated | `This administrative account has been deactivated. Please contact an administrator.` | `admin/includes/handlers/login.inc.php` |
 
 ## 6. Forgot/reset/change password
 
