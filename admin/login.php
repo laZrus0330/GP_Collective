@@ -1,5 +1,21 @@
 <?php require_once __DIR__ . '/includes/handlers/login.inc.php'; ?>
 
+<?php
+// Live countdown: the longer of the admin account lockout and a network (IP) block.
+$lockoutInfo = !empty($canonicalIdent)
+    ? get_lockout_status($pdo, 'admin', $canonicalIdent)
+    : ['locked' => false, 'retry_after' => 0];
+$ipBlockNow  = is_ip_blocked_login($pdo, 'admin');
+$lockoutWait = max(
+    !empty($lockoutInfo['locked']) ? (int) $lockoutInfo['retry_after'] : 0,
+    $ipBlockNow['blocked'] ? (int) $ipBlockNow['retry_after'] : 0
+);
+// The countdown replaces the fixed "try again in 15 s" / "try again later" text.
+if ($lockoutWait > 0 && ($error_message === ($lockout['reason'] ?? null) || $error_message === $ipBlockedMsg)) {
+    $error_message = '';
+}
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <?php
@@ -102,7 +118,11 @@ require __DIR__ . '/../includes/views/head.php';
                         </div>
                     <?php endif; ?>
 
-                    <button type="submit" class="btn btn-green btn-block login-submit">
+                    <div id="lockout-countdown" class="lockout-countdown" role="status" aria-live="polite" hidden
+                         data-retry-after="<?= $lockoutWait ?>">
+                        <i data-lucide="shield-alert"></i> <span id="lockout-timer-text"></span>
+                    </div>
+                    <button type="submit" class="btn btn-green btn-block login-submit" id="login-submit">
                         <i data-lucide="log-in" width="16" height="16"></i> Sign In
                     </button>
                 </form>

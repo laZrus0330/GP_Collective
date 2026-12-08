@@ -101,33 +101,44 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (usernameInput) { usernameInput.addEventListener('blur', () => checkUsernameAvailability()); }
 
-    // ── Lockout countdown (handbook §8.3): visible timer, disabled buttons ──
-    let _lockoutLeft = 0;
-    let _lockoutTimer = null;
+    // ── Lockout countdown (handbook §8.3): live timer, disabled buttons ─────
+    // Used by the student and admin login pages. The server sends the seconds
+    // left (account lockout or network block); the timer counts down to a
+    // fixed end time, so it stays right even if the tab sleeps.
     function initLockout() {
         const countdown = document.getElementById('lockout-countdown');
-        const locked = countdown?.dataset.locked === 'true';
-        const retry  = parseInt(countdown?.dataset.retryAfter ?? '0', 10) || 0;
+        if (!countdown) return;
+        const seconds   = parseInt(countdown.dataset.retryAfter ?? '0', 10) || 0;
         const timerText = document.getElementById('lockout-timer-text');
         const submit    = document.getElementById('login-submit');
         const register  = document.getElementById('register-link');
-        const upd = () => {
-            if (_lockoutLeft <= 0) {
-                if (countdown) countdown.hidden = true;
-                if (submit) submit.disabled = false;
-                if (register) register.classList.remove('disabled');
+        const endsAt    = Date.now() + seconds * 1000;
+        const format = (s) => (s >= 60
+            ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+            : s + 's');
+        const setLocked = (locked) => {
+            if (submit) submit.disabled = locked;
+            if (register) register.classList.toggle('disabled', locked);
+        };
+        let timer = null;
+        const tick = () => {
+            const left = Math.ceil((endsAt - Date.now()) / 1000);
+            if (left <= 0) {
+                clearInterval(timer);
+                countdown.classList.add('is-done');
+                if (timerText) timerText.textContent = 'You can sign in again.';
+                setLocked(false);
                 return;
             }
-            if (countdown) countdown.hidden = false;
-            if (timerText) timerText.textContent = 'Try again in ' + Math.ceil(_lockoutLeft) + 's';
-            if (submit) submit.disabled = true;
-            if (register) register.classList.add('disabled');
-            _lockoutTimer = setTimeout(() => { _lockoutLeft--; upd(); }, 1000);
+            if (timerText) timerText.textContent = 'Too many failed attempts. Try again in ' + format(left);
+            setLocked(true);
         };
-        _lockoutLeft = locked ? retry : 0;
-        upd();
+        if (seconds <= 0) return;
+        countdown.hidden = false;
+        tick();
+        timer = setInterval(tick, 250);
     }
-    if (document.getElementById('login-form')) initLockout();
+    initLockout();
 
     // ── Password strength meters (register + admin register) ───────────────
     const regPwd = document.getElementById('reg-password');

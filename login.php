@@ -9,6 +9,17 @@ $lockoutInfo = (!empty($lockoutIdent) && class_exists('PDO'))
     ? get_lockout_status($pdo, 'user', $lockoutIdent)
     : ['locked' => false, 'tier' => 0, 'retry_after' => 0, 'failures' => 0, 'reason' => null, 'last_failure' => null];
 $forgotFailures = (!empty($lockoutIdent)) ? consecutive_failures_for_identifier($pdo, 'user', $lockoutIdent) : 0;
+
+// Live countdown: the longer of the account lockout and a network (IP) block.
+$ipBlockNow  = is_ip_blocked_login($pdo, 'user');
+$lockoutWait = max(
+    !empty($lockoutInfo['locked']) ? (int) $lockoutInfo['retry_after'] : 0,
+    $ipBlockNow['blocked'] ? (int) $ipBlockNow['retry_after'] : 0
+);
+// The countdown replaces the fixed "try again in 15 s" / "try again later" text.
+if ($lockoutWait > 0 && ($error_message === ($lockout['reason'] ?? null) || $error_message === $ipBlockedMsg)) {
+    $error_message = '';
+}
 ?>
 
 <!DOCTYPE html>
@@ -104,10 +115,9 @@ require __DIR__ . '/includes/views/head.php';
                         </div>
                     <?php endif; ?>
 
-                    <div id="lockout-countdown" class="lockout-countdown" hidden
-                         data-locked="<?= !empty($lockoutInfo['locked']) ? 'true' : 'false' ?>"
-                         data-retry-after="<?= (int)($lockoutInfo['retry_after'] ?? 0) ?>">
-                        <i data-lucide="shield-alert"></i> <span class="u-text-required" id="lockout-timer-text"></span>
+                    <div id="lockout-countdown" class="lockout-countdown" role="status" aria-live="polite" hidden
+                         data-retry-after="<?= $lockoutWait ?>">
+                        <i data-lucide="shield-alert"></i> <span id="lockout-timer-text"></span>
                     </div>
                     <button type="submit" class="btn btn-primary btn-block login-submit" id="login-submit">
                         Sign In
