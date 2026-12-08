@@ -263,7 +263,7 @@ require_once __DIR__ . '/includes/views/header.php';
                     <h3 class="card__title">Recent Purchase Orders</h3>
                     <p class="card__subtitle">Latest campus pickup transactions</p>
                 </div>
-                <div style="display: flex; gap: 8px;">
+                <div class="overview-div-display-gap">
                     <a href="orders.php?status=pending" class="btn btn--outline btn--sm">Pending (<?= $status_counts['pending'] ?>)</a>
                     <a href="orders.php" class="btn btn--secondary btn--sm">View All Orders</a>
                 </div>
@@ -279,7 +279,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             <th>Amount</th>
                             <th>Status</th>
                             <th>Date</th>
-                            <th style="text-align: right; min-width: 170px;">Fulfillment Action</th>
+                            <th class="overview-th-text-align-min-width">Fulfillment Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -324,7 +324,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                         <span title="<?= e($ord['created_at']) ?>"><?= time_ago($ord['created_at']) ?></span>
                                     </td>
                                     <td class="u-text-right">
-                                        <div style="display: inline-flex; gap: 6px; align-items: center;">
+                                        <div class="overview-div-display-gap-2">
                                             <!-- 1-Click Quick Advance Action Button -->
                                             <?php if ($next_btn): ?>
                                                 <form class="u-inline" method="POST" action="overview.php">
@@ -358,7 +358,7 @@ require_once __DIR__ . '/includes/views/header.php';
                     <h3 class="card__title">Low Stock Inventory Alerts</h3>
                     <p class="card__subtitle">Items at or below restocking threshold</p>
                 </div>
-                <div style="display: flex; gap: 8px;">
+                <div class="overview-div-display-gap">
                     <a href="products.php?action=create" class="btn btn--primary btn--sm">+ Add Product</a>
                     <a href="products.php" class="btn btn--secondary btn--sm">Manage Catalog</a>
                 </div>
@@ -372,7 +372,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             <th>Category</th>
                             <th>Stock Left</th>
                             <th>Threshold</th>
-                            <th style="text-align: right; min-width: 160px;">Inventory Actions</th>
+                            <th class="overview-th-text-align-min-width-2">Inventory Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -387,7 +387,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                 <?php $is_out = ((int)$item['stock_quantity'] === 0); ?>
                                 <tr>
                                     <td>
-                                        <a href="products.php?action=edit&id=<?= (int)$item['id'] ?>" style="font-weight: 600;">
+                                        <a class="u-font-semibold" href="products.php?action=edit&id=<?= (int)$item['id'] ?>">
                                             <?= e($item['name']) ?>
                                         </a>
                                         <div class="u-hint-xs">
@@ -404,14 +404,14 @@ require_once __DIR__ . '/includes/views/header.php';
                                     </td>
                                     <td><?= (int)$item['low_stock_threshold'] ?> units</td>
                                     <td class="u-text-right">
-                                        <div style="display: inline-flex; gap: 6px; align-items: center;">
+                                        <div class="overview-div-display-gap-2">
                                             <!-- 1-Click Quick Restock Buttons -->
                                             <form class="u-inline" method="POST" action="overview.php">
                                                 <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                                 <input type="hidden" name="action" value="quick_restock">
                                                 <input type="hidden" name="product_id" value="<?= (int)$item['id'] ?>">
                                                 <input type="hidden" name="add_qty" value="10">
-                                                <button type="submit" class="btn btn--outline btn--sm" style="color: var(--color-primary); font-weight: 600;" title="Instantly add 10 units to inventory">
+                                                <button type="submit" class="btn btn--outline btn--sm overview-btn-color-font-weight" title="Instantly add 10 units to inventory">
                                                     +10 Units
                                                 </button>
                                             </form>
@@ -446,12 +446,10 @@ require_once __DIR__ . '/includes/views/header.php';
                         <span>CSU Main Campus</span>
                         <span><?= $campus_summary['Main']['orders'] ?> orders (<?= $main_pct ?>%)</span>
                     </div>
-                    <div class="progress-track">
-                        <div class="progress-fill progress-fill--main" style="width: <?= $main_pct ?>%;"></div>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <progress class="campus-progress campus-progress--main" value="<?= (float) $main_pct ?>" max="100" aria-label="Main campus share"></progress>
+                    <div class="overview-div-display-justify-content">
                         <span class="stat-card__meta">Revenue: <strong><?= format_currency($campus_summary['Main']['revenue']) ?></strong></span>
-                        <a href="orders.php?campus=Main" class="btn btn--outline btn--sm" style="padding: 3px 9px; font-size: 0.74rem;">Filter Main &rarr;</a>
+                        <a href="orders.php?campus=Main" class="btn btn--outline btn--sm overview-btn-padding-font-size">Filter Main &rarr;</a>
                     </div>
                 </div>
 
@@ -461,12 +459,10 @@ require_once __DIR__ . '/includes/views/header.php';
                         <span>CSU Cabadbaran Campus</span>
                         <span><?= $campus_summary['Cabadbaran']['orders'] ?> orders (<?= $cab_pct ?>%)</span>
                     </div>
-                    <div class="progress-track">
-                        <div class="progress-fill progress-fill--cabadbaran" style="width: <?= $cab_pct ?>%;"></div>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <progress class="campus-progress campus-progress--cabadbaran" value="<?= (float) $cab_pct ?>" max="100" aria-label="Cabadbaran campus share"></progress>
+                    <div class="overview-div-display-justify-content">
                         <span class="stat-card__meta">Revenue: <strong><?= format_currency($campus_summary['Cabadbaran']['revenue']) ?></strong></span>
-                        <a href="orders.php?campus=Cabadbaran" class="btn btn--outline btn--sm" style="padding: 3px 9px; font-size: 0.74rem;">Filter Cab &rarr;</a>
+                        <a href="orders.php?campus=Cabadbaran" class="btn btn--outline btn--sm overview-btn-padding-font-size">Filter Cab &rarr;</a>
                     </div>
                 </div>
             </div>
@@ -506,7 +502,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 <h3 class="card__title">Recent Activity</h3>
                 <a href="activity_log.php" class="btn btn--outline btn--sm">View Full Log</a>
             </div>
-            <div class="card__body" style="padding-top: 8px;">
+            <div class="card__body overview-card-body-padding-top">
                 <?php if (empty($recent_activities)): ?>
                     <?php render_empty_state('No activity yet', 'Admin actions such as edits and status changes will show here.'); ?>
                 <?php else: ?>

@@ -52,7 +52,7 @@ require __DIR__ . '/../includes/views/head.php';
                 <form action="login.php" method="POST" id="admin-login-form" novalidate data-validate-form>
                     <?= csrf_field() ?>
                     <!-- Honeypot -->
-                    <div style="display:none;" aria-hidden="true">
+                    <div class="u-hidden" aria-hidden="true">
                         <input type="text" name="website" tabindex="-1" autocomplete="off">
                     </div>
 

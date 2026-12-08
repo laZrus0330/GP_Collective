@@ -117,13 +117,13 @@ require_once __DIR__ . '/includes/views/header.php';
 
     <div class="stat-card">
         <span class="stat-card__title">Order Status Events</span>
-        <div class="stat-card__value" style="color: var(--color-info);"><?= $order_events ?></div>
+        <div class="stat-card__value activity-log-stat-card-value-color"><?= $order_events ?></div>
         <div class="stat-card__meta">Fulfillment and pickup progressions</div>
     </div>
 
     <div class="stat-card">
         <span class="stat-card__title">Inventory Events</span>
-        <div class="stat-card__value" style="color: var(--color-primary);"><?= $product_events ?></div>
+        <div class="stat-card__value activity-log-stat-card-value-color-2"><?= $product_events ?></div>
         <div class="stat-card__meta">Stock updates, creations, and archiving</div>
     </div>
 
@@ -142,7 +142,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 <input type="text" name="search" class="form-control" placeholder="Search audit details, administrator, or action..." value="<?= e($filter_search) ?>">
             </div>
 
-            <div style="min-width: 150px;">
+            <div class="activity-log-div-min-width">
                 <select name="target" class="form-select">
                     <option value="all">All Entity Types</option>
                     <option value="order" <?= $filter_target === 'order' ? 'selected' : '' ?>>Orders</option>
@@ -154,7 +154,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </select>
             </div>
 
-            <div style="min-width: 160px;">
+            <div class="activity-log-div-min-width-2">
                 <select name="admin_id" class="form-select">
                     <option value="0">All Staff Members</option>
                     <?php foreach ($admins_dropdown as $adm): ?>
@@ -194,12 +194,12 @@ require_once __DIR__ . '/includes/views/header.php';
         <table class="table">
             <thead>
                 <tr>
-                    <th style="width: 150px;">Timestamp</th>
-                    <th style="width: 160px;">Operator</th>
-                    <th style="width: 140px;">Action</th>
+                    <th class="activity-log-th-width">Timestamp</th>
+                    <th class="activity-log-th-width-2">Operator</th>
+                    <th class="activity-log-th-width-3">Action</th>
                     <th class="u-w-110px">Target</th>
                     <th>Audit Details</th>
-                    <th style="width: 110px; text-align: right;">IP Address</th>
+                    <th class="activity-log-th-width-text-align">IP Address</th>
                 </tr>
             </thead>
             <tbody>
@@ -225,7 +225,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
                             <td>
                                 <div><strong><?= e($l['username']) ?></strong></div>
-                                <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px;">
+                                <div class="activity-log-div-font-size-color">
                                     <?= role_badge($l['admin_role']) ?>
                                     <?= campus_badge($l['admin_campus']) ?>
                                 </div>
@@ -246,19 +246,19 @@ require_once __DIR__ . '/includes/views/header.php';
                                     if ($l['target_type'] === 'category') $link = 'categories.php?edit=' . (int)$l['target_id'];
                                     ?>
                                     <?php if ($link): ?>
-                                        <a href="<?= e($link) ?>" class="table-code" style="font-size: 0.8rem;">
+                                        <a href="<?= e($link) ?>" class="table-code activity-log-table-code-font-size">
                                             <?= e($label) ?>
                                         </a>
                                     <?php else: ?>
-                                        <span class="table-code" style="font-size: 0.8rem;"><?= e($label) ?></span>
+                                        <span class="table-code activity-log-table-code-font-size"><?= e($label) ?></span>
                                     <?php endif; ?>
                                 <?php else: ?>
-                                    <span style="color: var(--color-text-muted); font-size: 0.82rem;">System</span>
+                                    <span class="activity-log-span-color-font-size">System</span>
                                 <?php endif; ?>
                             </td>
 
                             <td>
-                                <div style="font-size: 0.88rem; line-height: 1.4; color: var(--color-text-main);">
+                                <div class="activity-log-div-font-size-line-height">
                                     <?= e($l['detail'] ?? '—') ?>
                                 </div>
                             </td>

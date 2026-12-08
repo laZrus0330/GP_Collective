@@ -81,11 +81,11 @@ if ($order_id > 0) {
     ?>
 
     <!-- ── Detail View Header & Action Bar ── -->
-    <div class="card no-print" style="margin-bottom: 20px;">
-        <div class="card__header" style="border-bottom: none;">
+    <div class="card no-print orders-card-margin-bottom">
+        <div class="card__header customers-card-header-border-bottom">
             <div>
-                <a href="orders.php" class="btn btn--outline btn--sm" style="margin-bottom: 8px;">&larr; Back to Orders</a>
-                <h2 style="font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <a href="orders.php" class="btn btn--outline btn--sm orders-btn-margin-bottom">&larr; Back to Orders</a>
+                <h2 class="orders-h2-font-size-font-weight">
                     <span>Order <?= e($order['order_number']) ?></span>
                     <?= order_status_badge($order['order_status']) ?>
                     <?= payment_status_badge($order['payment_status']) ?>
@@ -94,7 +94,7 @@ if ($order_id > 0) {
                     Placed on <?= format_datetime($order['created_at']) ?> (<?= time_ago($order['created_at']) ?>)
                 </p>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="admins-div-display-gap">
                 <button type="button" onclick="window.print()" class="btn btn--secondary btn--sm">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="6 9 6 2 18 2 18 9"></polyline>
@@ -192,10 +192,10 @@ if ($order_id > 0) {
                         </tbody>
                         <tfoot>
                             <tr>
-                                <td colspan="4" style="text-align: right; font-weight: 700; font-size: 1rem; border-top: 2px solid var(--color-border);">
+                                <td class="orders-td-text-align-font-weight" colspan="4">
                                     Total Amount Due:
                                 </td>
-                                <td style="text-align: right; font-weight: 800; font-size: 1.15rem; color: var(--color-csu-green); border-top: 2px solid var(--color-border);">
+                                <td class="orders-td-text-align-font-weight-2">
                                     <?= format_currency((float)$order['total_amount']) ?>
                                 </td>
                             </tr>
@@ -210,10 +210,10 @@ if ($order_id > 0) {
                     <h3 class="card__title">Customer & Pickup Information</h3>
                 </div>
                 <div class="card__body">
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                    <div class="order-pickup-grid">
                         <div>
                             <span class="stat-card__meta">Customer Name</span>
-                            <div style="font-weight: 700; font-size: 1rem; margin-top: 2px;">
+                            <div class="orders-div-font-weight-font-size">
                                 <?= e($order['customer_name']) ?>
                             </div>
                             <div class="u-mt-4px">
@@ -224,23 +224,23 @@ if ($order_id > 0) {
 
                         <div>
                             <span class="stat-card__meta">ID Number</span>
-                            <div style="font-weight: 600; margin-top: 2px;">
+                            <div class="orders-div-font-weight-margin-top">
                                 <?= e($order['student_id']) ?>
                             </div>
-                            <span class="stat-card__meta" style="margin-top: 8px; display: block;">Department / Program</span>
-                            <div style="font-weight: 500; font-size: 0.88rem;">
+                            <span class="stat-card__meta orders-stat-card-meta-margin-top-display">Department / Program</span>
+                            <div class="orders-div-font-weight-font-size-2">
                                 <?= e($order['department'] ?? $order['course'] ?? 'General Campus') ?>
                             </div>
                         </div>
 
                         <div>
                             <span class="stat-card__meta">Official CSU Email</span>
-                            <div style="margin-top: 2px; font-weight: 500;">
+                            <div class="orders-div-margin-top-font-weight">
                                 <a href="mailto:<?= e($order['customer_email']) ?>"><?= e($order['customer_email']) ?></a>
                             </div>
 
-                            <span class="stat-card__meta" style="margin-top: 8px; display: block;">Pickup Contact Phone</span>
-                            <div style="font-weight: 600; color: var(--color-primary);">
+                            <span class="stat-card__meta orders-stat-card-meta-margin-top-display">Pickup Contact Phone</span>
+                            <div class="orders-div-font-weight-color">
                                 <?php
                                 if (!empty($order['phone_encrypted'])) {
                                     $decrypted_phone = decrypt_sensitive_data(
@@ -261,16 +261,16 @@ if ($order_id > 0) {
                             <div class="u-mt-4px">
                                 <?= campus_badge($order['pickup_campus']) ?>
                             </div>
-                            <p style="font-size: 0.8rem; color: var(--color-text-muted); margin-top: 6px;">
+                            <p class="orders-p-font-size-color">
                                 Campus bookstore / Student Council office pickup counter.
                             </p>
                         </div>
                     </div>
 
                     <?php if (!empty($order['notes'])): ?>
-                        <div style="margin-top: 20px; padding: 14px; background-color: var(--color-bg-subtle); border-radius: var(--radius-md); border-left: 4px solid var(--color-csu-gold);">
-                            <span class="stat-card__title" style="display: block; margin-bottom: 4px;">Pickup Notes & Log</span>
-                            <div style="font-size: 0.88rem; white-space: pre-wrap; color: var(--color-text-main);"><?= e($order['notes']) ?></div>
+                        <div class="orders-div-margin-top-padding">
+                            <span class="stat-card__title orders-stat-card-title-display-margin-bottom">Pickup Notes & Log</span>
+                            <div class="orders-div-font-size-white-space"><?= e($order['notes']) ?></div>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -284,12 +284,12 @@ if ($order_id > 0) {
                     <h3 class="card__title">Order Control & Actions</h3>
                 </div>
                 <div class="card__body">
-                    <div style="margin-bottom: 18px;">
+                    <div class="orders-div-margin-bottom">
                         <span class="stat-card__meta">Payment Method</span>
-                        <div style="font-weight: 700; font-size: 0.95rem; margin-top: 2px;">
+                        <div class="orders-div-font-weight-font-size-3">
                             <?= e($order['payment_method']) ?>
                         </div>
-                        <div style="margin-top: 6px;">
+                        <div class="orders-div-margin-top">
                             Payment Status: <?= payment_status_badge($order['payment_status']) ?>
                         </div>
                     </div>
@@ -332,11 +332,11 @@ if ($order_id > 0) {
                             </button>
                         </form>
                     <?php else: ?>
-                        <div style="padding: 14px; background-color: var(--color-bg-subtle); border-radius: var(--radius-md); text-align: center;">
+                        <div class="orders-div-padding-background-color">
                             <span class="badge <?= $order['order_status'] === 'completed' ? 'badge--success' : 'badge--danger' ?>">
                                 <?= ucwords(str_replace('_', ' ', $order['order_status'])) ?>
                             </span>
-                            <p style="font-size: 0.85rem; color: var(--color-text-muted); margin-top: 8px;">
+                            <p class="orders-p-font-size-color-2">
                                 This order is finished, so its status can no longer change.
                             </p>
                         </div>
@@ -441,7 +441,7 @@ require_once __DIR__ . '/includes/views/header.php';
 ?>
 
 <!-- ── Quick Status Pipeline Filter Chips ── -->
-<div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+<div class="orders-div-display-gap">
     <a href="orders.php" class="btn btn--sm <?= $filter_status === 'all' ? 'btn--primary' : 'btn--outline' ?>">
         All Orders (<?= array_sum($status_counts) ?>)
     </a>
@@ -472,7 +472,7 @@ require_once __DIR__ . '/includes/views/header.php';
             </div>
 
             <!-- Status Filter -->
-            <div style="min-width: 150px;">
+            <div class="activity-log-div-min-width">
                 <select name="status" class="form-select">
                     <option value="all">All Statuses</option>
                     <option value="pending" <?= $filter_status === 'pending' ? 'selected' : '' ?>>Pending</option>
@@ -495,7 +495,7 @@ require_once __DIR__ . '/includes/views/header.php';
             <?php endif; ?>
 
             <!-- Payment Filter -->
-            <div style="min-width: 130px;">
+            <div class="orders-div-min-width">
                 <select name="payment" class="form-select">
                     <option value="all">All Payments</option>
                     <option value="pending" <?= $filter_payment === 'pending' ? 'selected' : '' ?>>Pending</option>
@@ -582,7 +582,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             </td>
                             <td>
                                 <div><?= payment_status_badge($o['payment_status']) ?></div>
-                                <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px;">
+                                <div class="activity-log-div-font-size-color">
                                     <?= e($o['payment_method']) ?>
                                 </div>
                             </td>

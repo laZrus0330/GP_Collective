@@ -25,7 +25,7 @@ require __DIR__ . '/includes/views/head.php';
 
     <!-- ── Form panel ── -->
     <main class="auth-main">
-        <div class="auth-wrapper" style="max-width:520px;">
+        <div class="auth-wrapper index-modal-card-max-width">
 
             <div class="auth-logo">
                 <img src="assets/logo/gp-logo.png" alt="GP Collective Logo">
@@ -43,7 +43,7 @@ require __DIR__ . '/includes/views/head.php';
                 <form action="register.php" method="POST" id="register-form" novalidate data-validate-form>
                     <?= csrf_field() ?>
                     <!-- Honeypot for spam bots -->
-                    <div style="display:none;" aria-hidden="true">
+                    <div class="u-hidden" aria-hidden="true">
                         <input type="text" name="website" tabindex="-1" autocomplete="off">
                     </div>
 
@@ -67,7 +67,7 @@ require __DIR__ . '/includes/views/head.php';
 
                                 <!-- Middle Name (optional) -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-middle-name"><i data-lucide="user-2"></i> Middle Name <span style="color:var(--text-secondary);">optional</span></label>
+                                    <label class="form-label" for="reg-middle-name"><i data-lucide="user-2"></i> Middle Name <span class="register-span-color">optional</span></label>
                                     <div class="input-wrapper">
                                         <input type="text" name="middle_name" id="reg-middle-name" data-validate="name" data-label="Middle Name" class="form-control"
                                             placeholder="Del" maxlength="50"
@@ -89,7 +89,7 @@ require __DIR__ . '/includes/views/head.php';
 
                                 <!-- Name Extension -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-name-ext"><i data-lucide="pencil-line"></i> Name Extension <span style="color:var(--text-secondary);">optional</span></label>
+                                    <label class="form-label" for="reg-name-ext"><i data-lucide="pencil-line"></i> Name Extension <span class="register-span-color">optional</span></label>
                                     <div class="input-wrapper">
                                         <input type="text" name="name_ext" id="reg-name-ext" data-validate="name-ext" data-label="Name Extension" class="form-control"
                                             placeholder="Jr., Sr., I, II, III, IX, X" maxlength="10"
@@ -147,7 +147,7 @@ require __DIR__ . '/includes/views/head.php';
 
                                 <!-- Course -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-course"><i data-lucide="book-open"></i> Course / Program <span style="color:var(--text-secondary);">optional</span></label>
+                                    <label class="form-label" for="reg-course"><i data-lucide="book-open"></i> Course / Program <span class="register-span-color">optional</span></label>
                                     <div class="input-wrapper">
                                         <select name="course" id="reg-course" class="form-control">
                                             <option value="">-- Select your academic program --</option>
@@ -258,12 +258,12 @@ require __DIR__ . '/includes/views/head.php';
                                 <!-- Handwritten Review: Three security questions (§5) -->
                                 <div class="form-section-label">Security Questions</div>
                                 <?php $bank = get_question_bank(); $sq = is_array($security_questions ?? null) ? $security_questions : ['a'=>0,'b'=>0,'c'=>0]; ?>
-                                <div class="form-group" style="margin-top:0.75rem;">
+                                <div class="form-group register-form-group-margin-top">
                                     <label class="form-label" for="reg-security-questions"><i data-lucide="lock"></i> Choose three different questions from the bank <span class="u-text-required">*</span></label>
-                                    <small style="font-size:0.72rem;color:var(--text-secondary);display:block;margin:-0.15rem 0 0.35rem;">Answers are stored encrypted and shown only to you.</small>
-                                    <div style="display:grid;gap:0.65rem;">
+                                    <small class="register-small-font-size-color">Answers are stored encrypted and shown only to you.</small>
+                                    <div class="register-div-display-gap">
                                         <?php foreach (['a','b','c'] as $slot): ?>
-                                        <div class="form-group" style="margin-top:0.4rem;">
+                                        <div class="form-group register-form-group-margin-top-2">
                                             <label class="form-label" for="reg-security-q-<?= $slot ?>"><i data-lucide="help-circle"></i> Question <?= strtoupper($slot) ?> <span class="u-text-required">*</span></label>
                                             <select name="security_question_<?= $slot ?>" id="reg-security-q-<?= $slot ?>" class="form-control" required data-validate="question" data-label="Question" data-msg-required="Please choose a question.">
                                                 <option value="0">-- Select question --</option>
@@ -273,7 +273,7 @@ require __DIR__ . '/includes/views/head.php';
                                             </select>
                                             <?php field_error("reg-security-q-{$slot}", $slot === 'a' ? ($field_errors['security_questions'] ?? []) : []); ?>
                                         </div>
-                                        <div class="form-group" style="margin-top:0.4rem;">
+                                        <div class="form-group register-form-group-margin-top-2">
                                             <label class="form-label" for="reg-security-answer-<?= $slot ?>"><i data-lucide="message-square-lock"></i> Your Answer <span class="u-text-required">*</span></label>
                                             <input type="text" name="security_answer_<?= $slot ?>" id="reg-security-answer-<?= $slot ?>" class="form-control" placeholder="Answer" maxlength="50" required data-validate="answer" data-label="Answer"
                                                    value="<?= htmlspecialchars((string)($security_answers[$slot] ?? '')) ?>">
@@ -346,10 +346,10 @@ require __DIR__ . '/includes/views/head.php';
 
                     <!-- ── DPA 2012 Privacy Notice Consent ── -->
                     <div class="form-group u-mt-125">
-                        <label class="checkbox-label" for="reg-privacy-consent" style="display:flex;align-items:flex-start;gap:0.65rem;cursor:pointer;font-size:0.84rem;line-height:1.45;color:var(--text-primary);">
-                            <input type="checkbox" name="privacy_consent" id="reg-privacy-consent" data-validate="required" data-msg-required="You must agree to the Privacy Notice to register." value="1" <?php echo !empty($_POST['privacy_consent']) ? 'checked' : ''; ?> required style="margin-top:0.2rem;cursor:pointer;width:16px;height:16px;accent-color:var(--green-primary, #176B45);">
+                        <label class="checkbox-label register-checkbox-label-display-align-items" for="reg-privacy-consent">
+                            <input class="register-reg-privacy-consent-margin-top-cursor" type="checkbox" name="privacy_consent" id="reg-privacy-consent" data-validate="required" data-msg-required="You must agree to the Privacy Notice to register." value="1" <?php echo !empty($_POST['privacy_consent']) ? 'checked' : ''; ?> required>
                             <span>
-                                I have read, understood, and agree to the <a href="privacy.php" target="_blank" style="color:var(--green-primary, #176B45);font-weight:600;text-decoration:underline;">Caraga State University Data Privacy Notice</a>.
+                                I have read, understood, and agree to the <a class="register-a-color-font-weight" href="privacy.php" target="_blank">Caraga State University Data Privacy Notice</a>.
                             </span>
                         </label>
                         <?php field_error('reg-privacy-consent', $field_errors['privacy_consent'] ?? []); ?>

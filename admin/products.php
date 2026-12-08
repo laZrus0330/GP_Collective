@@ -69,12 +69,12 @@ if ($action_mode === 'create' || ($action_mode === 'edit' && $edit_id > 0)) {
     require_once __DIR__ . '/includes/views/header.php';
     ?>
 
-    <div style="max-width: 860px; margin: 0 auto;">
-        <div class="card" style="margin-bottom: 20px;">
+    <div class="products-div-max-width-margin">
+        <div class="card orders-card-margin-bottom">
             <div class="card__header">
                 <div>
-                    <a href="products.php" class="btn btn--outline btn--sm" style="margin-bottom: 8px;">&larr; Back to Catalog</a>
-                    <h2 class="card__title" style="font-size: 1.3rem;">
+                    <a href="products.php" class="btn btn--outline btn--sm orders-btn-margin-bottom">&larr; Back to Catalog</a>
+                    <h2 class="card__title products-card-title-font-size">
                         <?= $is_edit ? 'Edit Merchandise: ' . e($orig_name) : 'Create New Merchandise Item' ?>
                     </h2>
                 </div>
@@ -94,7 +94,7 @@ if ($action_mode === 'create' || ($action_mode === 'edit' && $edit_id > 0)) {
                         <?php field_error('name', $fe['name'] ?? []); ?>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+                    <div class="products-div-display-grid-template-columns">
                         <div class="form-group">
                             <label for="category_id" class="form-label">Category</label>
                             <select name="category_id" id="category_id" class="form-select">
@@ -117,7 +117,7 @@ if ($action_mode === 'create' || ($action_mode === 'edit' && $edit_id > 0)) {
                         </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;">
+                    <div class="products-div-display-grid-template-columns-2">
                         <div class="form-group">
                             <label for="price" class="form-label">Unit Price (₱) <span class="u-text-danger">*</span></label>
                             <input type="number" step="0.01" min="0.01" name="price" id="price" class="form-control" required data-validate="positive" data-label="Price" data-msg-required="Enter a price above 0." data-msg-invalid="Enter a price above 0." placeholder="0.00" value="<?= e(isset($product['price']) ? (string)$product['price'] : '') ?>">
@@ -145,10 +145,10 @@ if ($action_mode === 'create' || ($action_mode === 'edit' && $edit_id > 0)) {
                     <div class="form-group">
                         <label for="product_image" class="form-label">Product Image</label>
                         <?php if (!empty($product['image_path'])): ?>
-                            <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 12px; padding: 10px; background-color: var(--color-bg-subtle); border-radius: var(--radius-md);">
-                                <img src="../<?= e($product['image_path']) ?>" alt="<?= e($product['name']) ?>" style="width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
+                            <div class="products-div-display-align-items">
+                                <img class="products-img-width-height" src="../<?= e($product['image_path']) ?>" alt="<?= e($product['name']) ?>">
                                 <div>
-                                    <span style="font-size: 0.82rem; font-weight: 600; color: var(--color-text-main); display: block;">Current Image Asset</span>
+                                    <span class="products-span-font-size-font-weight">Current Image Asset</span>
                                     <span class="u-hint-xs"><?= e($product['image_path']) ?></span>
                                 </div>
                             </div>
@@ -159,15 +159,15 @@ if ($action_mode === 'create' || ($action_mode === 'edit' && $edit_id > 0)) {
                     </div>
 
                     <!-- Visibility Toggle -->
-                    <div class="form-group" style="margin-top: 24px;">
-                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-                            <input type="checkbox" name="is_active" value="1" <?= (!isset($product) || (int)($product['is_active'] ?? 1) === 1) ? 'checked' : '' ?> style="width: 18px; height: 18px;">
-                            <span style="font-weight: 600; font-size: 0.9rem;">Publish Product to Student Storefront</span>
+                    <div class="form-group products-form-group-margin-top">
+                        <label class="products-label-display-align-items">
+                            <input class="products-input-width-height" type="checkbox" name="is_active" value="1" <?= (!isset($product) || (int)($product['is_active'] ?? 1) === 1) ? 'checked' : '' ?>>
+                            <span class="products-span-font-weight-font-size">Publish Product to Student Storefront</span>
                         </label>
-                        <div class="form-hint" style="margin-left: 28px;">If unchecked, this product remains hidden from buyers.</div>
+                        <div class="form-hint products-form-hint-margin-left">If unchecked, this product remains hidden from buyers.</div>
                     </div>
 
-                    <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--color-border);">
+                    <div class="products-div-display-justify-content">
                         <a href="products.php" class="btn btn--outline">Cancel</a>
                         <button type="submit" class="btn btn--primary">
                             <?= $is_edit ? 'Save Changes' : 'Create Product' ?>
@@ -287,9 +287,9 @@ require_once __DIR__ . '/includes/views/header.php';
 ?>
 
 <!-- ── Top Action & Tabs Bar ── -->
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
+<div class="products-div-display-justify-content-2">
     <!-- Quick Filter Tabs -->
-    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <div class="products-div-display-gap">
         <a href="products.php?filter=active" class="btn btn--sm <?= $filter_view === 'active' ? 'btn--primary' : 'btn--outline' ?>">
             Active Catalog (<?= $tab_counts['active'] ?>)
         </a>
@@ -327,7 +327,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 <input type="text" name="search" class="form-control" placeholder="Search product name or keyword..." value="<?= e($filter_search) ?>">
             </div>
 
-            <div style="min-width: 170px;">
+            <div class="products-div-min-width">
                 <select name="category" class="form-select">
                     <option value="0">All Categories</option>
                     <?php foreach ($categories as $c): ?>
@@ -338,7 +338,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </select>
             </div>
 
-            <div style="min-width: 150px;">
+            <div class="activity-log-div-min-width">
                 <select name="campus" class="form-select">
                     <option value="all">All Campuses</option>
                     <option value="Both" <?= $filter_campus === 'Both' ? 'selected' : '' ?>>Both Campuses</option>
@@ -376,7 +376,7 @@ require_once __DIR__ . '/includes/views/header.php';
         <table class="table">
             <thead>
                 <tr>
-                    <th style="width: 60px;">Image</th>
+                    <th class="products-th-width">Image</th>
                     <th>Product Details</th>
                     <th>Category</th>
                     <th>Campus</th>
@@ -417,12 +417,12 @@ require_once __DIR__ . '/includes/views/header.php';
                         $is_arch   = (int)$p['is_archived'] === 1;
                         $is_active = (int)$p['is_active'] === 1;
                         ?>
-                        <tr style="<?= $is_arch ? 'opacity: 0.65; background-color: var(--color-bg-subtle);' : '' ?>">
+                        <tr class="<?= $is_arch ? 'row-inactive' : '' ?>">
                             <td>
                                 <?php if (!empty($p['image_path'])): ?>
-                                    <img src="../<?= e($p['image_path']) ?>" alt="<?= e($p['name']) ?>" style="width: 44px; height: 44px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--color-border); display: block;" onerror="this.src='../assets/products/placeholder.png';">
+                                    <img class="products-img-width-height-2" src="../<?= e($p['image_path']) ?>" alt="<?= e($p['name']) ?>" onerror="this.src='../assets/products/placeholder.png';">
                                 <?php else: ?>
-                                    <div style="width: 44px; height: 44px; background-color: var(--color-bg-subtle); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: var(--color-text-muted); border: 1px solid var(--color-border);">
+                                    <div class="products-div-width-height">
                                         No img
                                     </div>
                                 <?php endif; ?>
@@ -432,7 +432,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                 <div>
                                     <strong><?= e($p['name']) ?></strong>
                                     <?php if ($is_arch): ?>
-                                        <span class="badge badge--danger" style="font-size: 0.65rem; margin-left: 4px;">Archived</span>
+                                        <span class="badge badge--danger admins-badge-font-size-margin-left">Archived</span>
                                     <?php endif; ?>
                                 </div>
                                 <div class="table-code u-hint-xs">
@@ -450,25 +450,25 @@ require_once __DIR__ . '/includes/views/header.php';
 
                             <td>
                                 <!-- Quick Stock Edit -->
-                                <form method="POST" action="products.php" style="display: flex; align-items: center; gap: 6px;">
+                                <form class="products-form-display-align-items" method="POST" action="products.php">
                                     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                     <input type="hidden" name="action" value="quick_stock_adjust">
                                     <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
 
-                                    <input type="number" min="0" name="new_stock" value="<?= $stock ?>" class="form-control" style="width: 72px; padding: 4px 6px; font-size: 0.82rem; text-align: center;">
+                                    <input type="number" min="0" name="new_stock" value="<?= $stock ?>" class="form-control products-form-control-width-padding">
 
-                                    <button type="submit" class="btn btn--outline btn--sm" style="padding: 4px 8px;" title="Save stock quantity">
+                                    <button type="submit" class="btn btn--outline btn--sm products-btn-padding" title="Save stock quantity">
                                         ✓
                                     </button>
                                 </form>
 
                                 <div class="u-mt-4px">
                                     <?php if ($stock === 0): ?>
-                                        <span class="badge badge--danger" style="font-size: 0.7rem;">Out of Stock</span>
+                                        <span class="badge badge--danger products-badge-font-size">Out of Stock</span>
                                     <?php elseif ($stock <= $threshold): ?>
-                                        <span class="badge badge--warning" style="font-size: 0.7rem;">Low (Limit: <?= $threshold ?>)</span>
+                                        <span class="badge badge--warning products-badge-font-size">Low (Limit: <?= $threshold ?>)</span>
                                     <?php else: ?>
-                                        <span class="badge badge--success" style="font-size: 0.7rem;">Healthy</span>
+                                        <span class="badge badge--success products-badge-font-size">Healthy</span>
                                     <?php endif; ?>
                                 </div>
                             </td>
@@ -480,11 +480,11 @@ require_once __DIR__ . '/includes/views/header.php';
                                     <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
 
                                     <?php if ($is_active): ?>
-                                        <button type="submit" class="badge badge--success" style="border: none; cursor: pointer;" title="Click to hide from store">
+                                        <button type="submit" class="badge badge--success products-badge-border-cursor" title="Click to hide from store">
                                             ● Visible
                                         </button>
                                     <?php else: ?>
-                                        <button type="submit" class="badge badge--neutral" style="border: none; cursor: pointer;" title="Click to show on store">
+                                        <button type="submit" class="badge badge--neutral products-badge-border-cursor" title="Click to show on store">
                                             Hidden
                                         </button>
                                     <?php endif; ?>
@@ -492,7 +492,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             </td>
 
                             <td class="u-text-right">
-                                <div style="display: inline-flex; gap: 6px; align-items: center;">
+                                <div class="overview-div-display-gap-2">
                                     <a href="products.php?action=edit&id=<?= (int)$p['id'] ?>" class="btn btn--outline btn--sm" title="Edit merchandise">
                                         Edit
                                     </a>

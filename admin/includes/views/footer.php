@@ -73,8 +73,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const closeBtn = flash.querySelector('.flash__close');
         if (closeBtn) {
             closeBtn.addEventListener('click', function () {
-                flash.style.opacity = '0';
-                flash.style.transform = 'translateY(-6px)';
+                flash.classList.add('flash--dismissing');
                 setTimeout(function () {
                     flash.remove();
                 }, 200);
@@ -87,9 +86,7 @@ document.addEventListener('DOMContentLoaded', function () {
             let timer = null;
             const hide = function () {
                 if (!flash.parentElement) return;
-                flash.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-                flash.style.opacity = '0';
-                flash.style.transform = 'translateY(-6px)';
+                flash.classList.add('flash--dismissing');
                 setTimeout(function () { flash.remove(); }, 300);
             };
             const start = function () { clearTimeout(timer); timer = setTimeout(hide, 5000); };

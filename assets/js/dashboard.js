@@ -19,7 +19,15 @@
             const c = d.cards;
             const set = (id, val, desc) => {
                 const el = document.getElementById('dash-' + id);
-                if (el) el.textContent = val;
+                if (el) {
+                    el.textContent = val;
+                    if (id === 'logins_failed') {
+                        el.classList.toggle('metric-danger', val > 10);
+                    }
+                    if (id === 'accounts_locked') {
+                        el.classList.toggle('metric-danger', val > 0);
+                    }
+                }
                 const dd = document.getElementById('dash-' + id + '-desc');
                 if (dd && desc) dd.textContent = desc;
             };
@@ -29,8 +37,7 @@
             set('otps_sent', c.otps_sent_24h, 'One-time passwords issued');
             set('otps_failed', c.otps_failed_24h, 'OTP entries rejected');
             set('alert_emails', c.alert_emails_sent_24h, 'Owners warned about attacks');
-            const accountsLockedEl = document.getElementById('dash-accounts_locked');
-            if (accountsLockedEl) accountsLockedEl.textContent = c.accounts_locked_now;
+            set('accounts_locked', c.accounts_locked_now);
         }
 
         if ($topIpsGrid && Array.isArray(d.top_ips_24h)) {
@@ -39,7 +46,7 @@
                 '<tr><td><code>' + esc(r.ip) + '</code></td><td>' + esc(r.fails_24h) + '</td><td>' +
                 (r.blocked ? '<span class="badge badge--danger">Blocked</span>' : '<span class="badge badge--neutral">—</span>') +
                 '</td></tr>').join('');
-            if (tbody) tbody.innerHTML = rows || '<tr><td colspan="3" style="padding:1rem;color:var(--color-text-muted);">No failures recorded.</td></tr>';
+            if (tbody) tbody.innerHTML = rows || '<tr><td class="monitoring-empty-cell" colspan="3">No failures recorded.</td></tr>';
         }
 
         if ($flagsGrid && Array.isArray(d.flags)) {
@@ -47,17 +54,17 @@
             const rows = d.flags.map(f =>
                 '<tr><td>' + esc(f.flag_type) + '</td><td><strong>' + esc(f.target) + '</strong></td>' +
                 '<td><span class="badge badge--' + esc(f.severity) + '">' + esc(f.severity) + '</span></td></tr>').join('');
-            if (tbody) tbody.innerHTML = rows || '<tr><td colspan="3" style="padding:1rem;color:var(--color-text-muted);">No flags written yet.</td></tr>';
+            if (tbody) tbody.innerHTML = rows || '<tr><td class="monitoring-empty-cell" colspan="3">No flags written yet.</td></tr>';
         }
 
         if ($recentEvents && Array.isArray(d.recent_events)) {
             const tbody = $recentEvents.querySelector('tbody') || $recentEvents;
             const rows = d.recent_events.slice(0, 50).map(ev =>
-                '<tr><td style="font-size:0.8rem;color:var(--color-text-muted);white-space:nowrap;">' + esc(ev.created_at) + '</td>' +
+                '<tr><td class="monitoring-event-time">' + esc(ev.created_at) + '</td>' +
                 '<td><span class="badge badge--' + esc(ev.severity || 'info') + '">' + esc(ev.severity || 'info') + '</span></td>' +
                 '<td>' + esc(ev.event_type) + '</td><td><strong>' + esc(ev.email || ev.actor_id || '') + '</strong></td>' +
-                '<td><code>' + esc(ev.ip_address) + '</code></td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.8rem;">' + esc(ev.details || '') + '</td></tr>').join('');
-            if (tbody) tbody.innerHTML = rows || '<tr><td colspan="6" style="padding:1rem;color:var(--color-text-muted);">No events.</td></tr>';
+                '<td><code>' + esc(ev.ip_address) + '</code></td><td class="monitoring-event-details">' + esc(ev.details || '') + '</td></tr>').join('');
+            if (tbody) tbody.innerHTML = rows || '<tr><td class="monitoring-empty-cell" colspan="6">No events.</td></tr>';
         }
     };
 

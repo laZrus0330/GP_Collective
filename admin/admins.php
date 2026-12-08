@@ -90,23 +90,23 @@ require_once __DIR__ . '/includes/views/header.php';
 
 <!-- ── Newly Created Invite Link Banner ── -->
 <?php if ($newly_created_token): ?>
-    <div class="card" style="margin-bottom: 24px; border: 2px solid var(--color-success); background: linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(5,150,105,0.03) 100%);">
-        <div class="card__body" style="padding: 20px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="display: inline-flex; width: 28px; height: 28px; background: var(--color-success); color: #fff; border-radius: 50%; align-items: center; justify-content: center; font-size: 14px;">
+    <div class="card admins-card-margin-bottom-border">
+        <div class="card__body admins-card-body-padding">
+            <div class="admins-div-display-align-items">
+                <div class="admins-div-display-align-items-2">
+                    <span class="admins-span-display-width">
                         ✓
                     </span>
-                    <strong style="font-size: 1.05rem; color: #065f46;">Moderator Invitation Link Created!</strong>
+                    <strong class="admins-strong-font-size-color">Moderator Invitation Link Created!</strong>
                 </div>
                 <span class="badge badge--success">Single-Use Token</span>
             </div>
-            <p style="font-size: 0.88rem; color: #047857; margin-bottom: 12px;">
+            <p class="admins-p-font-size-color">
                 Send this private onboarding link to the person via Messenger, Teams, or email. Once they register, the link will automatically expire.
             </p>
-            <div style="display: flex; gap: 10px; align-items: center;">
-                <input type="text" id="newlyCreatedInviteLink" class="form-control" readonly value="<?= e($base_invite_url . $newly_created_token) ?>" style="font-family: monospace; font-size: 0.88rem; background: #fff; font-weight: 600; color: #1e293b;">
-                <button type="button" class="btn btn--primary" onclick="copyInviteLink('newlyCreatedInviteLink', this)" style="white-space: nowrap;">
+            <div class="admins-div-display-gap">
+                <input type="text" id="newlyCreatedInviteLink" class="form-control admins-newlycreatedinvitelink-font-family-font-size" readonly value="<?= e($base_invite_url . $newly_created_token) ?>">
+                <button type="button" class="btn btn--primary admins-btn-white-space" onclick="copyInviteLink('newlyCreatedInviteLink', this)">
                     📋 Copy Link
                 </button>
             </div>
@@ -114,7 +114,7 @@ require_once __DIR__ . '/includes/views/header.php';
     </div>
 <?php endif; ?>
 
-<div style="display: grid; grid-template-columns: 1fr 380px; gap: 24px; align-items: start;">
+<div class="admins-div-display-grid-template-columns">
 
     <!-- ── Left Column: Directory & Invitations ── -->
     <div>
@@ -147,12 +147,12 @@ require_once __DIR__ . '/includes/views/header.php';
                             $is_self = ((int)$a['id'] === (int)$_SESSION['admin_id']);
                             $is_act  = (int)$a['is_active'] === 1;
                             ?>
-                            <tr style="<?= !$is_act ? 'opacity: 0.65; background-color: var(--color-bg-subtle);' : '' ?>">
+                            <tr class="<?= !$is_act ? 'row-inactive' : '' ?>">
                                 <td>
                                     <div>
                                         <strong><?= e($a['full_name']) ?></strong>
                                         <?php if ($is_self): ?>
-                                            <span class="badge badge--primary" style="font-size: 0.65rem; margin-left: 4px;">You</span>
+                                            <span class="badge badge--primary admins-badge-font-size-margin-left">You</span>
                                         <?php endif; ?>
                                     </div>
                                     <div class="u-hint-sm">
@@ -180,7 +180,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                     <?php if (!empty($a['last_login'])): ?>
                                         <span title="<?= e($a['last_login']) ?>"><?= time_ago($a['last_login']) ?></span>
                                     <?php else: ?>
-                                        <span style="color: var(--color-text-muted); font-size: 0.82rem;">Never</span>
+                                        <span class="activity-log-span-color-font-size">Never</span>
                                     <?php endif; ?>
                                 </td>
 
@@ -192,13 +192,13 @@ require_once __DIR__ . '/includes/views/header.php';
 
                                         <!-- Deactivate / Activate Button (disabled for self) -->
                                         <?php if (!$is_self): ?>
-                                            <form method="POST" action="admins.php" style="display: inline;" data-confirm="<?= e($is_act ? "Deactivate {$a['username']}? They won't be able to sign in." : "Reactivate {$a['username']}? They will be able to sign in again.") ?>">
+                                            <form method="POST" action="admins.php" data-confirm="<?= e($is_act ? "Deactivate {$a['username']}? They won't be able to sign in." : "Reactivate {$a['username']}? They will be able to sign in again.") ?>">
                                                 <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                                 <input type="hidden" name="action" value="toggle_active">
                                                 <input type="hidden" name="admin_db_id" value="<?= (int)$a['id'] ?>">
 
                                                 <?php if ($is_act): ?>
-                                                    <button type="submit" class="btn btn--outline btn--sm u-text-danger" title="Deactivate account">
+                                                    <button type="submit" class="btn btn--outline btn--sm u-text-danger u-inline" title="Deactivate account">
                                                         Disable
                                                     </button>
                                                 <?php else: ?>
@@ -218,7 +218,7 @@ require_once __DIR__ . '/includes/views/header.php';
         </div>
 
         <!-- 2. Moderator Invitation Links -->
-        <div class="card" style="margin-top: 24px;">
+        <div class="card admins-div-margin-top-24px">
             <div class="card__header">
                 <div>
                     <h3 class="card__title">Moderator Invitation Links</h3>
@@ -255,10 +255,10 @@ require_once __DIR__ . '/includes/views/header.php';
                                 ?>
                                 <tr>
                                     <td>
-                                        <div style="font-weight: 600; font-size: 0.88rem;">
+                                        <div class="admins-div-font-weight-600">
                                             <?= !empty($inv['invited_email']) ? e($inv['invited_email']) : 'Open to Any CSU Staff' ?>
                                         </div>
-                                        <div style="font-family: monospace; font-size: 0.75rem; color: var(--color-text-muted);">
+                                        <div class="admins-div-font-family-monospace">
                                             <?= substr($inv['token'], 0, 16) ?>...
                                         </div>
                                         <input type="hidden" id="<?= $input_id ?>" value="<?= e($full_link) ?>">
@@ -266,7 +266,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
                                     <td>
                                         <?= campus_badge($inv['campus']) ?>
-                                        <span class="badge badge--warning" style="margin-left: 4px;">Moderator</span>
+                                        <span class="badge badge--warning admins-span-margin-left-4px">Moderator</span>
                                     </td>
 
                                     <td>
@@ -282,7 +282,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                     </td>
 
                                     <td>
-                                        <span style="font-size: 0.82rem; color: var(--color-text-muted);" title="<?= e($inv['expires_at']) ?>">
+                                        <span class="admins-span-font-size-0-82rem" title="<?= e($inv['expires_at']) ?>">
                                             <?= $is_pending ? 'in ' . time_ago($inv['expires_at']) : date('M d, Y', strtotime($inv['expires_at'])) ?>
                                         </span>
                                     </td>
@@ -302,7 +302,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                                     </button>
                                                 </form>
                                             <?php else: ?>
-                                                <span style="color: var(--color-text-muted); font-size: 0.8rem;">—</span>
+                                                <span class="admins-span-color-var-color-text-muted">—</span>
                                             <?php endif; ?>
                                         </div>
                                     </td>
@@ -339,9 +339,9 @@ require_once __DIR__ . '/includes/views/header.php';
                         <input type="hidden" name="action" value="update_admin">
                         <input type="hidden" name="admin_db_id" value="<?= (int)$admin_edit['id'] ?>">
 
-                        <div style="margin-bottom: 16px; padding: 12px; background-color: var(--color-bg-subtle); border-radius: var(--radius-md);">
-                            <div style="font-weight: 700; font-size: 0.95rem;"><?= e($admin_edit['username']) ?> (<?= e($admin_edit['admin_id']) ?>)</div>
-                            <div style="font-size: 0.8rem; color: var(--color-text-muted);"><?= e($admin_edit['email']) ?></div>
+                        <div class="admins-div-margin-bottom-16px">
+                            <div class="admins-div-font-weight-700"><?= e($admin_edit['username']) ?> (<?= e($admin_edit['admin_id']) ?>)</div>
+                            <div class="admins-div-font-size-0-8rem"><?= e($admin_edit['email']) ?></div>
                         </div>
 
                         <div class="form-group">
@@ -391,7 +391,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             <?php field_error('new_password', $reset_state['errors']['new_password'] ?? []); ?>
                         </div>
 
-                        <button type="submit" class="btn btn--outline" style="width: 100%; color: var(--color-warning);">
+                        <button type="submit" class="btn btn--outline admins-button-width-100">
                             Set New Password
                         </button>
                     </form>
@@ -400,7 +400,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
         <?php else: ?>
             <!-- 1. Generate Invite Link Card (Recommended Modern Flow) -->
-            <div class="card" id="invite-card" style="margin-bottom: 24px; border-top: 3px solid var(--color-primary);">
+            <div class="card admins-div-margin-bottom-24px" id="invite-card">
                 <div class="card__header">
                     <div>
                         <h3 class="card__title">Invite Moderator</h3>
@@ -422,7 +422,7 @@ require_once __DIR__ . '/includes/views/header.php';
                         </div>
 
                         <div class="form-group">
-                            <label for="inv_email" class="form-label">Designated Email <small style="color: var(--color-text-muted);">(Optional)</small></label>
+                            <label for="inv_email" class="form-label">Designated Email <small class="admins-small-color-var-color-text-muted">(Optional)</small></label>
                             <input type="email" name="invited_email" id="inv_email" class="form-control" data-validate="email" data-label="Email" placeholder="staff@example.com" value="<?= e($invite_state['old']['invited_email'] ?? '') ?>">
                             <?php field_error('inv_email', $invite_state['errors']['invited_email'] ?? []); ?>
                             <div class="form-hint">Leave blank to let anyone with the link use it.</div>
@@ -446,12 +446,12 @@ require_once __DIR__ . '/includes/views/header.php';
 
             <!-- 2. Manual Direct Admin Creation (Accordion / Collapsible) -->
             <details class="card u-mb-24px" <?= !empty($create_state['errors']) ? 'open' : '' ?>>
-                <summary style="padding: 16px 20px; font-weight: 700; cursor: pointer; color: var(--color-text); list-style: none; display: flex; justify-content: space-between; align-items: center;">
+                <summary class="admins-summary-padding-16px-20px">
                     <span>Direct Account Creation</span>
-                    <span style="font-size: 0.8rem; font-weight: 500; color: var(--color-text-muted);">Manual setup ▼</span>
+                    <span class="admins-span-font-size-0-8rem">Manual setup ▼</span>
                 </summary>
-                <div class="card__body" style="padding-top: 0;">
-                    <p style="font-size: 0.82rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                <div class="card__body admins-div-padding-top-0">
+                    <p class="admins-p-font-size-0-82rem">
                         Use this if you prefer to set up a username and initial password directly for a staff member.
                     </p>
                     <form method="POST" action="admins.php" novalidate data-validate-form>

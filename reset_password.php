@@ -23,7 +23,7 @@ require __DIR__ . '/includes/views/head.php';
     </aside>
 
     <main class="auth-main">
-        <div class="auth-wrapper" style="max-width:480px;">
+        <div class="auth-wrapper forgot-password-auth-wrapper-max-width">
 
             <div class="auth-logo">
                 <img src="assets/logo/gp-logo.png" alt="GP Collective Logo">
@@ -39,7 +39,7 @@ require __DIR__ . '/includes/views/head.php';
 
                 <form action="reset_password.php" method="POST" id="reset-form" novalidate data-validate-form>
                     <?= csrf_field() ?>
-                    <div style="display:none;" aria-hidden="true">
+                    <div class="u-hidden" aria-hidden="true">
                         <input type="text" name="website" tabindex="-1" autocomplete="off">
                     </div>
 
@@ -53,7 +53,7 @@ require __DIR__ . '/includes/views/head.php';
                             </button>
                         </div>
                         <?php field_error('reset-password', $field_errors['new_password'] ?? []); ?>
-                        <small style="display:block;margin-top:0.35rem;font-size:0.75rem;color:var(--text-secondary);">
+                        <small class="forgot-password-small-display-margin-top">
                             At least <?= PASSWORD_MIN_LENGTH ?> characters with uppercase, lowercase, number, and symbol. Recent passwords cannot be reused.
                         </small>
                     </div>

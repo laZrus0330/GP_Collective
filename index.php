@@ -68,12 +68,12 @@ require __DIR__ . '/includes/views/head.php';
                     <button type="button" class="user-pill-btn" aria-label="User profile">
                         <div class="user-avatar"><?php echo strtoupper(substr($student_name, 0, 1)); ?></div>
                         <span class="user-name"><?php echo htmlspecialchars(explode(' ', $student_name)[0]); ?></span>
-                        <i data-lucide="chevron-down" width="14" height="14" style="color:var(--green-dark);"></i>
+                        <i class="index-i-color" data-lucide="chevron-down" width="14" height="14"></i>
                     </button>
                     <div class="account-dropdown">
                         <div class="dropdown-header-info">
                             <p><?php echo htmlspecialchars($student_name); ?></p>
-                            <span class="campus-scope-pill" style="font-size:0.68rem;margin-top:0.25rem;display:inline-block;">
+                            <span class="campus-scope-pill index-campus-scope-pill-font-size-margin-top">
                                 CSU <?php echo htmlspecialchars($student_campus); ?> Campus
                             </span>
                         </div>
@@ -86,9 +86,9 @@ require __DIR__ . '/includes/views/head.php';
                     </div>
                 </div>
             <?php else: ?>
-                <div style="display:flex;gap:0.5rem;align-items:center;">
-                    <a href="login.php" class="btn btn-secondary" style="padding:0.45rem 1rem;font-size:0.85rem;">Log In</a>
-                    <a href="register.php" class="btn btn-primary" style="padding:0.45rem 1.1rem;font-size:0.85rem;">Register</a>
+                <div class="index-div-display-gap">
+                    <a href="login.php" class="btn btn-secondary index-btn-padding-font-size">Log In</a>
+                    <a href="register.php" class="btn btn-primary index-btn-padding-font-size-2">Register</a>
                 </div>
             <?php endif; ?>
         </div>
@@ -97,7 +97,7 @@ require __DIR__ . '/includes/views/head.php';
 </header>
 
 <?php if (!empty($_SESSION['flash'])): ?>
-    <div style="max-width: 1200px; margin: 1.25rem auto 0 auto; padding: 0 1.25rem;">
+    <div class="index-div-max-width-margin">
         <?php render_storefront_alerts(); ?>
     </div>
 <?php endif; ?>
@@ -143,16 +143,16 @@ require __DIR__ . '/includes/views/head.php';
         <div class="hero-visual-wrap">
             <div class="hero-card-showcase">
                 <div class="floating-badge badge-top">
-                    <i data-lucide="award" width="18" height="18" style="color:var(--gold-dark);"></i>
+                    <i class="index-i-color-2" data-lucide="award" width="18" height="18"></i>
                     <div>
-                        <div style="font-size:0.7rem;text-transform:uppercase;color:var(--text-secondary);">Quality Guaranteed</div>
+                        <div class="index-div-font-size-text-transform">Quality Guaranteed</div>
                         <div>Official CSU Gear</div>
                     </div>
                 </div>
 
                 <div class="hero-product-preview">
                     <span class="hero-prod-tag">Best Seller</span>
-                    <svg width="220" height="180" viewBox="0 0 200 160" style="margin:0 auto 0.5rem;display:block;">
+                    <svg class="index-svg-margin-display" width="220" height="180" viewBox="0 0 200 160">
                         <rect width="200" height="160" rx="14" fill="#F4F1E8"/>
                         <!-- Hoodie SVG Graphic -->
                         <path d="M60 40 Q100 25 140 40 L165 75 L145 90 L135 75 L135 140 L65 140 L65 75 L55 90 L35 75 Z" fill="#2D6B1F"/>
@@ -160,14 +160,14 @@ require __DIR__ . '/includes/views/head.php';
                         <text x="100" y="95" font-family="sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">GP</text>
                     </svg>
                     <div class="hero-prod-name">GP Classic Campus Hoodie</div>
-                    <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:0.4rem;">Heavyweight Cotton &bull; Forest Green</div>
+                    <div class="index-div-font-size-color">Heavyweight Cotton &bull; Forest Green</div>
                     <div class="hero-prod-price">₱750.00</div>
                 </div>
 
                 <div class="floating-badge badge-bottom">
-                    <i data-lucide="truck" width="18" height="18" style="color:var(--green);"></i>
+                    <i class="index-i-color-3" data-lucide="truck" width="18" height="18"></i>
                     <div>
-                        <div style="font-size:0.7rem;text-transform:uppercase;color:var(--text-secondary);">Convenient Pickup</div>
+                        <div class="index-div-font-size-text-transform">Convenient Pickup</div>
                         <div>On-Campus Fulfillment</div>
                     </div>
                 </div>
@@ -278,7 +278,7 @@ require __DIR__ . '/includes/views/head.php';
 </section>
 
 <!-- ── Featured Products Grid ── -->
-<section id="shop" class="section-wrapper" style="background:var(--white);border-top:1px solid var(--border-color);border-bottom:1px solid var(--border-color);">
+<section id="shop" class="section-wrapper index-shop-background-border-top">
     <div class="section-header-group">
         <span class="section-tag">Popular Items</span>
         <h2 class="section-title">Featured Products</h2>
@@ -626,8 +626,8 @@ require __DIR__ . '/includes/views/head.php';
 <!-- ── Student Essentials Section ── -->
 <section id="essentials" class="section-wrapper">
     <div class="essentials-banner">
-        <div style="text-align:center;max-width:620px;margin:0 auto;">
-            <span class="section-tag" style="background:#EAF5E8;color:var(--green-dark);">Campus Life</span>
+        <div class="index-div-text-align-max-width">
+            <span class="section-tag index-section-tag-background-color">Campus Life</span>
             <h2 class="section-title">Everything You Need for Campus Life</h2>
             <p class="section-subtitle">
                 From early morning lectures to late-night study sessions — stay equipped with quality gear built specifically for student convenience.
@@ -728,9 +728,9 @@ require __DIR__ . '/includes/views/head.php';
     <div class="drawer-footer">
         <div class="subtotal-row">
             <span>Subtotal:</span>
-            <span id="cart-subtotal-val" style="color:var(--green-dark);">₱0.00</span>
+            <span class="index-i-color" id="cart-subtotal-val">₱0.00</span>
         </div>
-        <p style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:1rem;">
+        <p class="index-p-font-size-color">
             * Campus fulfillment pickup available at your registered CSU campus.
         </p>
         <?php if ($is_logged_in): ?>
@@ -745,17 +745,17 @@ require __DIR__ . '/includes/views/head.php';
 <div class="modal-overlay" id="quick-view-modal">
     <div class="modal-card">
         <button type="button" class="close-modal-btn" onclick="closeQuickView()">&times;</button>
-        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center;">
-            <div style="flex:1;min-width:200px;background:var(--bg-subtle);border-radius:14px;padding:2rem;text-align:center;">
-                <i data-lucide="shopping-bag" width="60" height="60" style="color:var(--green);"></i>
+        <div class="index-div-display-gap-2">
+            <div class="index-div-flex-min-width">
+                <i class="index-i-color-3" data-lucide="shopping-bag" width="60" height="60"></i>
             </div>
-            <div style="flex:1.5;min-width:240px;">
+            <div class="index-div-flex-min-width-2">
                 <span id="qv-category" class="product-category-lbl">CATEGORY</span>
-                <h2 id="qv-title" class="product-title" style="font-size:1.5rem;margin:0.25rem 0 0.5rem;">Product Name</h2>
-                <div id="qv-price" class="product-price" style="font-size:1.35rem;margin-bottom:0.85rem;">₱0.00</div>
-                <p id="qv-desc" style="font-size:0.88rem;color:var(--text-secondary);line-height:1.5;margin-bottom:1.25rem;"></p>
-                <div style="display:flex;gap:0.75rem;">
-                    <button type="button" id="qv-add-btn" class="btn btn-primary" style="flex:1;">
+                <h2 id="qv-title" class="product-title index-qv-title-font-size-margin">Product Name</h2>
+                <div id="qv-price" class="product-price index-qv-price-font-size-margin-bottom">₱0.00</div>
+                <p class="index-qv-desc-font-size-color" id="qv-desc"></p>
+                <div class="index-div-display-gap-3">
+                    <button type="button" id="qv-add-btn" class="btn btn-primary index-qv-add-btn-flex">
                         <i data-lucide="shopping-bag" width="16" height="16"></i> Add to Cart
                     </button>
                 </div>
@@ -766,14 +766,14 @@ require __DIR__ . '/includes/views/head.php';
 
 <!-- ── Live Search Modal ── -->
 <div class="modal-overlay" id="search-modal">
-    <div class="modal-card" style="max-width:520px;">
+    <div class="modal-card index-modal-card-max-width">
         <button type="button" class="close-modal-btn" onclick="closeSearchModal()">&times;</button>
-        <h3 style="font-family:var(--font-display);font-size:1.2rem;margin-bottom:1rem;">Search Campus Store</h3>
+        <h3 class="index-h3-font-family-font-size">Search Campus Store</h3>
         <div class="input-wrapper u-mb-1">
             <input type="text" id="search-input" class="form-control" placeholder="Search hoodies, notebooks, lanyards..." oninput="handleLiveSearch()">
         </div>
-        <div id="search-results-list" style="max-height:300px;overflow-y:auto;">
-            <p style="color:var(--text-secondary);font-size:0.85rem;">Start typing to search campus products...</p>
+        <div class="index-search-results-list-max-height-overflow-y" id="search-results-list">
+            <p class="script-p-color-font-size">Start typing to search campus products...</p>
         </div>
     </div>
 </div>
@@ -784,7 +784,7 @@ require __DIR__ . '/includes/views/head.php';
         <!-- Brand Column -->
         <div>
             <img src="assets/logo/gp-logo.png" alt="GP Collective Logo" class="footer-brand-logo">
-            <div style="font-family:var(--font-display);font-size:1.2rem;font-weight:800;color:var(--white);margin-bottom:0.25rem;">
+            <div class="index-div-font-family-font-size">
                 GP Campus Merch &amp; Essentials
             </div>
             <p class="footer-brand-desc">
@@ -834,7 +834,7 @@ require __DIR__ . '/includes/views/head.php';
 
     <div class="footer-bottom">
         <div>&copy; <?php echo date('Y'); ?> GP Campus Merch &amp; Essentials. Caraga State University. All rights reserved.</div>
-        <div style="display:flex;gap:1rem;">
+        <div class="index-div-display-gap-4">
             <span>Official Student Store</span> &bull; <span>Privacy Policy</span> &bull; <span>Terms of Service</span>
         </div>
     </div>

@@ -643,14 +643,15 @@ function deny_admin_access(PDO $pdo, string $actorType, ?int $actorId, ?string $
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
+<link rel="stylesheet" href="<?= e(APP_BASE_URL . '/assets/css/ui.css') ?>">
 <title>Access denied — GP Collective</title>
 </head>
-<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#EEF2EF;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1D2A23;">
-  <main style="max-width:420px;margin:24px;padding:36px 32px;background:#fff;border:1px solid #DCE4DE;border-top:4px solid #B42318;border-radius:14px;text-align:center;">
-    <p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#B42318;">Error 403</p>
-    <h1 style="margin:0 0 12px;font-size:26px;color:#0B3B2A;">Access denied</h1>
-    <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#3E4C44;"><?= e($message) ?></p>
-    <a href="<?= e($back) ?>" style="display:inline-block;padding:12px 24px;background:#0B3B2A;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;"><?= e($backLabel) ?></a>
+<body class="access-denied-page">
+  <main class="access-denied-card">
+    <p class="access-denied-label">Error 403</p>
+    <h1 class="access-denied-title">Access denied</h1>
+    <p class="access-denied-message"><?= e($message) ?></p>
+    <a class="access-denied-link" href="<?= e($back) ?>"><?= e($backLabel) ?></a>
   </main>
 </body>
 </html>

@@ -10,7 +10,7 @@ require_once __DIR__ . '/includes/views/header.php';
     </div>
 </div>
 
-<div style="max-width: 600px; margin: 0 auto 3rem auto;">
+<div class="change-password-div-max-width-margin">
     <?php render_flash_message('danger', $error_message ?? ''); ?>
 
     <div class="card">
@@ -36,9 +36,9 @@ require_once __DIR__ . '/includes/views/header.php';
                     <?php field_error('new_password', $field_errors['new_password'] ?? []); ?>
                 </div>
 
-                <div style="background:var(--color-bg-secondary, #f8fafc); border:1px solid var(--color-border, #e2e8f0); border-radius:6px; padding:0.85rem 1rem; margin-bottom:1.25rem; font-size:0.8rem; color:var(--color-text-muted, #64748b);">
-                    <strong style="display:block; margin-bottom:0.35rem; color:var(--color-text, #1e293b);">Password Complexity Policy:</strong>
-                    <ul style="margin:0; padding-left:1.2rem; line-height:1.5;">
+                <div class="change-password-div-background-border">
+                    <strong class="change-password-strong-display-margin-bottom">Password Complexity Policy:</strong>
+                    <ul class="change-password-ul-margin-padding-left">
                         <li>At least <?= PASSWORD_MIN_LENGTH ?> characters in length</li>
                         <li>At least one uppercase and one lowercase letter</li>
                         <li>At least one numeric digit (0-9)</li>
@@ -47,17 +47,17 @@ require_once __DIR__ . '/includes/views/header.php';
                     </ul>
                 </div>
 
-                <div class="form-group" style="margin-bottom: 1.5rem;">
+                <div class="form-group change-password-form-group-margin-bottom">
                     <label class="form-label" for="confirm_password">Confirm New Password <span class="u-text-required">*</span></label>
                     <input type="password" id="confirm_password" name="confirm_password" data-validate="match" data-match="new_password" data-msg-required="Please re-enter your new password." required minlength="<?= PASSWORD_MIN_LENGTH ?>"
                            class="form-control" placeholder="Re-type new password exactly">
                     <?php field_error('confirm_password', $field_errors['confirm_password'] ?? []); ?>
                 </div>
 
-                <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+                <div class="change-password-div-display-justify-content">
                     <a href="overview.php" class="btn btn--secondary">Cancel</a>
                     <button type="submit" class="btn btn--primary">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
+                        <svg class="change-password-svg-margin-right" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
                         <span>Update Password</span>

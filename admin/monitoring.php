@@ -226,12 +226,12 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── KPI Stats Grid (§13.2 #1) ── -->
-<div id="dash-stats-grid" class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 1.75rem;">
+<div id="dash-stats-grid" class="stats-grid monitoring-stats-grid">
     <!-- Successful Logins -->
     <div class="stat-card">
         <div class="stat-card__header">
             <span class="stat-card__title">Successful Sign-Ins (24h)</span>
-            <div class="stat-card__icon" style="color:var(--color-success,#15803d);background:rgba(21,128,61,0.1);">
+            <div class="stat-card__icon monitoring-stat-card-icon-color-background">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                     <circle cx="9" cy="7" r="4"></circle>
@@ -247,7 +247,7 @@ require_once __DIR__ . '/includes/views/header.php';
     <div class="stat-card">
         <div class="stat-card__header">
             <span class="stat-card__title">Failed Logins (24h)</span>
-            <div class="stat-card__icon" style="color:var(--color-warning,#d97706);background:rgba(217,119,6,0.1);">
+            <div class="stat-card__icon monitoring-stat-card-icon-color-background-2">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="10"></circle>
                     <line x1="15" y1="9" x2="9" y2="15"></line>
@@ -255,7 +255,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </svg>
             </div>
         </div>
-        <div class="stat-card__value" id="dash-logins_failed" style="color:<?= $stats['logins_failed'] > 10 ? 'var(--color-danger,#b91c1c)' : 'inherit' ?>;">
+        <div class="stat-card__value <?= $stats['logins_failed'] > 10 ? 'metric-danger' : '' ?>" id="dash-logins_failed">
             <?= number_format($stats['logins_failed']) ?>
         </div>
         <div class="stat-card__desc">Password or OTP challenge mismatches</div>
@@ -272,7 +272,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </svg>
             </div>
         </div>
-        <div class="stat-card__value" style="color:<?= $stats['active_lockouts'] > 0 ? 'var(--color-danger,#b91c1c)' : 'inherit' ?>;">
+        <div class="stat-card__value <?= $stats['active_lockouts'] > 0 ? 'metric-danger' : '' ?>">
             <?= number_format($stats['active_lockouts']) ?>
         </div>
         <div class="stat-card__desc">Accounts currently frozen by shield</div>
@@ -282,7 +282,7 @@ require_once __DIR__ . '/includes/views/header.php';
     <div class="stat-card">
         <div class="stat-card__header">
             <span class="stat-card__title">Security Incidents (24h)</span>
-            <div class="stat-card__icon" style="color:#6366f1;background:rgba(99,102,241,0.1);">
+            <div class="stat-card__icon monitoring-stat-card-icon-color-background-3">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
                     <line x1="12" y1="9" x2="12" y2="13"></line>
@@ -302,7 +302,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
             </div>
         </div>
-        <div class="stat-card__value" id="dash-accounts_locked" style="color:<?= $stats['active_lockouts'] > 0 ? 'var(--color-danger,#b91c1c)' : 'inherit' ?>;"><?= number_format($stats['active_lockouts']) ?></div>
+        <div class="stat-card__value <?= $stats['active_lockouts'] > 0 ? 'metric-danger' : '' ?>" id="dash-accounts_locked"><?= number_format($stats['active_lockouts']) ?></div>
         <div class="stat-card__desc">Fresh tier events in the last 10 minutes</div>
     </div>
 
@@ -322,7 +322,7 @@ require_once __DIR__ . '/includes/views/header.php';
     <div class="stat-card">
         <div class="stat-card__header">
             <span class="stat-card__title">OTPs Sent (24h)</span>
-            <div class="stat-card__icon" style="color:#6366f1;background:rgba(99,102,241,0.1);">
+            <div class="stat-card__icon monitoring-stat-card-icon-color-background-3">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a2 2 0 0 1-2 2 2 2 0 0 1-2-2 2 2 0 0 1 2-2 2 2 0 0 1 2 2M9 20V8h6l-2 3h2l-2 3h2l-2 4z"></path></svg>
             </div>
         </div>
@@ -346,7 +346,7 @@ require_once __DIR__ . '/includes/views/header.php';
     <div class="stat-card">
         <div class="stat-card__header">
             <span class="stat-card__title">Alert Emails Sent (24h)</span>
-            <div class="stat-card__icon" style="color:#d97706;background:rgba(217,119,6,0.1);">
+            <div class="stat-card__icon monitoring-stat-card-icon-color-background-4">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8.11-11-8.11a4.67 4.67 0 0 0 2.6 4.65L1 21.37a1 1 0 0 0 1.49 1.27 3.66 3.66 0 0 1-.8-.85 12 12 0 0 1 1.65-4.64L2.53 13a4.13 4.13 0 0 0 4.5 4.23c.97 0 2.32-.9 4.45-3a10.7 10.7 0 0 1 2.8 2.7 5.5 5.5 0 0 1 1.3 3.6z"></path></svg>
             </div>
         </div>
@@ -356,36 +356,36 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── Interactive Hourly 24-Hour SVG Activity Chart ── -->
-<div class="card" style="margin-bottom: 1.75rem;">
+<div class="card monitoring-card-margin-bottom">
     <div class="card__header">
         <div>
             <h3 class="card__title">24-Hour Authentication Telemetry</h3>
-            <p style="font-size:0.8rem;color:var(--color-text-muted,#64748b);margin:0.2rem 0 0 0;">Hourly distribution of successful sign-ins vs. failed/blocked attempts</p>
+            <p class="monitoring-p-font-size-color">Hourly distribution of successful sign-ins vs. failed/blocked attempts</p>
         </div>
-        <div style="display:flex;gap:1.25rem;align-items:center;font-size:0.8rem;">
-            <div style="display:flex;align-items:center;gap:0.4rem;">
-                <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#15803d;"></span>
+        <div class="monitoring-div-display-gap">
+            <div class="monitoring-div-display-align-items">
+                <span class="monitoring-span-display-width"></span>
                 <span>Success</span>
             </div>
-            <div style="display:flex;align-items:center;gap:0.4rem;">
-                <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#ef4444;"></span>
+            <div class="monitoring-div-display-align-items">
+                <span class="monitoring-span-display-width-2"></span>
                 <span>Failed / Blocked</span>
             </div>
         </div>
     </div>
-    <div class="card__body" style="padding: 1.25rem 1.5rem;">
-        <div style="width:100%;overflow-x:auto;">
-            <svg viewBox="0 0 960 180" style="width:100%;min-width:680px;height:auto;display:block;">
+    <div class="card__body monitoring-card-body-padding">
+        <div class="monitoring-div-width-overflow-x">
+            <svg class="monitoring-svg-width-min-width" viewBox="0 0 960 180">
                 <!-- Grid Lines -->
-                <line x1="40" y1="20" x2="940" y2="20" stroke="#f1f5f9" stroke-width="1" />
-                <line x1="40" y1="60" x2="940" y2="60" stroke="#f1f5f9" stroke-width="1" />
-                <line x1="40" y1="100" x2="940" y2="100" stroke="#f1f5f9" stroke-width="1" />
-                <line x1="40" y1="140" x2="940" y2="140" stroke="#cbd5e1" stroke-width="1" />
+                <line x1="40" y1="20" x2="940" y2="20" class="monitoring-chart-grid" />
+                <line x1="40" y1="60" x2="940" y2="60" class="monitoring-chart-grid" />
+                <line x1="40" y1="100" x2="940" y2="100" class="monitoring-chart-grid" />
+                <line x1="40" y1="140" x2="940" y2="140" class="monitoring-chart-axis" />
 
                 <!-- Left Y-Axis Values -->
-                <text x="32" y="24" font-size="10" fill="#94a3b8" text-anchor="end"><?= $chart_max ?></text>
-                <text x="32" y="84" font-size="10" fill="#94a3b8" text-anchor="end"><?= round($chart_max / 2) ?></text>
-                <text x="32" y="144" font-size="10" fill="#94a3b8" text-anchor="end">0</text>
+                <text x="32" y="24" class="monitoring-chart-scale" text-anchor="end"><?= $chart_max ?></text>
+                <text x="32" y="84" class="monitoring-chart-scale" text-anchor="end"><?= round($chart_max / 2) ?></text>
+                <text x="32" y="144" class="monitoring-chart-scale" text-anchor="end">0</text>
 
                 <!-- Bars & Labels -->
                 <?php
@@ -404,19 +404,19 @@ require_once __DIR__ . '/includes/views/header.php';
                 ?>
                     <!-- Success Bar (Green) -->
                     <rect x="<?= $xGroup ?>" y="<?= $baseY - ($sVal > 0 ? $sHeight : 0) ?>" width="<?= $barW ?>" height="<?= $sVal > 0 ? $sHeight : 0 ?>"
-                          fill="#15803d" rx="2" opacity="0.85">
+                          class="monitoring-chart-success" rx="2">
                         <title><?= $hourly_labels[$i] ?>: <?= $sVal ?> Successes</title>
                     </rect>
 
                     <!-- Failed Bar (Red) -->
                     <rect x="<?= $xGroup + $barW + 2 ?>" y="<?= $baseY - ($fVal > 0 ? $fHeight : 0) ?>" width="<?= $barW ?>" height="<?= $fVal > 0 ? $fHeight : 0 ?>"
-                          fill="#ef4444" rx="2" opacity="0.85">
+                          class="monitoring-chart-failure" rx="2">
                         <title><?= $hourly_labels[$i] ?>: <?= $fVal ?> Failed</title>
                     </rect>
 
                     <!-- Time label every 2 hours -->
                     <?php if ($i % 2 === 0): ?>
-                        <text x="<?= $xGroup + 12 ?>" y="162" font-size="10" fill="#64748b" text-anchor="middle"><?= $hourly_labels[$i] ?></text>
+                        <text x="<?= $xGroup + 12 ?>" y="162" class="monitoring-chart-hour" text-anchor="middle"><?= $hourly_labels[$i] ?></text>
                     <?php endif; ?>
                 <?php endfor; ?>
             </svg>
@@ -424,7 +424,7 @@ require_once __DIR__ . '/includes/views/header.php';
     </div>
 </div>
 
-<div style="display:grid;grid-template-columns: 1fr 1fr; gap:1.75rem; margin-bottom: 1.75rem;">
+<div class="monitoring-div-display-grid-template-columns">
     <!-- Active Lockouts Quick Table -->
     <div class="card">
         <div class="card__header">
@@ -450,14 +450,14 @@ require_once __DIR__ . '/includes/views/header.php';
                                 <tr>
                                     <td><strong><?= e($lock['identifier']) ?></strong></td>
                                     <td><span class="badge badge--neutral"><?= e($lock['actor_type']) ?></span></td>
-                                    <td style="font-size:0.8rem;color:var(--color-danger,#b91c1c);"><?= !empty($lock['expires_at']) ? date('M j, g:i A', strtotime($lock['expires_at'])) : 'Active' ?></td>
+                                    <td class="monitoring-td-font-size-color"><?= !empty($lock['expires_at']) ? date('M j, g:i A', strtotime($lock['expires_at'])) : 'Active' ?></td>
                                     <td class="u-text-right">
-                                        <form method="POST" action="monitoring.php" style="display:inline;">
+                                        <form class="u-inline" method="POST" action="monitoring.php">
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="action" value="unlock_account">
                                             <input type="hidden" name="actor_type" value="<?= e($lock['actor_type']) ?>">
                                             <input type="hidden" name="identifier" value="<?= e($lock['identifier']) ?>">
-                                            <button type="submit" class="btn btn--outline btn--sm" style="color:var(--color-success);border-color:var(--color-success);">
+                                            <button type="submit" class="btn btn--outline btn--sm monitoring-btn-color-border-color">
                                                 Unlock
                                             </button>
                                         </form>
@@ -513,7 +513,7 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── Monitoring Flags (handbook §13.2 #4) ── -->
-<div id="dash-flags-grid" class="card" style="margin-bottom: 1.75rem;">
+<div id="dash-flags-grid" class="card monitoring-card-margin-bottom">
     <div class="card__header">
         <h3 class="card__title">Security Flags</h3>
         <span class="badge badge--neutral"><?= count($flags) ?> flag(s)</span>
@@ -531,7 +531,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             <td><?= e($f['flag_type']) ?></td>
                             <td><strong><?= e($f['target'] ?? '') ?></strong></td>
                             <td><span class="badge badge--<?= e($f['severity'] ?? 'neutral') ?>"><?= e($f['severity'] ?? '—') ?></span></td>
-                            <td style="font-size:0.8rem;color:var(--color-text-muted,#64748b);"><?= isset($f['flagged_at']) ? date('M j, g:i A', strtotime($f['flagged_at'])) : '' ?></td>
+                            <td class="monitoring-td-font-size-color-2"><?= isset($f['flagged_at']) ? date('M j, g:i A', strtotime($f['flagged_at'])) : '' ?></td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -542,16 +542,16 @@ require_once __DIR__ . '/includes/views/header.php';
 </div>
 
 <!-- ── Latest Events (handbook §13.2 #5: latest 50, filters) ── -->
-<div id="dash-recent-events" class="card" style="margin-bottom: 1.75rem;">
+<div id="dash-recent-events" class="card monitoring-card-margin-bottom">
     <div class="card__header">
         <h3 class="card__title">Recent Events</h3>
         <span class="badge badge--neutral">Latest 50</span>
     </div>
-    <form method="GET" action="monitoring.php" id="recent-events-filters" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-bottom:0.75rem;">
-        <input type="text" name="username" placeholder="Username" class="form-control" style="width:200px;padding:0.35rem 0.65rem;font-size:0.85rem;" value="<?= e($_GET['username'] ?? '') ?>">
-        <input type="text" name="event_type" placeholder="Event type" class="form-control" style="width:160px;padding:0.35rem 0.65rem;font-size:0.85rem;" value="<?= e($_GET['event_type'] ?? '') ?>">
-        <input type="date" name="date_from" class="form-control" style="width:140px;padding:0.35rem 0.65rem;font-size:0.85rem;" value="<?= e($_GET['date_from'] ?? '') ?>">
-        <input type="date" name="date_to" class="form-control" style="width:140px;padding:0.35rem 0.65rem;font-size:0.85rem;" value="<?= e($_GET['date_to'] ?? '') ?>">
+    <form class="monitoring-recent-events-filters-display-gap" method="GET" action="monitoring.php" id="recent-events-filters">
+        <input type="text" name="username" placeholder="Username" class="form-control monitoring-form-control-width-padding" value="<?= e($_GET['username'] ?? '') ?>">
+        <input type="text" name="event_type" placeholder="Event type" class="form-control monitoring-form-control-width-padding-2" value="<?= e($_GET['event_type'] ?? '') ?>">
+        <input type="date" name="date_from" class="form-control monitoring-form-control-width-padding-3" value="<?= e($_GET['date_from'] ?? '') ?>">
+        <input type="date" name="date_to" class="form-control monitoring-form-control-width-padding-3" value="<?= e($_GET['date_to'] ?? '') ?>">
         <button type="submit" class="btn btn--secondary btn--sm">Filter</button>
     </form>
     <div class="card__body u-p-0">
@@ -566,12 +566,12 @@ require_once __DIR__ . '/includes/views/header.php';
                     <tbody>
                         <?php foreach ($recentRows as $ev): ?>
                         <tr>
-                            <td style="font-size:0.8rem;color:var(--color-text-muted,#64748b);white-space:nowrap;"><?= date('M j, g:i A', strtotime($ev['created_at'])) ?></td>
+                            <td class="monitoring-event-time"><?= date('M j, g:i A', strtotime($ev['created_at'])) ?></td>
                             <td><span class="badge badge--<?= e($ev['severity'] ?? 'info') ?>"><?= e($ev['severity'] ?? 'info') ?></span></td>
                             <td title="<?= e($ev['event_type'] ?? '') ?>"><?= e(event_label((string) ($ev['event_type'] ?? ''))) ?></td>
                             <td><strong><?= e($ev['identifier'] ?? $ev['actor_id'] ?? '') ?></strong></td>
                             <td><code><?= e($ev['ip_address'] ?? '') ?></code></td>
-                            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.8rem;" title="<?= e($ev['metadata'] ?? '') ?>">
+                            <td class="monitoring-event-details" title="<?= e($ev['metadata'] ?? '') ?>">
                                 <?= e(event_details($ev['metadata'] ?? null)) ?>
                             </td>
                         </tr>
@@ -585,16 +585,16 @@ require_once __DIR__ . '/includes/views/header.php';
 
 <!-- ── Filterable Security Events Audit Trail ── -->
 <div class="card">
-    <div class="card__header" style="flex-wrap: wrap; gap: 1rem;">
+    <div class="card__header monitoring-card-header-flex-wrap-gap">
         <div>
             <h3 class="card__title">Security Events Audit Trail (<?= number_format($total_events) ?>)</h3>
-            <p style="font-size:0.8rem;color:var(--color-text-muted,#64748b);margin:0.2rem 0 0 0;">Comprehensive chronological ledger of all access and shield events</p>
+            <p class="monitoring-p-font-size-color">Comprehensive chronological ledger of all access and shield events</p>
         </div>
 
         <!-- Filter Form -->
-        <form method="GET" action="monitoring.php" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+        <form class="monitoring-form-display-gap" method="GET" action="monitoring.php">
             <!-- Severity Filter -->
-            <select name="severity" class="form-control" style="width:auto;padding:0.35rem 0.65rem;font-size:0.85rem;" onchange="this.form.submit()">
+            <select name="severity" class="form-control monitoring-form-control-width-padding-4" onchange="this.form.submit()">
                 <option value="all" <?= $severity_filter === 'all' ? 'selected' : '' ?>>All Severities</option>
                 <option value="info" <?= $severity_filter === 'info' ? 'selected' : '' ?>>Info Only</option>
                 <option value="warning" <?= $severity_filter === 'warning' ? 'selected' : '' ?>>Warnings Only</option>
@@ -602,7 +602,7 @@ require_once __DIR__ . '/includes/views/header.php';
             </select>
 
             <!-- Event Type Filter -->
-            <select name="event_type" class="form-control" style="width:auto;padding:0.35rem 0.65rem;font-size:0.85rem;" onchange="this.form.submit()">
+            <select name="event_type" class="form-control monitoring-form-control-width-padding-4" onchange="this.form.submit()">
                 <option value="all" <?= $event_filter === 'all' ? 'selected' : '' ?>>All Event Types</option>
                 <?php foreach ($distinct_events as $ev): ?>
                     <option value="<?= e($ev) ?>" <?= $event_filter === $ev ? 'selected' : '' ?>><?= e(event_label($ev)) ?></option>
@@ -611,7 +611,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
             <!-- Text Search -->
             <input type="text" name="search" value="<?= e($search_query) ?>" placeholder="Search IP or account..."
-                   class="form-control" style="width:180px;padding:0.35rem 0.65rem;font-size:0.85rem;">
+                   class="form-control monitoring-form-control-width-padding-5">
 
             <button type="submit" class="btn btn--secondary btn--sm">Filter</button>
             <?php if ($events_filtered): ?>
@@ -647,7 +647,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             if ($sev === 'info' && str_contains($event['event_type'], 'success')) $badgeClass = 'badge--success';
                             ?>
                             <tr>
-                                <td style="white-space:nowrap;font-size:0.8rem;color:var(--color-text-muted,#64748b);">
+                                <td class="monitoring-td-white-space-font-size">
                                     <?= date('M j, Y g:i:s A', strtotime($event['created_at'])) ?>
                                 </td>
                                 <td>
@@ -657,15 +657,15 @@ require_once __DIR__ . '/includes/views/header.php';
                                     <?= e(event_label($event['event_type'])) ?>
                                 </td>
                                 <td>
-                                    <span style="font-weight:600;"><?= e($event['identifier'] ?: 'Guest / Unknown') ?></span>
-                                    <span style="font-size:0.75rem;color:var(--color-text-muted,#64748b);display:block;">
+                                    <span class="u-font-semibold"><?= e($event['identifier'] ?: 'Guest / Unknown') ?></span>
+                                    <span class="monitoring-span-font-size-color">
                                         <?= e($event['actor_type']) ?><?= !empty($event['actor_id']) ? ' #' . (int)$event['actor_id'] : '' ?>
                                     </span>
                                 </td>
                                 <td>
-                                    <code style="font-size:0.8rem;"><?= e($event['ip_address'] ?: '—') ?></code>
+                                    <code class="activity-log-table-code-font-size"><?= e($event['ip_address'] ?: '—') ?></code>
                                 </td>
-                                <td style="font-size:0.8rem;color:var(--color-text-muted,#64748b);max-width:320px;word-break:break-word;" title="<?= e($event['metadata'] ?? '') ?>">
+                                <td class="monitoring-td-font-size-color-4" title="<?= e($event['metadata'] ?? '') ?>">
                                     <?= e(event_details($event['metadata'] ?? null) ?: '—') ?>
                                 </td>
                             </tr>

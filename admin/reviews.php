@@ -119,7 +119,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
     <div class="stat-card">
         <span class="stat-card__title">Average Campus Rating</span>
-        <div class="stat-card__value" style="color: var(--color-csu-gold);">
+        <div class="stat-card__value reviews-stat-card-value-color">
             <?= number_format($avg_rating, 1) ?> ★
         </div>
         <div class="stat-card__meta">
@@ -129,13 +129,13 @@ require_once __DIR__ . '/includes/views/header.php';
 
     <div class="stat-card">
         <span class="stat-card__title">5-Star Reviews</span>
-        <div class="stat-card__value" style="color: var(--color-csu-green);"><?= $five_star_count ?></div>
+        <div class="stat-card__value customers-btn-color"><?= $five_star_count ?></div>
         <div class="stat-card__meta">Top-rated campus merchandise</div>
     </div>
 
     <div class="stat-card">
         <span class="stat-card__title">Moderated / Hidden</span>
-        <div class="stat-card__value" style="color: <?= $total_hidden > 0 ? 'var(--color-danger)' : 'var(--color-text-muted)' ?>;">
+        <div class="stat-card__value <?= $total_hidden > 0 ? 'metric-danger' : 'metric-muted' ?>">
             <?= $total_hidden ?>
         </div>
         <div class="stat-card__meta">Hidden from student catalog</div>
@@ -169,7 +169,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </select>
             </div>
 
-            <div style="min-width: 170px;">
+            <div class="products-div-min-width">
                 <select name="product" class="form-select">
                     <option value="0">All Products</option>
                     <?php foreach ($products_list as $prod_opt): ?>
@@ -209,13 +209,13 @@ require_once __DIR__ . '/includes/views/header.php';
         <table class="table">
             <thead>
                 <tr>
-                    <th style="width: 180px;">Merchandise</th>
-                    <th style="width: 160px;">Reviewer</th>
+                    <th class="reviews-th-width">Merchandise</th>
+                    <th class="activity-log-th-width-2">Reviewer</th>
                     <th class="u-w-110px">Rating</th>
                     <th>Customer Feedback</th>
                     <th class="u-w-110px">Status</th>
                     <th class="u-w-110px">Date</th>
-                    <th style="text-align: right; width: 140px;">Actions</th>
+                    <th class="reviews-th-text-align-width">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -234,7 +234,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 <?php else: ?>
                     <?php foreach ($reviews as $rev): ?>
                         <?php $is_hid = (int)$rev['is_hidden'] === 1; ?>
-                        <tr style="<?= $is_hid ? 'background-color: var(--color-bg-subtle);' : '' ?>">
+                        <tr class="<?= $is_hid ? 'row-muted' : '' ?>">
                             <td>
                                 <div>
                                     <a href="products.php?action=edit&amp;id=<?= (int)$rev['product_id'] ?>">
@@ -245,7 +245,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
                             <td>
                                 <div><strong><?= e($rev['reviewer_name']) ?></strong></div>
-                                <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px;">
+                                <div class="activity-log-div-font-size-color">
                                     <?= role_badge($rev['reviewer_role']) ?>
                                     <?= campus_badge($rev['reviewer_campus']) ?>
                                 </div>
@@ -256,7 +256,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             </td>
 
                             <td>
-                                <div style="font-size: 0.88rem; line-height: 1.4; color: var(--color-text-main);">
+                                <div class="activity-log-div-font-size-line-height">
                                     <?= nl2br(e($rev['comment'] ?? 'No written comment provided.')) ?>
                                 </div>
                             </td>

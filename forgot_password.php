@@ -18,7 +18,7 @@ require __DIR__ . '/includes/views/head.php';
     </aside>
 
     <main class="auth-main">
-        <div class="auth-wrapper" style="max-width:480px;">
+        <div class="auth-wrapper forgot-password-auth-wrapper-max-width">
             <div class="auth-logo"><img src="assets/logo/gp-logo.png" alt="GP Collective Logo"></div>
             <div class="auth-card">
                 <h2>Reset Password</h2>
@@ -38,7 +38,7 @@ require __DIR__ . '/includes/views/head.php';
                     <form action="forgot_password.php" method="POST" id="forgot-form" novalidate data-validate-form>
                         <?= csrf_field() ?>
                         <input type="hidden" name="step" value="identify">
-                        <div style="display:none;" aria-hidden="true">
+                        <div class="u-hidden" aria-hidden="true">
                             <input type="text" name="website" tabindex="-1" autocomplete="off">
                         </div>
                         <div class="form-group">
@@ -50,7 +50,7 @@ require __DIR__ . '/includes/views/head.php';
                                        value="<?= e($identifier_val) ?>" required autofocus>
                             </div>
                             <?php field_error('forgot-identifier', $field_errors['identifier'] ?? []); ?>
-                            <small style="display:block;margin-top:0.35rem;font-size:0.75rem;color:var(--text-secondary);">
+                            <small class="forgot-password-small-display-margin-top">
                                 You will answer your security questions next.
                             </small>
                         </div>
@@ -76,14 +76,14 @@ require __DIR__ . '/includes/views/head.php';
                     <form action="forgot_password.php?stage=questions" method="POST" id="forgot-answers" novalidate data-validate-form>
                         <?= csrf_field() ?>
                         <input type="hidden" name="step" value="questions">
-                        <div style="display:none;" aria-hidden="true">
+                        <div class="u-hidden" aria-hidden="true">
                             <input type="text" name="website" tabindex="-1" autocomplete="off">
                         </div>
-                        <p class="subtitle" style="margin-bottom:0.5rem;">Answer all three questions below.</p>
+                        <p class="subtitle forgot-password-subtitle-margin-bottom">Answer all three questions below.</p>
                         <?php foreach (['a', 'b', 'c'] as $slot): ?>
                             <?php $qIdx = (int) ($resetStage['questions'][$slot] ?? 0); ?>
                             <div class="form-group u-mt-1">
-                                <label class="form-label" for="forgot-answer-<?= $slot ?>" style="display:block;margin-bottom:0.3rem;">
+                                <label class="form-label forgot-password-form-label-display-margin-bottom" for="forgot-answer-<?= $slot ?>">
                                     <i data-lucide="help-circle"></i> <?= strtoupper($slot) ?>. <?= htmlspecialchars($bank[$qIdx] ?? 'Security question') ?> <span class="u-text-required">*</span>
                                 </label>
                                 <input type="text" name="answer_<?= $slot ?>" id="forgot-answer-<?= $slot ?>" class="form-control" data-validate="answer" data-label="Answer"
@@ -92,12 +92,12 @@ require __DIR__ . '/includes/views/head.php';
                                 <?php field_error("forgot-answer-{$slot}", $field_errors["answer_{$slot}"] ?? []); ?>
                             </div>
                         <?php endforeach; ?>
-                        <small style="display:block;margin:0.35rem 0 1rem 0;font-size:0.75rem;color:var(--text-secondary);">
+                        <small class="forgot-password-small-display-margin">
                             Answers may contain letters and spaces only and are not case-sensitive.
                         </small>
                         <button type="submit" class="btn btn-primary btn-block" <?= !empty($stageLock['locked']) ? 'disabled' : '' ?>>Submit Answers</button>
-                        <div style="text-align:center;margin-top:0.9rem;">
-                            <a href="forgot_password.php?restart=1" style="font-size:0.8rem;color:var(--text-secondary);">Start over</a>
+                        <div class="forgot-password-div-text-align-margin-top">
+                            <a class="forgot-password-a-font-size-color" href="forgot_password.php?restart=1">Start over</a>
                         </div>
                     </form>
                 <?php endif; ?>

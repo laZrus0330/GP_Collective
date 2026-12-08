@@ -14,7 +14,7 @@ declare(strict_types=1);
  *   $page_description (string, optional)
  *   $page_extra_css   (string[], optional) more stylesheets, e.g. login.css
  *
- * ui.css (shared type, surfaces and focus styles) is always loaded last,
+ * ui.css (shared type, surfaces and focus styles) is loaded first,
  * from the same folder as $page_stylesheet.
  *
  * Requires includes/core/security.php (for e()).
@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 $page_fonts = $page_fonts ?? ['Plus+Jakarta+Sans:wght@500;600;700;800', 'Inter:wght@400;500;600;700'];
 $css_dir    = dirname($page_stylesheet);
-$page_css   = array_merge([$page_stylesheet], $page_extra_css ?? [], [$css_dir . '/ui.css']);
+$page_css   = array_merge([$css_dir . '/ui.css', $page_stylesheet], $page_extra_css ?? []);
 $fonts_url  = 'https://fonts.googleapis.com/css2?family=' . implode('&family=', $page_fonts) . '&display=swap';
 ?>
 <head>

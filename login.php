@@ -57,7 +57,7 @@ require __DIR__ . '/includes/views/head.php';
                 <form action="login.php" method="POST" id="login-form" novalidate data-validate-form>
                     <?= csrf_field() ?>
                     <!-- Honeypot -->
-                    <div style="display:none;" aria-hidden="true">
+                    <div class="u-hidden" aria-hidden="true">
                         <input type="text" name="website" tabindex="-1" autocomplete="off">
                     </div>
 
@@ -104,7 +104,7 @@ require __DIR__ . '/includes/views/head.php';
                         </div>
                     <?php endif; ?>
 
-                    <div id="lockout-countdown" class="lockout-countdown" style="display:none;"
+                    <div id="lockout-countdown" class="lockout-countdown" hidden
                          data-locked="<?= !empty($lockoutInfo['locked']) ? 'true' : 'false' ?>"
                          data-retry-after="<?= (int)($lockoutInfo['retry_after'] ?? 0) ?>">
                         <i data-lucide="shield-alert"></i> <span class="u-text-required" id="lockout-timer-text"></span>

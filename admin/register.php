@@ -124,7 +124,7 @@ require __DIR__ . '/../includes/views/head.php';
                                     placeholder="e.g. 2021-0001 or ADM-1001"
                                     value="<?= htmlspecialchars($admin_id_val); ?>" required>
                             </div>
-                            <small class="text-secondary" style="font-size:0.72rem;display:block;margin-top:0.25rem;">
+                            <small class="text-secondary admin-registration-hint">
                                 Letters, digits and hyphens, 3–20 characters
                             </small>
                             <?php field_error('adm-admin-id', $field_errors['admin_id'] ?? []); ?>
@@ -155,11 +155,11 @@ require __DIR__ . '/../includes/views/head.php';
                                 <input type="email" name="email" id="adm-email" data-validate="email" data-label="Email" class="form-control"
                                     placeholder="you@example.com"
                                     value="<?= htmlspecialchars($email_val); ?>"
-                                    <?= !empty($invitation['invited_email']) ? 'readonly style="background-color: #f8fafc;"' : '' ?>
+                                    <?= !empty($invitation['invited_email']) ? 'readonly' : '' ?>
                                     required>
                             </div>
                             <?php if (!empty($invitation['invited_email'])): ?>
-                                <small class="text-secondary" style="font-size:0.72rem;display:block;margin-top:0.25rem;color:#047857;">
+                                <small class="text-secondary admin-registration-invite-hint">
                                     Locked to the designated invited email address.
                                 </small>
                             <?php endif; ?>
@@ -214,7 +214,7 @@ require __DIR__ . '/../includes/views/head.php';
                             <?php field_error('adm-confirm-password', $field_errors['confirm_password'] ?? []); ?>
                         </div>
 
-                        <button type="submit" class="btn btn-green btn-block btn-reg-submit-spacing" style="margin-top: 24px;">
+                        <button type="submit" class="btn btn-green btn-block btn-reg-submit-spacing">
                             <i data-lucide="user-plus" width="16" height="16"></i> Complete Moderator Registration
                         </button>
                     </form>

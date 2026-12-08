@@ -3,7 +3,6 @@
    Brand Colors: Gold (#C8972A) + Forest Green (#2D6B1F)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
     /* Brand */
@@ -305,9 +304,6 @@ body {
 /* Form card */
 .auth-card {
     background-color: var(--white);
-    padding: 3rem;
-    border-radius: 20px;
-    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.03);
     width: 100%;
     position: relative;
     overflow: hidden;
@@ -1754,8 +1750,6 @@ textarea.form-control {
 
 .category-card {
     background: var(--white);
-    border: 1.5px solid var(--border-color);
-    border-radius: 18px;
     padding: 1.75rem 1.25rem;
     text-align: center;
     text-decoration: none;
@@ -1878,8 +1872,6 @@ textarea.form-control {
 /* Product Card */
 .product-card {
     background: var(--white);
-    border: 1px solid var(--border-color);
-    border-radius: 18px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -2222,7 +2214,7 @@ textarea.form-control {
 .cart-drawer {
     position: fixed;
     top: 0;
-    right: -420px;
+    right: 0;
     width: 420px;
     max-width: 100%;
     height: 100vh;
@@ -2231,11 +2223,17 @@ textarea.form-control {
     box-shadow: -10px 0 30px rgba(0, 0, 0, 0.2);
     display: flex;
     flex-direction: column;
-    transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    border-inline-start: 1px solid var(--ui-line);
+    right: 0;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.3s;
 }
 
 .cart-drawer.active {
-    right: 0;
+    transform: translateX(0);
+    visibility: visible;
+    transition-delay: 0s;
 }
 
 .drawer-header {
@@ -3844,3 +3842,564 @@ textarea.form-control {
             align-items: center;
             gap: 0.5rem;
         }
+
+/* Layout and component styles used by page templates. */
+.script-span-font-size-font-weight {
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.script-button-background-border {
+    background: none;
+    border: none;
+    color: var(--error);
+    font-size: 0.75rem;
+    cursor: pointer;
+    margin-left: 0.5rem;
+}
+
+.script-p-color-font-size {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
+.script-div-display-justify-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--bg-subtle);
+}
+
+.script-div-font-weight-font-size {
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.script-div-font-size-color {
+    font-size: 0.8rem;
+    color: var(--green-dark);
+    font-weight: 700;
+}
+
+.change-password-btn-padding-font-size {
+    padding: 0.45rem 1rem;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.change-password-btn-padding-font-size-2 {
+    padding: 0.45rem 1.1rem;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.change-password-page-container-max-width-margin {
+    max-width: 580px;
+    margin: 3rem auto;
+    padding: 0 1.25rem;
+}
+
+.change-password-auth-card-background-border-radius {
+    background: var(--white, #ffffff);
+    border-radius: 16px;
+    border: 1px solid var(--border, #e2e8f0);
+    padding: 2.25rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+}
+
+.change-password-div-display-align-items {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.change-password-div-width-height {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: rgba(21,128,61,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #15803d;
+}
+
+.change-password-h1-font-size-font-weight {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text-dark, #0f172a);
+    margin: 0;
+}
+
+.change-password-p-font-size-color {
+    font-size: 0.85rem;
+    color: var(--text-muted, #64748b);
+    margin: 0.2rem 0 0 0;
+}
+
+.change-password-label-display-font-weight {
+    display: block;
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--text-dark, #0f172a);
+    margin-bottom: 0.4rem;
+}
+
+.change-password-span-color {
+    color: #ef4444;
+}
+
+.change-password-div-position {
+    position: relative;
+}
+
+.change-password-current-password-width-padding {
+    width: 100%;
+    padding: 0.7rem 2.5rem 0.7rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.95rem;
+}
+
+.change-password-button-position-right {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #94a3b8;
+}
+
+.change-password-div-background-border {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.85rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.8rem;
+    color: #475569;
+}
+
+.change-password-span-font-weight-display {
+    font-weight: 600;
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #0f172a;
+}
+
+.change-password-ul-margin-padding-left {
+    margin: 0;
+    padding-left: 1.2rem;
+    line-height: 1.5;
+}
+
+.change-password-form-group-margin-bottom {
+    margin-bottom: 1.5rem;
+}
+
+.change-password-div-display-gap {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.change-password-btn-padding-font-size-3 {
+    padding: 0.65rem 1.25rem;
+    font-size: 0.9rem;
+}
+
+.change-password-btn-padding-font-size-4 {
+    padding: 0.65rem 1.5rem;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.forgot-password-auth-wrapper-max-width {
+    max-width: 480px;
+}
+
+.forgot-password-small-display-margin-top {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.forgot-password-subtitle-margin-bottom {
+    margin-bottom: 0.5rem;
+}
+
+.forgot-password-form-label-display-margin-bottom {
+    display: block;
+    margin-bottom: 0.3rem;
+}
+
+.forgot-password-small-display-margin {
+    display: block;
+    margin: 0.35rem 0 1rem 0;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.forgot-password-div-text-align-margin-top {
+    text-align: center;
+    margin-top: 0.9rem;
+}
+
+.forgot-password-a-font-size-color {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.index-i-color {
+    color: var(--green-dark);
+}
+
+.index-campus-scope-pill-font-size-margin-top {
+    font-size: 0.68rem;
+    margin-top: 0.25rem;
+    display: inline-block;
+}
+
+.index-div-display-gap {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.index-btn-padding-font-size {
+    padding: 0.45rem 1rem;
+    font-size: 0.85rem;
+}
+
+.index-btn-padding-font-size-2 {
+    padding: 0.45rem 1.1rem;
+    font-size: 0.85rem;
+}
+
+.index-div-max-width-margin {
+    max-width: 1200px;
+    margin: 1.25rem auto 0 auto;
+    padding: 0 1.25rem;
+}
+
+.index-i-color-2 {
+    color: var(--gold-dark);
+}
+
+.index-div-font-size-text-transform {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.index-svg-margin-display {
+    margin: 0 auto 0.5rem;
+    display: block;
+}
+
+.index-div-font-size-color {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.4rem;
+}
+
+.index-i-color-3 {
+    color: var(--green);
+}
+
+.index-shop-background-border-top {
+    background: var(--white);
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.index-div-text-align-max-width {
+    text-align: center;
+    max-width: 620px;
+    margin: 0 auto;
+}
+
+.index-section-tag-background-color {
+    background: #EAF5E8;
+    color: var(--green-dark);
+}
+
+.index-p-font-size-color {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+}
+
+.index-div-display-gap-2 {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.index-div-flex-min-width {
+    flex: 1;
+    min-width: 200px;
+    background: var(--bg-subtle);
+    border-radius: 14px;
+    padding: 2rem;
+    text-align: center;
+}
+
+.index-div-flex-min-width-2 {
+    flex: 1.5;
+    min-width: 240px;
+}
+
+.index-qv-title-font-size-margin {
+    font-size: 1.5rem;
+    margin: 0.25rem 0 0.5rem;
+}
+
+.index-qv-price-font-size-margin-bottom {
+    font-size: 1.35rem;
+    margin-bottom: 0.85rem;
+}
+
+.index-qv-desc-font-size-color {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-bottom: 1.25rem;
+}
+
+.index-div-display-gap-3 {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.index-qv-add-btn-flex {
+    flex: 1;
+}
+
+.index-modal-card-max-width {
+    max-width: 520px;
+}
+
+.index-h3-font-family-font-size {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+}
+
+.index-search-results-list-max-height-overflow-y {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.index-div-font-family-font-size {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--white);
+    margin-bottom: 0.25rem;
+}
+
+.index-div-display-gap-4 {
+    display: flex;
+    gap: 1rem;
+}
+
+.register-span-color {
+    color: var(--text-secondary);
+}
+
+.register-form-group-margin-top {
+    margin-top: 0.75rem;
+}
+
+.register-small-font-size-color {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    display: block;
+    margin: -0.15rem 0 0.35rem;
+}
+
+.register-div-display-gap {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.register-form-group-margin-top-2 {
+    margin-top: 0.4rem;
+}
+
+.register-checkbox-label-display-align-items {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    cursor: pointer;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--text-primary);
+}
+
+.register-reg-privacy-consent-margin-top-cursor {
+    margin-top: 0.2rem;
+    cursor: pointer;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--green-primary, #176B45);
+}
+
+.register-a-color-font-weight {
+    color: var(--green-primary, #176B45);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.verify-otp-auth-wrapper-max-width {
+    max-width: 460px;
+}
+
+.verify-otp-div-text-align-margin-bottom {
+    text-align: center;
+    margin-bottom: 1.5rem;
+}
+
+.verify-otp-div-display-align-items {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #E7F0E9;
+    color: #176B45;
+    margin-bottom: 0.75rem;
+}
+
+.verify-otp-subtitle-margin-top {
+    margin-top: 0.35rem;
+}
+
+.verify-otp-code-font-weight-font-size {
+    font-weight: 700;
+    font-size: 0.95rem;
+    background: #FFFFFF;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.verify-otp-form-label-justify-content-margin-bottom {
+    justify-content: center;
+    margin-bottom: 0.6rem;
+}
+
+.verify-otp-small-display-margin-top {
+    display: block;
+    margin-top: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.verify-otp-otp-expiry-countdown-display-margin-top {
+    display: block;
+    margin-top: 0.2rem;
+    font-weight: 600;
+}
+
+.verify-otp-resend-form-display-margin {
+    display: inline;
+    margin: 0;
+}
+
+.main-header,
+.privacy-nav {
+    border-bottom: 1px solid var(--ui-line);
+}
+
+.hero-title,
+.section-title,
+.product-title {
+    text-wrap: balance;
+}
+
+.section-subtitle {
+    max-width: 60ch;
+    margin-inline: auto;
+}
+
+.product-card .product-price {
+    font-variant-numeric: tabular-nums;
+}
+
+.username-available { color: #166534; }
+.username-taken { color: #dc2626; }
+
+@media (max-width: 1050px) {
+    .main-header .header-container {
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        padding-inline: 1rem;
+    }
+
+    .main-header nav {
+        order: 1;
+        flex: 1 0 100%;
+        min-width: 0;
+        overflow-x: auto;
+    }
+
+    .main-header .nav-menu {
+        gap: 0.85rem;
+        width: max-content;
+        padding: 0.3rem;
+    }
+}
+
+@media (max-width: 540px) {
+    .main-header .header-actions {
+        flex: 1 0 100%;
+        justify-content: space-between;
+        gap: 0.45rem;
+    }
+
+    .main-header .header-logo {
+        height: 36px;
+    }
+}
+
+.privacy-page {
+    --pv-font-display: var(--font-display);
+    font-family: var(--font-body);
+}
+
+@media (max-width: 480px) {
+    .auth-layout .auth-main {
+        padding-inline: 0.85rem;
+    }
+
+    .privacy-nav-container,
+    .privacy-meta-row,
+    .privacy-meta-group {
+        flex-wrap: wrap;
+    }
+
+    .privacy-container {
+        width: 100%;
+        padding-inline: 0.75rem;
+        overflow-wrap: anywhere;
+    }
+
+    .privacy-card {
+        padding-inline: 1rem;
+    }
+}

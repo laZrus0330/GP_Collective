@@ -71,14 +71,14 @@ if ($user_id > 0) {
 
     <!-- ── Profile Header ── -->
     <div class="card u-mb-24px">
-        <div class="card__header" style="border-bottom: none;">
-            <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
-                <div style="width: 56px; height: 56px; border-radius: var(--radius-full); background: linear-gradient(135deg, var(--color-csu-green), #10b981); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800;">
+        <div class="card__header customers-card-header-border-bottom">
+            <div class="customers-div-display-align-items">
+                <div class="customers-div-width-height">
                     <?= strtoupper(substr($customer['full_name'], 0, 1)) ?>
                 </div>
                 <div>
-                    <a href="customers.php" class="btn btn--outline btn--sm" style="margin-bottom: 6px;">&larr; Back to Directory</a>
-                    <h2 style="font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <a href="customers.php" class="btn btn--outline btn--sm customers-btn-margin-bottom">&larr; Back to Directory</a>
+                    <h2 class="customers-h2-font-size-font-weight">
                         <span><?= e($customer['full_name']) ?></span>
                         <?= role_badge($customer['role']) ?>
                         <?= campus_badge($customer['campus']) ?>
@@ -98,7 +98,7 @@ if ($user_id > 0) {
                     <input type="hidden" name="user_id" value="<?= (int)$customer['id'] ?>">
 
                     <?php if ($customer['status'] === 'active'): ?>
-                        <button type="submit" class="btn btn--danger btn--sm">
+                        <button type="submit" class="btn btn--danger btn--sm customers-btn-color">
                             Suspend Customer Account
                         </button>
                     <?php else: ?>
@@ -115,7 +115,7 @@ if ($user_id > 0) {
     <div class="stats-grid">
         <div class="stat-card">
             <span class="stat-card__title">Total Fulfilled Spend</span>
-            <div class="stat-card__value" style="color: var(--color-csu-green);">
+            <div class="stat-card__value">
                 <?= format_currency((float)$customer['total_spent']) ?>
             </div>
             <div class="stat-card__meta">Completed campus merchandise orders</div>
@@ -139,7 +139,7 @@ if ($user_id > 0) {
     </div>
 
     <!-- ── Profile Information Grid ── -->
-    <div style="display: grid; grid-template-columns: 320px 1fr; gap: 24px; align-items: start;">
+    <div class="customer-detail-grid">
 
         <!-- Left: Account Particulars Card -->
         <div class="card">
@@ -147,17 +147,17 @@ if ($user_id > 0) {
                 <h3 class="card__title">Account Particulars</h3>
             </div>
             <div class="card__body">
-                <div style="display: flex; flex-direction: column; gap: 14px; font-size: 0.9rem;">
+                <div class="customers-div-display-flex">
                     <div>
                         <span class="stat-card__meta u-block">Official Email</span>
-                        <a href="mailto:<?= e($customer['email']) ?>" style="font-weight: 600;">
+                        <a class="customers-a-font-weight-600" href="mailto:<?= e($customer['email']) ?>">
                             <?= e($customer['email']) ?>
                         </a>
                     </div>
 
                     <div>
                         <span class="stat-card__meta u-block">Pickup Contact Phone</span>
-                        <span style="font-weight: 600; color: var(--color-text-main);">
+                        <span class="customers-span-font-weight-600">
                             <?php
                             // Decrypt phone from AES-256-GCM encrypted columns
                             if (!empty($customer['phone_encrypted'])) {
@@ -176,7 +176,7 @@ if ($user_id > 0) {
 
                     <div>
                         <span class="stat-card__meta u-block">Program / Department</span>
-                        <span style="font-weight: 500;">
+                        <span class="customers-span-font-weight-500">
                             <?= e($customer['department'] ?? $customer['course'] ?? 'General Academic Unit') ?>
                         </span>
                     </div>
@@ -366,7 +366,7 @@ require_once __DIR__ . '/includes/views/header.php';
 <div class="stats-grid">
     <div class="stat-card">
         <span class="stat-card__title">Total Active Accounts</span>
-        <div class="stat-card__value" style="color: var(--color-csu-green);"><?= $total_active ?></div>
+        <div class="stat-card__value customers-div-color-var-color-csu-green"><?= $total_active ?></div>
         <div class="stat-card__meta">Verified CSU community buyers</div>
     </div>
     <div class="stat-card">
@@ -381,7 +381,7 @@ require_once __DIR__ . '/includes/views/header.php';
     </div>
     <div class="stat-card">
         <span class="stat-card__title">Suspended Accounts</span>
-        <div class="stat-card__value" style="color: <?= $total_suspended > 0 ? 'var(--color-danger)' : 'var(--color-text-muted)' ?>;">
+        <div class="stat-card__value <?= $total_suspended > 0 ? 'metric-danger' : 'metric-muted' ?>">
             <?= $total_suspended ?>
         </div>
         <div class="stat-card__meta">Accounts restricted from checkout</div>
@@ -412,7 +412,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </select>
             </div>
 
-            <div style="min-width: 130px;">
+            <div class="customers-div-min-width-130px">
                 <select name="status" class="form-select">
                     <option value="all">All Statuses</option>
                     <option value="active" <?= $filter_status === 'active' ? 'selected' : '' ?>>Active</option>
@@ -497,7 +497,7 @@ require_once __DIR__ . '/includes/views/header.php';
                             <td><?= campus_badge($u['campus']) ?></td>
 
                             <td>
-                                <span style="font-size: 0.85rem; color: var(--color-text-muted);">
+                                <span class="customers-span-font-size-0-85rem">
                                     <?= e($u['department'] ?? $u['course'] ?? '—') ?>
                                 </span>
                             </td>
@@ -520,7 +520,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                         Profile
                                     </a>
 
-                                    <form method="POST" action="customers.php" style="display: inline;" data-confirm="<?= e($u['status'] === 'active' ? "Suspend {$u['full_name']}? They won't be able to sign in." : "Reactivate {$u['full_name']}? They will be able to sign in again.") ?>">
+                                    <form class="customers-form-display-inline" method="POST" action="customers.php" data-confirm="<?= e($u['status'] === 'active' ? "Suspend {$u['full_name']}? They won't be able to sign in." : "Reactivate {$u['full_name']}? They will be able to sign in again.") ?>">
                                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                         <input type="hidden" name="action" value="toggle_status">
                                         <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">

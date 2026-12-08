@@ -1,7 +1,6 @@
 /* Shared surfaces and typography for the storefront, account pages, and admin portal. */
 :root {
     --ui-canvas: #f5f7f2;
-    --ui-surface: #fff;
     --ui-line: #dbe3d6;
     --ui-ink: #192619;
     --ui-muted: #4d604c;
@@ -15,13 +14,25 @@
     outline-offset: 3px;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 .auth-layout,
 body.admin-body {
     background: var(--ui-canvas);
 }
 
+.auth-layout :is(.auth-main, .auth-wrapper, .auth-card, .input-wrapper, .form-control) {
+    min-width: 0;
+}
+
+.auth-layout :is(.subtitle, .auth-footer) {
+    overflow-wrap: anywhere;
+}
+
 .auth-layout .auth-card,
-.privacy-page .privacy-card,
+.privacy-card,
 .product-card,
 .category-card,
 .admin-body .card,
@@ -51,106 +62,6 @@ body.admin-body {
     color: #687364;
 }
 
-.main-header,
-.privacy-nav,
-.admin-topbar {
-    border-bottom: 1px solid var(--ui-line);
-}
-
-.hero-section {
-    background-color: #edf3e4;
-}
-
-.hero-title,
-.section-title,
-.product-title {
-    text-wrap: balance;
-}
-
-.section-subtitle {
-    max-width: 60ch;
-    margin-inline: auto;
-}
-
-.product-card .product-price {
-    font-variant-numeric: tabular-nums;
-}
-
-.cart-drawer {
-    max-width: 100%;
-    border-inline-start: 1px solid var(--ui-line);
-    right: 0;
-    transform: translateX(100%);
-    visibility: hidden;
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.3s;
-}
-
-.cart-drawer.active {
-    transform: translateX(0);
-    visibility: visible;
-    transition-delay: 0s;
-}
-
-@media (max-width: 1050px) {
-    .main-header .header-container {
-        flex-wrap: wrap;
-        gap: 0.5rem 1rem;
-        padding-inline: 1rem;
-    }
-
-    .main-header nav {
-        order: 1;
-        flex: 1 0 100%;
-        min-width: 0;
-        overflow-x: auto;
-    }
-
-    .main-header .nav-menu {
-        gap: 0.85rem;
-        width: max-content;
-        padding: 0.3rem;
-    }
-}
-
-@media (max-width: 540px) {
-    .main-header .header-actions {
-        flex: 1 0 100%;
-        justify-content: space-between;
-        gap: 0.45rem;
-    }
-
-    .main-header .header-logo {
-        height: 36px;
-    }
-}
-
-.privacy-page {
-    --pv-font-display: var(--font-display);
-    font-family: var(--font-body);
-}
-
-.admin-body .admin-main {
-    padding: clamp(1rem, 3vw, 2rem);
-}
-
-.admin-body .table-wrapper {
-    max-width: 100%;
-    overflow-x: auto;
-}
-
-.admin-body .table th {
-    background-color: #edf2e9;
-    color: var(--ui-ink);
-}
-
-.admin-body .table td {
-    border-bottom-color: var(--ui-line);
-}
-
-.admin-body .table tbody tr:hover {
-    background-color: #f4f7f1;
-}
-
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -159,4 +70,71 @@ body.admin-body {
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+/* Layout and component styles used by page templates. */
+.u-inline {
+    display: inline;
+}
+
+.access-denied-page {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #EEF2EF;
+    font-family: 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    color: #1D2A23;
+}
+
+.access-denied-card {
+    max-width: 420px;
+    margin: 24px;
+    padding: 36px 32px;
+    background: #fff;
+    border: 1px solid #DCE4DE;
+    border-top: 4px solid #B42318;
+    border-radius: 14px;
+    text-align: center;
+}
+
+.access-denied-label {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #B42318;
+}
+
+.access-denied-title {
+    margin: 0 0 12px;
+    font-size: 26px;
+    color: #0B3B2A;
+}
+
+.access-denied-message {
+    margin: 0 0 24px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #3E4C44;
+}
+
+.access-denied-link {
+    display: inline-block;
+    padding: 12px 24px;
+    background: #0B3B2A;
+    color: #fff;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.u-hidden {
+    display: none;
+}
+
+.u-font-semibold {
+    font-weight: 600;
 }

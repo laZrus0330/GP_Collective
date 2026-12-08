@@ -77,7 +77,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 .then(r => r.json())
                 .then(data => {
                     status.textContent = data.message || '';
-                    status.style.color = data.available ? '#166534' : '#DC2626';
+                    status.classList.toggle('username-available', data.available);
+                    status.classList.toggle('username-taken', !data.available);
                 })
                 .catch(() => { status.textContent = ''; });
         }, 400);
@@ -96,12 +97,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const register  = document.getElementById('register-link');
         const upd = () => {
             if (_lockoutLeft <= 0) {
-                if (countdown) countdown.style.display = 'none';
+                if (countdown) countdown.hidden = true;
                 if (submit) submit.disabled = false;
                 if (register) register.classList.remove('disabled');
                 return;
             }
-            if (countdown) countdown.style.display = 'block';
+            if (countdown) countdown.hidden = false;
             if (timerText) timerText.textContent = 'Try again in ' + Math.ceil(_lockoutLeft) + 's';
             if (submit) submit.disabled = true;
             if (register) register.classList.add('disabled');
@@ -207,9 +208,9 @@ function updateStrengthMeter(input, prefix) {
                             <div class="cart-item-price">₱${(item.price * item.qty).toFixed(2)}</div>
                             <div class="cart-qty-ctrl">
                                 <button class="qty-btn" onclick="updateCartItemQty(${index}, -1)">-</button>
-                                <span style="font-size:0.85rem;font-weight:700;">${item.qty}</span>
+                                <span class="script-span-font-size-font-weight">${item.qty}</span>
                                 <button class="qty-btn" onclick="updateCartItemQty(${index}, 1)">+</button>
-                                <button onclick="removeCartItem(${index})" style="background:none;border:none;color:var(--error);font-size:0.75rem;cursor:pointer;margin-left:0.5rem;">Remove</button>
+                                <button class="script-button-background-border" onclick="removeCartItem(${index})">Remove</button>
                             </div>
                         </div>
                     </div>
@@ -335,10 +336,10 @@ function updateStrengthMeter(input, prefix) {
         document.querySelectorAll('.product-card').forEach(card => {
             const cardCat = card.getAttribute('data-category');
             if (catName === 'all' || cardCat === catName) {
-                card.style.display = 'flex';
+                card.hidden = false;
                 shown++;
             } else {
-                card.style.display = 'none';
+                card.hidden = true;
             }
         });
         // A category with no products gets a deliberate empty state.
@@ -395,7 +396,7 @@ function updateStrengthMeter(input, prefix) {
         if (!resultsEl) return;
 
         if (query.length === 0) {
-            resultsEl.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;">Start typing to search campus products...</p>';
+            resultsEl.innerHTML = '<p class="script-p-color-font-size">Start typing to search campus products...</p>';
             return;
         }
 
@@ -417,10 +418,10 @@ function updateStrengthMeter(input, prefix) {
                 const title = card.querySelector('.product-title')?.textContent || '';
                 const price = card.querySelector('.product-price')?.textContent || '';
                 return `
-                    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem;border-bottom:1px solid var(--bg-subtle);">
+                    <div class="script-div-display-justify-content">
                         <div>
-                            <div style="font-weight:700;font-size:0.9rem;">${escapeHTML(title)}</div>
-                            <div style="font-size:0.8rem;color:var(--green-dark);font-weight:700;">${escapeHTML(price)}</div>
+                            <div class="script-div-font-weight-font-size">${escapeHTML(title)}</div>
+                            <div class="script-div-font-size-color">${escapeHTML(price)}</div>
                         </div>
                         <button class="btn-add-cart" onclick="closeSearchModal(); openQuickView('${escapeHTML(title)}', '${price.replace('₱','')}', 'merch')">View</button>
                     </div>

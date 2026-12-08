@@ -37,9 +37,9 @@ $activeLockouts = get_active_lockouts($pdo);
 require_once __DIR__ . '/includes/views/header.php';
 ?>
 
-<div class="admin-content-header" style="margin-bottom: 1.5rem;">
+<div class="admin-content-header change-password-form-group-margin-bottom">
     <div>
-        <h1 class="page-title" style="display:flex;align-items:center;gap:0.6rem;">
+        <h1 class="page-title security-settings-page-title-display-align-items">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -56,12 +56,12 @@ require_once __DIR__ . '/includes/views/header.php';
     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
     <input type="hidden" name="action" value="update_settings">
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(340px, 1fr));gap:1.5rem;margin-bottom:1.5rem;">
+    <div class="security-settings-div-display-grid-template-columns">
 
         <!-- ── CARD 1: Storefront Users Lockout ── -->
         <div class="card">
-            <div class="card__header" style="border-bottom:1px solid var(--color-border);padding:1rem 1.25rem;">
-                <h2 class="card__title" style="display:flex;align-items:center;gap:0.5rem;font-size:1.05rem;">
+            <div class="card__header security-settings-card-header-border-bottom-padding">
+                <h2 class="card__title security-settings-card-title-display-align-items">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                         <circle cx="9" cy="7" r="4"></circle>
@@ -72,7 +72,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </h2>
                 <span class="card__subtitle">Storefront brute-force defense</span>
             </div>
-            <div class="card__body" style="padding:1.25rem;">
+            <div class="card__body security-settings-card-body-padding">
 
                 <div class="u-mb-1">
                     <span class="form-label">Lockout ladder (fixed)</span>
@@ -103,8 +103,8 @@ require_once __DIR__ . '/includes/views/header.php';
 
         <!-- ── CARD 2: Admin Portal Lockout ── -->
         <div class="card">
-            <div class="card__header" style="border-bottom:1px solid var(--color-border);padding:1rem 1.25rem;">
-                <h2 class="card__title" style="display:flex;align-items:center;gap:0.5rem;font-size:1.05rem;">
+            <div class="card__header security-settings-card-header-border-bottom-padding">
+                <h2 class="card__title security-settings-card-title-display-align-items">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                     </svg>
@@ -112,7 +112,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </h2>
                 <span class="card__subtitle">Store manager &amp; staff protections</span>
             </div>
-            <div class="card__body" style="padding:1.25rem;">
+            <div class="card__body security-settings-card-body-padding">
 
                 <div class="u-mb-1">
                     <span class="form-label">Lockout ladder (fixed)</span>
@@ -138,8 +138,8 @@ require_once __DIR__ . '/includes/views/header.php';
 
         <!-- ── CARD 3: Session Inactivity & Reset ── -->
         <div class="card">
-            <div class="card__header" style="border-bottom:1px solid var(--color-border);padding:1rem 1.25rem;">
-                <h2 class="card__title" style="display:flex;align-items:center;gap:0.5rem;font-size:1.05rem;">
+            <div class="card__header security-settings-card-header-border-bottom-padding">
+                <h2 class="card__title security-settings-card-title-display-align-items">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"></circle>
                         <polyline points="12 6 12 12 16 14"></polyline>
@@ -148,7 +148,7 @@ require_once __DIR__ . '/includes/views/header.php';
                 </h2>
                 <span class="card__subtitle">Server-side session management</span>
             </div>
-            <div class="card__body" style="padding:1.25rem;">
+            <div class="card__body security-settings-card-body-padding">
 
                 <div class="form-group u-mb-1">
                     <label class="form-label" for="session_timeout_users">Storefront Idle Timeout (Minutes)</label>
@@ -162,18 +162,18 @@ require_once __DIR__ . '/includes/views/header.php';
                     <span class="form-hint">Minutes of inactivity before an admin is logged out (Default: <?= (int) DEFAULT_SESSION_TIMEOUT_ADMINS ?> min).</span>
                 </div>
 
-                <div style="border-top:1px solid var(--color-border);padding-top:1rem;margin-top:1rem;">
-                    <span style="font-size:0.75rem;color:var(--color-text-muted);display:block;margin-bottom:0.5rem;">
+                <div class="security-settings-div-border-top-padding-top">
+                    <span class="security-settings-span-font-size-color">
                         Current Session Generation: <strong>#<?= $sessionGeneration ?></strong>
                     </span>
-                    <button type="submit" form="global-logout-form" class="btn btn--danger btn--sm" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;">
+                    <button type="submit" form="global-logout-form" class="btn btn--danger btn--sm security-settings-btn-width-display">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
                             <line x1="12" y1="2" x2="12" y2="12"></line>
                         </svg>
                         Log Out Everyone Now
                     </button>
-                    <span class="form-hint" style="margin-top:0.35rem;text-align:center;">Forces re-login on all active sessions across school and admin portals.</span>
+                    <span class="form-hint security-settings-form-hint-margin-top-text-align">Forces re-login on all active sessions across school and admin portals.</span>
                 </div>
 
             </div>
@@ -182,8 +182,8 @@ require_once __DIR__ . '/includes/views/header.php';
     </div>
 
     <!-- Save Settings Action Bar -->
-    <div style="background:var(--color-bg-surface);padding:1rem 1.5rem;border:1px solid var(--color-border);border-radius:var(--radius-lg);display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;">
-        <span style="font-size:0.85rem;color:var(--color-text-muted);">
+    <div class="security-settings-div-background-padding">
+        <span class="categories-span-font-size-color">
             Changes take effect immediately on the very next authentication attempt.
         </span>
         <button type="submit" class="btn btn--primary">
@@ -198,17 +198,17 @@ require_once __DIR__ . '/includes/views/header.php';
 </form>
 
 <!-- ── Separate Global Session Reset Form ── -->
-<form action="security_settings.php" method="POST" id="global-logout-form" style="display:none;"
+<form class="u-hidden" action="security_settings.php" method="POST" id="global-logout-form"
       data-confirm="Sign out everyone? Every student and admin except you will have to sign in again.">
     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
     <input type="hidden" name="action" value="global_session_reset">
 </form>
 
 <!-- ── CARD 4: Active Lockouts Table ── -->
-<div class="card" style="margin-bottom:2rem;">
-    <div class="card__header" style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--color-border);padding:1rem 1.25rem;">
+<div class="card security-settings-card-margin-bottom">
+    <div class="card__header security-settings-card-header-display-justify-content">
         <div>
-            <h2 class="card__title" style="display:flex;align-items:center;gap:0.5rem;font-size:1.1rem;">
+            <h2 class="card__title security-settings-card-title-display-align-items-2">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
@@ -227,7 +227,7 @@ require_once __DIR__ . '/includes/views/header.php';
             <?php render_empty_state('No accounts are locked out', 'Accounts locked after repeated failed sign-ins show here.'); ?>
         <?php else: ?>
             <div class="table-responsive">
-                <table class="table" style="width:100%;">
+                <table class="table security-settings-table-width">
                     <thead>
                         <tr>
                             <th>Portal / Actor</th>
@@ -253,10 +253,10 @@ require_once __DIR__ . '/includes/views/header.php';
                                     <strong><?= e($lock['identifier']) ?></strong>
                                 </td>
                                 <td>
-                                    <code style="font-size:0.8rem;"><?= e($lock['ip_address']) ?></code>
+                                    <code class="activity-log-table-code-font-size"><?= e($lock['ip_address']) ?></code>
                                 </td>
                                 <td>
-                                    <span style="color:var(--color-danger);font-weight:700;"><?= $lock['fail_count'] ?> failures</span>
+                                    <span class="security-settings-span-color-font-weight"><?= $lock['fail_count'] ?> failures</span>
                                 </td>
                                 <td>
                                     <?= format_datetime($lock['expires_at']) ?>
@@ -267,12 +267,12 @@ require_once __DIR__ . '/includes/views/header.php';
                                     </span>
                                 </td>
                                 <td class="u-text-right">
-                                    <form action="security_settings.php" method="POST" style="display:inline;" data-confirm="<?= e("Unlock {$lock['identifier']}? They can try to sign in again right away.") ?>">
+                                    <form class="u-inline" action="security_settings.php" method="POST" data-confirm="<?= e("Unlock {$lock['identifier']}? They can try to sign in again right away.") ?>">
                                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                         <input type="hidden" name="action" value="unlock_account">
                                         <input type="hidden" name="actor_type" value="<?= e($lock['actor_type']) ?>">
                                         <input type="hidden" name="identifier" value="<?= e($lock['identifier']) ?>">
-                                        <button type="submit" class="btn btn--outline btn--sm" style="color:var(--color-success);border-color:var(--color-success);">
+                                        <button type="submit" class="btn btn--outline btn--sm monitoring-btn-color-border-color">
                                             Unlock Now
                                         </button>
                                     </form>

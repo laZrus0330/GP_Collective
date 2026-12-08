@@ -25,7 +25,7 @@ require __DIR__ . '/../includes/views/head.php';
 
     <!-- Form panel -->
     <main class="auth-main">
-        <div class="auth-wrapper" style="max-width:460px;">
+        <div class="auth-wrapper verify-otp-auth-wrapper-max-width">
 
             <div class="auth-logo">
                 <img src="../assets/logo/gp-logo.png" alt="GP Collective Logo">
@@ -36,9 +36,9 @@ require __DIR__ . '/../includes/views/head.php';
                     <i data-lucide="shield-check" width="11" height="11"></i> Admin 2FA
                 </span>
 
-                <div style="text-align:center;margin:0.75rem 0 1.5rem;">
+                <div class="verify-otp-div-text-align-margin">
                     <h2>Authorize Session</h2>
-                    <p class="subtitle" style="margin-top:0.35rem;">
+                    <p class="subtitle verify-otp-subtitle-margin-top">
                         We sent a 6-digit code to <strong><?= e($maskedEmail) ?></strong>.
                     </p>
                 </div>
@@ -54,7 +54,7 @@ require __DIR__ . '/../includes/views/head.php';
                 ?>
                     <div class="dev-otp-pill">
                         <i data-lucide="terminal" width="16" height="16"></i>
-                        <span><strong>Local Dev Mode:</strong> Outbox code: <code style="font-weight:700;font-size:0.95rem;background:#FFFFFF;padding:1px 6px;border-radius:4px;"><?= e($devOtp) ?></code></span>
+                        <span><strong>Local Dev Mode:</strong> Outbox code: <code class="verify-otp-code-font-weight-font-size"><?= e($devOtp) ?></code></span>
                     </div>
                 <?php endif; ?>
 
@@ -63,7 +63,7 @@ require __DIR__ . '/../includes/views/head.php';
                     <input type="hidden" name="action" value="verify">
 
                     <div class="form-group u-text-center">
-                        <label class="form-label" for="admin-otp-code" style="justify-content:center;margin-bottom:0.6rem;">
+                        <label class="form-label verify-otp-form-label-justify-content-margin-bottom" for="admin-otp-code">
                             <i data-lucide="key-round"></i> Enter 6-Digit Code
                         </label>
                         <input
@@ -80,7 +80,7 @@ require __DIR__ . '/../includes/views/head.php';
                             autofocus
                             required
                         >
-                        <small style="display:block;margin-top:0.4rem;font-size:0.75rem;color:var(--text-secondary);">
+                        <small class="verify-otp-small-display-margin-top">
                             Valid for <?= (int) OTP_TTL_MINUTES ?> minutes &bull; Single-use only
                         </small>
                     </div>
@@ -92,7 +92,7 @@ require __DIR__ . '/../includes/views/head.php';
 
                 <div class="resend-box">
                     <span>Didn't receive the code?</span>
-                    <form action="verify_otp.php" method="POST" id="admin-resend-form" style="display:inline;margin:0;">
+                    <form class="verify-otp-admin-resend-form-display-margin" action="verify_otp.php" method="POST" id="admin-resend-form">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="resend">
                         <button

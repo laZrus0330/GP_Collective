@@ -49,7 +49,7 @@ if ($edit_id > 0) {
 require_once __DIR__ . '/includes/views/header.php';
 ?>
 
-<div style="display: grid; grid-template-columns: 1fr 380px; gap: 24px; align-items: start;">
+<div class="admins-div-display-grid-template-columns">
 
     <!-- ── Left Column: Categories List Table ── -->
     <div class="card">
@@ -89,7 +89,7 @@ require_once __DIR__ . '/includes/views/header.php';
                                     <span class="table-code"><?= e($cat['slug']) ?></span>
                                 </td>
                                 <td>
-                                    <span style="font-size: 0.85rem; color: var(--color-text-muted);">
+                                    <span class="categories-span-font-size-color">
                                         <?= e($cat['description'] ?? '—') ?>
                                     </span>
                                 </td>
