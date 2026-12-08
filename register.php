@@ -128,9 +128,6 @@ require __DIR__ . '/includes/views/head.php';
                                             placeholder="you@example.com"
                                             value="<?php echo htmlspecialchars($email); ?>">
                                     </div>
-                                    <div id="campus-detection-info" class="campus-detection neutral">
-                                        <i data-lucide="info" width="13" height="13"></i> A CSU email (@carsu.edu.ph or @csucc.edu.ph) picks your campus automatically.
-                                    </div>
                                     <?php field_error('reg-email-s', $field_errors['email'] ?? []); ?>
                                 </div>
 
@@ -144,6 +141,7 @@ require __DIR__ . '/includes/views/head.php';
                                             <option value="Cabadbaran" <?= $campus_choice === 'Cabadbaran' ? 'selected' : '' ?>>Cabadbaran Campus</option>
                                         </select>
                                     </div>
+                                    <small class="u-field-hint" id="campus-hint">A CSU email (@carsu.edu.ph or @csucc.edu.ph) fills this in automatically.</small>
                                     <?php field_error('reg-campus', $field_errors['campus'] ?? []); ?>
                                 </div>
 

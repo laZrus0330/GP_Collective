@@ -4,32 +4,29 @@
  * campus detection from a CSU email domain, and client-side validation.
  */
 
-/** Trigger campus detection on a specific email input + badge pair */
-function triggerCampusDetection(emailId, badgeId) {
-    const emailInput = document.getElementById(emailId);
-    const campusBox  = document.getElementById(badgeId);
-    if (!emailInput || !campusBox) return;
+/** Fill and lock the Campus dropdown when the email is a CSU address */
+function triggerCampusDetection(emailId, hintId) {
+    const emailInput   = document.getElementById(emailId);
     const campusSelect = document.getElementById('reg-campus');
+    const hint         = document.getElementById(hintId);
+    if (!emailInput || !campusSelect) return;
     const email = emailInput.value.trim().toLowerCase();
     let detected = null;
-    if (email.endsWith('@carsu.edu.ph')) {
-        detected = 'Main';
-        campusBox.className = 'campus-detection detected-main';
-        campusBox.innerHTML = '<i data-lucide="map-pin" width="14" height="14"></i> <strong>Detected campus:</strong> CSU Main Campus (Ampayon, Butuan)';
-    } else if (email.endsWith('@csucc.edu.ph')) {
-        detected = 'Cabadbaran';
-        campusBox.className = 'campus-detection detected-cabadbaran';
-        campusBox.innerHTML = '<i data-lucide="map-pin" width="14" height="14"></i> <strong>Detected campus:</strong> CSU Cabadbaran Campus';
-    } else {
-        campusBox.className = 'campus-detection neutral';
-        campusBox.innerHTML = '<i data-lucide="info" width="14" height="14"></i> A CSU email (@carsu.edu.ph or @csucc.edu.ph) picks your campus automatically.';
-    }
+    if (email.endsWith('@carsu.edu.ph')) detected = 'Main';
+    else if (email.endsWith('@csucc.edu.ph')) detected = 'Cabadbaran';
+
     // A CSU email decides the campus (the server ignores the dropdown then).
-    if (campusSelect) {
-        if (detected) campusSelect.value = detected;
-        campusSelect.disabled = detected !== null;
+    if (detected) {
+        campusSelect.value = detected;
+    } else if (campusSelect.disabled) {
+        campusSelect.value = '';   // email changed away from CSU: let them choose again
     }
-    if (window.lucide) lucide.createIcons();
+    campusSelect.disabled = detected !== null;
+    if (hint) {
+        hint.textContent = detected
+            ? 'Set automatically from your CSU email.'
+            : 'A CSU email (@carsu.edu.ph or @csucc.edu.ph) fills this in automatically.';
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -57,10 +54,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 2. Live Campus Detection on the student email input
     const emailInputS = document.getElementById('reg-email-s');
-    const campusBoxS  = document.getElementById('campus-detection-info');
-    if (emailInputS && campusBoxS) {
-        emailInputS.addEventListener('input', () => triggerCampusDetection('reg-email-s', 'campus-detection-info'));
-        triggerCampusDetection('reg-email-s', 'campus-detection-info');
+    if (emailInputS && document.getElementById('reg-campus')) {
+        emailInputS.addEventListener('input', () => triggerCampusDetection('reg-email-s', 'campus-hint'));
+        triggerCampusDetection('reg-email-s', 'campus-hint');
     }
 
     // ── Username availability (handbook §4.9 — check while typing) ─────────
