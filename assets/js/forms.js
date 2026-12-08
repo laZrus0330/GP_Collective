@@ -31,27 +31,46 @@ function emailErrors(v) {
 /** rule(value, label, input) → string[] of messages (empty = valid). Blank
  *  values never reach a rule; validateField() handles them. */
 const FORM_RULES = {
-    // validate_name_part()
+    // validate_name_part() — each message names the field, the mistake and the fix
     name(v, label) {
         const e = [];
-        if (/\d/.test(v)) e.push(`Numbers are not allowed in ${label}.`);
-        if (/[^A-Za-z ]/.test(v)) e.push(`Special characters are not allowed in ${label}.`);
-        if (v.includes('  ')) e.push('Double space is not allowed.');
-        if (/(.)\1{2}/i.test(v)) e.push('Three consecutive identical letters are not allowed.');
+        const quote = xs => [...new Set(xs)].map(x => `"${x}"`).join(', ');
+        const fixWord = w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+
+        const digits = v.match(/\d/g);
+        if (digits) e.push(`Numbers are not allowed in ${label}. Remove ${quote(digits)}.`);
+        const special = v.match(/[^A-Za-z \d]/g);
+        if (special) e.push(`Special characters are not allowed in ${label}. Remove ${quote(special)}.`);
+        if (v.includes('  ')) e.push(`Double space is not allowed in ${label}. Use one space between words.`);
+        const run = v.match(/(.)\1{2,}/i);
+        if (run) e.push(`Three consecutive identical letters are not allowed in ${label} ("${run[0]}").`);
+
         const letters = v.replace(/[^A-Za-z]/g, '');
-        if (letters && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) {
-            e.push('Do not use all capital letters.');
+        const allCaps = letters.length > 1 && letters === letters.toUpperCase() && letters !== letters.toLowerCase();
+        const plain = !/[^A-Za-z ]/.test(v);
+        const words = v.split(/\s+/).filter(Boolean);
+        if (allCaps) {
+            e.push(`Do not use all capital letters in ${label}.` + (plain ? ` Write it as "${words.map(fixWord).join(' ')}".` : ''));
         }
-        if (v.length < 2 || v.length > 50) e.push(`${label} must be between 2 and 50 characters.`);
-        if (!/[^A-Za-z ]/.test(v) && v.split(/\s+/).some(w => w && !/^[A-Z][a-z]*$/.test(w))) {
-            e.push('First letter of your name must be capital.');
+
+        if (v.length < 2 || v.length > 50) e.push(`${label} must be between 2 and 50 characters (it has ${v.length}).`);
+
+        if (plain && !allCaps) {
+            const lowerStart = [], innerCaps = [];
+            words.forEach(w => {
+                if (/^[A-Z][a-z]*$/.test(w)) return;
+                const pair = `"${w}" as "${fixWord(w)}"`;
+                (/^[a-z]/.test(w) ? lowerStart : innerCaps).push(pair);
+            });
+            if (lowerStart.length) e.push(`First letter of each word in ${label} must be capital. Write ${lowerStart.join(', ')}.`);
+            if (innerCaps.length) e.push(`Only the first letter of each word in ${label} should be capital. Write ${innerCaps.join(', ')}.`);
         }
         return e;
     },
     // validate_name_extension()
     'name-ext'(v) {
         return /^(Jr\.?|Sr\.?|I{1,3}|IV|IX|X{1,3})$/i.test(v)
-            ? [] : ['Name Extension must use Roman numerals or initials (e.g. Jr., Sr., I, II, III).'];
+            ? [] : [`"${v}" is not a valid Name Extension. Use Roman numerals or initials (e.g. Jr., Sr., I, II, III).`];
     },
     // validate_birthdate()
     birthdate(v) {

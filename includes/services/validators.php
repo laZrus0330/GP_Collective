@@ -119,36 +119,52 @@ function validate_name_part(string $value, string $label, bool $required = true)
             : ['valid' => true, 'errors' => [], 'normalized' => ''];
     }
 
-    if (preg_match('/\d/', $v)) {
-        $errors[] = "Numbers are not allowed in {$label}.";
+    // Each message names the field, what is wrong, and how to fix it.
+    $quote = static fn(array $xs): string => implode(', ', array_map(static fn($x) => "\"{$x}\"", array_values(array_unique($xs))));
+    $fixWord = static fn(string $w): string => ucfirst(strtolower($w));
+
+    if (preg_match_all('/\d/', $v, $m)) {
+        $errors[] = "Numbers are not allowed in {$label}. Remove " . $quote($m[0]) . '.';
     }
-    if (preg_match('/[^A-Za-z ]/', $v)) {
-        $errors[] = "Special characters are not allowed in {$label}.";
+    if (preg_match_all('/[^A-Za-z \d]/u', $v, $m)) {
+        $errors[] = "Special characters are not allowed in {$label}. Remove " . $quote($m[0]) . '.';
     }
     if (strpos($v, '  ') !== false) {
-        $errors[] = "Double space is not allowed.";
+        $errors[] = "Double space is not allowed in {$label}. Use one space between words.";
     }
-    if (preg_match('/(.)\1{2}/iu', $v)) {
-        $errors[] = "Three consecutive identical letters are not allowed.";
+    if (preg_match('/((.)\2{2,})/iu', $v, $m)) {
+        $errors[] = "Three consecutive identical letters are not allowed in {$label} (\"{$m[1]}\").";
     }
 
     $lettersOnly = preg_replace('/[^A-Za-z]/', '', $v);
-    if ($lettersOnly !== '' && $lettersOnly === strtoupper($lettersOnly) && $lettersOnly !== strtolower($lettersOnly)) {
-        $errors[] = "Do not use all capital letters.";
+    $allCaps = strlen($lettersOnly) > 1 && $lettersOnly === strtoupper($lettersOnly) && $lettersOnly !== strtolower($lettersOnly);
+    $plain   = !preg_match('/[^A-Za-z ]/', $v);   // letters and spaces only
+    $words   = preg_split('/\s+/', $v, -1, PREG_SPLIT_NO_EMPTY);
+    if ($allCaps) {
+        $errors[] = "Do not use all capital letters in {$label}."
+                  . ($plain ? ' Write it as "' . implode(' ', array_map($fixWord, $words)) . '".' : '');
     }
 
     $len = mb_strlen($v);
     if ($len < 2 || $len > 50) {
-        $errors[] = "{$label} must be between 2 and 50 characters.";
+        $errors[] = "{$label} must be between 2 and 50 characters (it has {$len}).";
     }
 
-    // Title Case / first-letter-capital rule: only when characters are valid letters/spaces.
-    if (!preg_match('/[^A-Za-z ]/', $v)) {
-        foreach (preg_split('/\s+/', $v, -1, PREG_SPLIT_NO_EMPTY) as $word) {
-            if ($word !== '' && !preg_match('/^[A-Z][a-z]*$/', $word)) {
-                $errors[] = "First letter of your name must be capital.";
-                break;
-            }
+    // Title Case: each word is one capital letter followed by small letters.
+    // Checked only for plain letters, and not again when the name is all caps.
+    if ($plain && !$allCaps) {
+        $lowerStart = [];
+        $innerCaps  = [];
+        foreach ($words as $word) {
+            if (preg_match('/^[A-Z][a-z]*$/', $word)) { continue; }
+            $pair = "\"{$word}\" as \"{$fixWord($word)}\"";
+            if (ctype_lower($word[0])) { $lowerStart[] = $pair; } else { $innerCaps[] = $pair; }
+        }
+        if ($lowerStart) {
+            $errors[] = "First letter of each word in {$label} must be capital. Write " . implode(', ', $lowerStart) . '.';
+        }
+        if ($innerCaps) {
+            $errors[] = "Only the first letter of each word in {$label} should be capital. Write " . implode(', ', $innerCaps) . '.';
         }
     }
 
@@ -191,7 +207,7 @@ function validate_name_extension(string $value): array
         return ['valid' => true, 'errors' => []];
     }
     if (!preg_match('/^(Jr\.?|Sr\.?|I{1,3}|IV|IX|X{1,3})$/i', $v)) {
-        return ['valid' => false, 'errors' => ['Name Extension must use Roman numerals or initials (e.g. Jr., Sr., I, II, III).']];
+        return ['valid' => false, 'errors' => ["\"{$v}\" is not a valid Name Extension. Use Roman numerals or initials (e.g. Jr., Sr., I, II, III)."]];
     }
     return ['valid' => true, 'errors' => []];
 }
