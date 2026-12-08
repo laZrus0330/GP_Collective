@@ -14,6 +14,7 @@ require_once __DIR__ . '/../../config/security_config.php';
 require_once __DIR__ . '/../../libs/phpmailer/Exception.php';
 require_once __DIR__ . '/../../libs/phpmailer/SMTP.php';
 require_once __DIR__ . '/../../libs/phpmailer/PHPMailer.php';
+require_once __DIR__ . '/email_template.php';
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception as MailerException;
@@ -100,6 +101,12 @@ function send_email(
         $mail->addAddress($toEmail, $toName);
 
         $mail->isHTML(true);
+        $mail->CharSet = 'UTF-8';
+        // Logo for templates built by email_layout() (shown via cid:gp-logo)
+        $logo = __DIR__ . '/../../assets/logo/gp-logo-email.png';
+        if (str_contains($bodyHtml, 'cid:gp-logo') && is_file($logo)) {
+            $mail->addEmbeddedImage($logo, 'gp-logo', 'gp-logo.png', PHPMailer::ENCODING_BASE64, 'image/png');
+        }
         $mail->Subject = $subject;
         $mail->Body    = $bodyHtml;
         $mail->AltBody = $bodyText;
@@ -134,81 +141,41 @@ function send_otp_email(
     string  $purpose = 'registration',
     ?string $name    = null
 ): bool {
-    $recipientName = $name ?: 'CSU Member';
+    $recipientName = $name ?: 'there';
     $ttlMinutes    = OTP_TTL_MINUTES;
 
-    $purposeTitles = [
-        'registration'   => 'Verify Your New Account',
-        'login'          => 'Your Sign-In Verification Code',
-        'password_reset' => 'Password Reset Code',
-        'admin_login'    => 'Admin Portal Authentication Code',
+    // purpose => [eyebrow, title, intro, subject]
+    $copy = [
+        'registration'   => ['Verify your email', 'Finish creating your account',
+                             'Welcome to GP Collective! Enter this code on the verification page to activate your account.',
+                             'Your GP Collective verification code'],
+        'login'          => ['Sign-in code', 'Your sign-in code',
+                             'Someone (hopefully you) just signed in to your GP Collective account. Enter this code to finish signing in.',
+                             'Your GP Collective sign-in code'],
+        'password_reset' => ['Password reset', 'Reset your password',
+                             'You asked to reset your GP Collective password. Enter this code to choose a new one.',
+                             'Your GP Collective password reset code'],
+        'admin_login'    => ['Admin sign-in', 'Your admin sign-in code',
+                             'A sign-in to the GP Collective admin portal is waiting for this code.',
+                             'Your GP Collective admin sign-in code'],
     ];
+    [$eyebrow, $title, $intro, $subjectBase] = $copy[$purpose]
+        ?? ['Verification code', 'Your verification code', 'Enter this code to continue.', 'Your GP Collective verification code'];
 
-    $purposeDescriptions = [
-        'registration'   => 'Thank you for registering with <strong>GP Collective</strong>, the official merchandise and student essentials store for Caraga State University. Use the 6-digit verification code below to verify your school email and complete registration.',
-        'login'          => 'A sign-in attempt was initiated for your GP Collective account. Use the 6-digit verification code below to verify your identity and access your account.',
-        'password_reset' => 'We received a request to reset your GP Collective account password. Use the 6-digit verification code below to proceed with resetting your password.',
-        'admin_login'    => 'An administrative sign-in was initiated for your GP Collective administrator account. Use the 6-digit code below to authenticate.',
-    ];
-
-    $title = $purposeTitles[$purpose] ?? 'Verification Code';
-    $desc  = $purposeDescriptions[$purpose] ?? 'Use the 6-digit verification code below to verify your account.';
-
-    // HTML Email Template
-    $html = <<<HTML
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<style>
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F6F8F5; margin: 0; padding: 24px; color: #17231D; }
-  .email-card { max-width: 560px; margin: 0 auto; background: #FFFFFF; border-radius: 12px; border: 1px solid #DFE7E0; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
-  .header { background: #09271D; padding: 28px 32px; text-align: center; }
-  .header h1 { margin: 0; color: #FFFFFF; font-size: 20px; font-weight: 700; letter-spacing: 0.02em; }
-  .header p { margin: 4px 0 0; color: #D9A52E; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
-  .content { padding: 32px; font-size: 15px; line-height: 1.6; color: #2D3748; }
-  .greeting { font-size: 16px; font-weight: 700; color: #09271D; margin-bottom: 12px; }
-  .otp-box { background: #F6F8F5; border: 2px dashed #176B45; border-radius: 10px; text-align: center; padding: 20px 24px; margin: 24px 0; }
-  .otp-code { font-family: 'Courier New', Courier, monospace; font-size: 34px; font-weight: 800; letter-spacing: 10px; color: #09271D; display: inline-block; margin: 0; }
-  .otp-sub { font-size: 12px; color: #64736A; margin-top: 8px; font-weight: 500; }
-  .notice { font-size: 13px; color: #718096; line-height: 1.5; margin-top: 24px; padding-top: 16px; border-top: 1px solid #E2E8F0; }
-  .footer { background: #F8FAF9; padding: 20px 32px; text-align: center; font-size: 12px; color: #718096; border-top: 1px solid #DFE7E0; }
-</style>
-</head>
-<body>
-  <div class="email-card">
-    <div class="header">
-      <h1>GP Collective</h1>
-      <p>Caraga State University &bull; Official Campus Store</p>
-    </div>
-    <div class="content">
-      <div class="greeting">Hello, {$recipientName}!</div>
-      <p>{$desc}</p>
-      
-      <div class="otp-box">
-        <div class="otp-code">{$otpCode}</div>
-        <div class="otp-sub">Valid for {$ttlMinutes} minutes &bull; Single-use only</div>
-      </div>
-
-      <p style="font-size: 14px; color: #4A5568;">
-        If you did not initiate this request, no further action is required; your account remains secure.
-      </p>
-
-      <div class="notice">
-        <strong>Security Tip:</strong> Never share your verification code with anyone. GP Collective and CSU administrators will never ask for your code.
-      </div>
-    </div>
-    <div class="footer">
-      &copy; Caraga State University &bull; CSU Main & Cabadbaran Campuses<br>
-      This is an automated operational notification. Please do not reply directly.
-    </div>
-  </div>
-</body>
-</html>
-HTML;
-
-    $subject  = "Your GP Collective Verification Code: {$otpCode}";
-    $plainText = "Hello {$recipientName},\n\nYour GP Collective verification code is: {$otpCode}\n\nThis code expires in {$ttlMinutes} minutes. If you did not request this code, please ignore this email.\n\nGP Collective — Caraga State University";
+    $mail = email_layout([
+        'preheader' => "Your code is {$otpCode}. It expires in {$ttlMinutes} minutes.",
+        'eyebrow'   => $eyebrow,
+        'title'     => $title,
+        'name'      => $name ?? '',
+        'intro'     => [$intro],
+        'code'      => $otpCode,
+        'code_note' => "Expires in {$ttlMinutes} minutes · Can be used once",
+        'outro'     => ["Didn't request this? You can ignore this email. Your account stays safe, and the code stops working on its own."],
+        'note'      => 'Never share this code. GP Collective staff will never ask you for it.',
+    ]);
+    $html      = $mail['html'];
+    $plainText = $mail['text'];
+    $subject   = "{$subjectBase}: {$otpCode}";
 
     // Record last dev OTP in session for immediate feedback in local testing
     if (session_status() === PHP_SESSION_ACTIVE) {

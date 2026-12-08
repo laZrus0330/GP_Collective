@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/../core/security.php';
+require_once __DIR__ . '/lockout.php';
 
 /**
  * Whether an alert of this tier was sent for this user within 10 minutes.
@@ -41,24 +42,34 @@ function send_lockout_alert(PDO $pdo, array $user, int $tier, int $failures): bo
     $uid = (int)($user['id'] ?? 0);
     if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) { return false; }
 
-    $ip       = client_ip();
-    $ua       = user_agent();
+    $ip        = client_ip();
+    $ua        = user_agent();
     $resetLink = APP_BASE_URL . '/forgot_password.php';
-    $subject   = match ($tier) {
-        1 => 'Failed sign-in attempts on your account',
-        2 => 'Multiple failed sign-in attempts on your account',
-        default => 'Failed sign-in attempts on your account',
-    };
+    $seconds   = lockout_tier_seconds($tier);
+    $subject   = $tier >= 2
+        ? 'Repeated failed sign-ins on your GP Collective account'
+        : 'Failed sign-ins on your GP Collective account';
 
-    $body = "<h2>Failed sign-in attempts on your account</h2>"
-          . "<p>We detected {$failures} failed sign-in attempts on your account "
-          . "and locked it for {$tier}. (Tier {$tier}) at " . date('Y-m-d H:i:s P', strtotime('now')) . ".</p>"
-          . "<p><strong>Date and time:</strong> " . date('F j, Y, g:i:s a T') . " (Philippine Time)</p>"
-          . "<p><strong>IP address:</strong> " . htmlspecialchars($ip) . "</p>"
-          . "<p><strong>Browser/Device (user agent):</strong> " . htmlspecialchars($ua) . "</p>"
-          . "<p>If this was not you, <a href=\"{$resetLink}\">reset your password now</a>.</p>";
-
-    $bodyText = strip_tags(str_replace(['<br>', '<br/>', '</p>'], "\n", $body));
+    $mail = email_layout([
+        'preheader' => "{$failures} wrong passwords were entered for your account.",
+        'tone'      => 'warning',
+        'eyebrow'   => 'Security alert',
+        'title'     => 'Someone tried to sign in to your account',
+        'name'      => (string) ($user['full_name'] ?? ''),
+        'intro'     => ["We blocked sign-ins to your account for {$seconds} seconds after {$failures} wrong passwords in a row."],
+        'details'   => [
+            'When'              => date('F j, Y, g:i:s A') . ' (Philippine Time)',
+            'Failed attempts'   => (string) $failures,
+            'Locked for'        => "{$seconds} seconds (level {$tier} of 3)",
+            'IP address'        => $ip,
+            'Browser / device'  => $ua !== '' ? $ua : 'Unknown',
+        ],
+        'button'    => ['label' => 'Reset my password', 'url' => $resetLink],
+        'outro'     => ['If this was you, wait for the lock to end and try again. If it wasn\'t, reset your password now.'],
+        'note'      => 'We never include passwords in emails, and we will never ask for yours.',
+    ]);
+    $body     = $mail['html'];
+    $bodyText = $mail['text'];
 
     $ok = send_email($to, (string)($user['full_name'] ?? 'User'), $subject, $body, $bodyText);
     log_event($pdo, 'alert_email_sent', 'user', $uid, $to, ['tier' => $tier, 'failures' => $failures, 'ip' => $ip]);
@@ -74,9 +85,21 @@ function send_password_changed_alert(PDO $pdo, array $user): bool
     $uid = (int)($user['id'] ?? 0);
     if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) { return false; }
 
-    $body = "<h2>Your password was changed</h2>"
-          . "<p>Your password was changed at " . date('Y-m-d H:i:s T') . ".</p>";
-    $ok = send_email($to, (string)($user['full_name'] ?? 'User'), 'Your password was changed', $body);
+    $mail = email_layout([
+        'preheader' => 'Your GP Collective password was just changed.',
+        'eyebrow'   => 'Account update',
+        'title'     => 'Your password was changed',
+        'name'      => (string) ($user['full_name'] ?? ''),
+        'intro'     => ['The password for your GP Collective account was just changed. You can sign in with the new one now.'],
+        'details'   => [
+            'When'             => date('F j, Y, g:i A') . ' (Philippine Time)',
+            'IP address'       => client_ip(),
+        ],
+        'button'    => ['label' => 'I didn\'t do this — reset password', 'url' => APP_BASE_URL . '/forgot_password.php'],
+        'outro'     => ["If this was you, there's nothing else to do."],
+        'note'      => 'We never include passwords in emails, and we will never ask for yours.',
+    ]);
+    $ok = send_email($to, (string)($user['full_name'] ?? 'User'), 'Your GP Collective password was changed', $mail['html'], $mail['text']);
     log_event($pdo, 'alert_email_sent', 'user', $uid, $to, ['reason' => 'password_changed']);
     return $ok;
 }

@@ -105,9 +105,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     log_event($pdo, 'password_reset_success', $actor, $userId ?: $adminId, $email);
 
-                    // Send confirmation notice via mailer + owner alert (handbook §9)
-                    $confirmHtml = "<p>Hello {$fullName},</p><p>Your GP Collective account password was reset on " . date('M j, Y g:i A') . ". If you did not make this change, please contact campus administrators immediately.</p>";
-                    send_email($email, $fullName, 'Your GP Collective Password Has Been Reset', $confirmHtml);
+                    // Owner alert (handbook §9): students get the password-changed
+                    // alert below; admins get the same notice here.
+                    if (!$userId) {
+                        $notice = email_layout([
+                            'preheader' => 'Your GP Collective admin password was reset.',
+                            'eyebrow'   => 'Account update',
+                            'title'     => 'Your admin password was reset',
+                            'name'      => (string) $fullName,
+                            'intro'     => ['The password for your GP Collective admin account was just reset. You can sign in with the new one now.'],
+                            'details'   => ['When' => date('F j, Y, g:i A') . ' (Philippine Time)', 'IP address' => client_ip()],
+                            'outro'     => ["If this wasn't you, tell the other admins right away."],
+                            'note'      => 'We never include passwords in emails, and we will never ask for yours.',
+                        ]);
+                        send_email($email, (string) $fullName, 'Your GP Collective admin password was reset', $notice['html'], $notice['text']);
+                    }
                     if ($userId) {
                         record_password_history($pdo, $userId, $newPassword);
                         send_password_changed_alert($pdo, [

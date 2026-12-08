@@ -78,10 +78,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 log_event($pdo, 'password_change_success', 'admin', $adminId, $adminEmail);
 
                 // Send security notification email
-                $noticeHtml = "<p>Hello " . htmlspecialchars($adminName) . ",</p>"
-                            . "<p>Your GP Collective administrator account password was changed on " . date('M j, Y g:i A') . ".</p>"
-                            . "<p>If you did not make this change, please report this incident immediately to the system administrator.</p>";
-                send_email($adminEmail, $adminName, 'Security Notice: Administrator Password Changed', $noticeHtml);
+                $notice = email_layout([
+                    'preheader' => 'Your GP Collective admin password was just changed.',
+                    'eyebrow'   => 'Account update',
+                    'title'     => 'Your admin password was changed',
+                    'name'      => (string) $adminName,
+                    'intro'     => ['The password for your GP Collective admin account was just changed.'],
+                    'details'   => ['When' => date('F j, Y, g:i A') . ' (Philippine Time)', 'IP address' => client_ip()],
+                    'outro'     => ["If this wasn't you, reset your password from the admin sign-in page and tell the other admins right away."],
+                    'note'      => 'We never include passwords in emails, and we will never ask for yours.',
+                ]);
+                send_email($adminEmail, (string) $adminName, 'Your GP Collective admin password was changed', $notice['html'], $notice['text']);
 
                 flash_set('success', 'Password changed.');
                 header('Location: change_password.php');
