@@ -4,36 +4,18 @@
  * campus detection from a CSU email domain, and client-side validation.
  */
 
-/** Show only the programs offered at the chosen campus (data-courses holds
- *  campus => college => programs, from includes/services/courses.php). */
-function refreshCourses() {
-    const courseSelect = document.getElementById('reg-course');
+/** Show the department choices for the selected or detected campus. */
+function refreshDepartments() {
+    const departmentSelect = document.getElementById('reg-department');
     const campusSelect = document.getElementById('reg-campus');
-    if (!courseSelect || !campusSelect || !courseSelect.dataset.courses) return;
-    const all = JSON.parse(courseSelect.dataset.courses);
-    const colleges = all[campusSelect.value] || null;
-    const keep = courseSelect.value;
-
-    const first = document.createElement('option');
-    first.value = '';
-    first.textContent = colleges ? '-- Select your academic program --' : '-- Select your campus first --';
-    const items = [first];
-    if (colleges) {
-        Object.entries(colleges).forEach(([college, programs]) => {
-            const group = document.createElement('optgroup');
-            group.label = college;
-            programs.forEach((p) => {
-                const o = document.createElement('option');
-                o.value = p;
-                o.textContent = p;
-                group.appendChild(o);
-            });
-            items.push(group);
-        });
-    }
-    courseSelect.replaceChildren(...items);
-    // Keep the student's pick if the new campus offers it too (e.g. BSIT).
-    courseSelect.value = [...courseSelect.options].some((o) => o.value === keep) ? keep : '';
+    if (!departmentSelect || !campusSelect) return;
+    const departments = JSON.parse(departmentSelect.dataset.departments)[campusSelect.value] || [];
+    const previous = departmentSelect.value;
+    departmentSelect.replaceChildren(
+        new Option(departments.length ? 'Select your department' : 'Select your campus first', ''),
+        ...departments.map(name => new Option(name, name))
+    );
+    departmentSelect.value = departments.includes(previous) ? previous : '';
 }
 
 /** Fill and lock the Campus dropdown when the email is a CSU address */
@@ -54,7 +36,7 @@ function triggerCampusDetection(emailId, hintId) {
         campusSelect.value = '';   // email changed away from CSU: let them choose again
     }
     campusSelect.disabled = detected !== null;
-    refreshCourses();
+    refreshDepartments();
     if (hint) {
         hint.textContent = detected
             ? 'Set automatically from your CSU email.'
@@ -90,7 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (emailInputS && document.getElementById('reg-campus')) {
         emailInputS.addEventListener('input', () => triggerCampusDetection('reg-email-s', 'campus-hint'));
         triggerCampusDetection('reg-email-s', 'campus-hint');
-        document.getElementById('reg-campus').addEventListener('change', refreshCourses);
+        document.getElementById('reg-campus').addEventListener('change', refreshDepartments);
     }
 
     // ── Username availability (handbook §4.9 — check while typing) ─────────

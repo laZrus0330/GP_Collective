@@ -545,6 +545,242 @@ select.form-control {
     padding-right: 2.5rem;
 }
 
+/* Registration dropdowns use the browser's select and option semantics. */
+select.registration-select {
+    min-inline-size: 0;
+    min-block-size: 48px;
+    padding: 0.7rem 2.75rem 0.7rem 1rem;
+    background-color: #fff;
+    border-color: var(--ui-line, var(--border-color));
+    cursor: pointer;
+    text-overflow: ellipsis;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+select.registration-select:has(option:is([value=""], [value="0"]):checked) {
+    color: var(--ui-muted, var(--text-secondary));
+}
+
+select.registration-select:not(:disabled):hover {
+    border-color: var(--green);
+}
+
+select.registration-select:focus {
+    transform: none;
+    border-color: var(--green);
+    box-shadow: none;
+}
+
+select.registration-select:focus-visible {
+    outline: 2px solid var(--ui-focus, var(--green));
+    outline-offset: 2px;
+}
+
+select.registration-select:disabled {
+    background-color: var(--ui-canvas, var(--bg-color));
+    color: var(--ui-muted, var(--text-secondary));
+    cursor: default;
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+    select.registration-select,
+    select.registration-select::picker(select) {
+        appearance: base-select;
+    }
+
+    select.registration-select {
+        gap: 0.5rem;
+        padding-inline-end: 1rem;
+        background-image: none;
+        align-items: center;
+    }
+
+    select.registration-select::picker-icon {
+        order: 1;
+        content: "";
+        flex: 0 0 0.45rem;
+        block-size: 0.45rem;
+        border: solid var(--green);
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+    }
+
+    select.registration-select:open::picker-icon {
+        transform: rotate(225deg);
+    }
+
+    select.registration-select::picker(select) {
+        box-sizing: border-box;
+        inline-size: anchor-size(width);
+        max-inline-size: calc(100vw - 1.5rem);
+        max-block-size: min(19rem, 50vh);
+        overflow-y: auto;
+        margin-block: 0.25rem;
+        padding: 0.35rem;
+        background: var(--white);
+        border: 1px solid var(--ui-line, var(--border-color));
+        border-radius: 12px;
+        box-shadow: var(--shadow-lg);
+        color: var(--text-primary);
+    }
+
+    select.registration-select optgroup {
+        padding: 0.35rem 0.4rem;
+        font-size: 0.8rem;
+        color: var(--ui-muted, var(--text-secondary));
+    }
+
+    select.registration-select option {
+        min-block-size: 40px;
+        padding: 0.55rem 0.65rem;
+        border-radius: 7px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--text-primary);
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    select.registration-select option:is(:hover, :focus-visible, :checked) {
+        background: #edf4e9;
+        color: var(--green-dark);
+    }
+}
+
+/* Searchable registration pickers. The native selects remain the form fields. */
+.registration-picker {
+    position: relative;
+    flex: 1;
+    min-inline-size: 0;
+    width: 100%;
+}
+
+.registration-picker:has(.registration-picker__panel:not([hidden])) {
+    z-index: 3;
+}
+
+.registration-picker__trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    min-block-size: 48px;
+    padding: 0.65rem 1rem;
+    text-align: start;
+    background: var(--white);
+    cursor: pointer;
+}
+
+.registration-picker__trigger::after {
+    content: "";
+    flex: 0 0 0.4rem;
+    block-size: 0.4rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.registration-picker__trigger[aria-expanded="true"]::after {
+    transform: rotate(225deg);
+}
+
+.registration-picker__value {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.registration-picker__trigger--prompt,
+.registration-picker__trigger:disabled {
+    color: var(--ui-muted);
+}
+
+.registration-picker__trigger:disabled {
+    background: var(--ui-canvas);
+    cursor: default;
+}
+
+.registration-picker__trigger:focus-visible,
+.registration-picker__search:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+    transform: none;
+}
+
+.registration-picker__panel {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: calc(100% + 0.3rem);
+    padding: 0.45rem;
+    background: var(--white);
+    border: 1px solid var(--ui-line);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+}
+
+.registration-picker__search {
+    margin-block-end: 0.35rem;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.875rem;
+}
+
+.registration-picker__options {
+    max-block-size: min(15rem, 40vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.registration-picker__group-label {
+    padding: 0.45rem 0.55rem 0.2rem;
+    color: var(--ui-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.registration-picker__option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1rem;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: 34px;
+    padding: 0.33rem 0.55rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.registration-picker__option[aria-selected="true"] {
+    color: var(--green-dark);
+    font-weight: 600;
+}
+
+.registration-picker__option[aria-selected="true"]::after {
+    content: "";
+    justify-self: center;
+    inline-size: 0.4rem;
+    block-size: 0.65rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.registration-picker__option:hover,
+.registration-picker__option.is-active {
+    background: #edf4e9;
+}
+
+.registration-picker__option.is-active {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: -2px;
+}
+
+.registration-picker__empty {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.85rem;
+    color: var(--ui-muted);
+}
+
 /* Textarea */
 textarea.form-control {
     resize: vertical;

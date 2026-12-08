@@ -103,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         // Fetch complete user profile for session
                         $stmt = $pdo->prepare(
-                            "SELECT id, student_id, full_name, email, campus, role, course, department, status
+                            "SELECT id, student_id, full_name, email, campus, role, department, status
                              FROM users WHERE id = ? LIMIT 1"
                         );
                         $stmt->execute([$userId]);
@@ -118,7 +118,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_SESSION['email']         = $user['email'];
                             $_SESSION['campus']        = $user['campus'];
                             $_SESSION['role']          = $user['role'];
-                            $_SESSION['course']        = $user['course'];
                             $_SESSION['department']    = $user['department'];
                             $_SESSION['last_activity'] = time();
                             $_SESSION['last_regen']    = time();
@@ -140,7 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     try {
                         // Two-Step Login verification
                         $stmt = $pdo->prepare(
-                            "SELECT id, student_id, full_name, email, campus, role, course, department, status
+                            "SELECT id, student_id, full_name, email, campus, role, department, status
                              FROM users WHERE id = ? LIMIT 1"
                         );
                         $stmt->execute([$userId]);
@@ -155,7 +154,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_SESSION['email']                   = $user['email'];
                             $_SESSION['campus']                  = $user['campus'];
                             $_SESSION['role']                    = $user['role'];
-                            $_SESSION['course']                  = $user['course'];
                             $_SESSION['department']              = $user['department'];
                             $_SESSION['last_activity']           = time();
                             $_SESSION['auth_session_generation'] = (int) get_security_setting($pdo, 'session_generation', '1');

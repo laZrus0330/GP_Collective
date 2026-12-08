@@ -52,7 +52,7 @@ if (!empty($_SESSION['user_id'])) {
     // 3. Re-validate User against DB (Deactivation / Suspension Check)
     $activeUser = null;
     try {
-        $stmt = $pdo->prepare('SELECT id, student_id, full_name, email, campus, role, course, department, status FROM users WHERE id = ? LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id, student_id, full_name, email, campus, role, department, status FROM users WHERE id = ? LIMIT 1');
         $stmt->execute([$userId]);
         $activeUser = $stmt->fetch();
     } catch (PDOException $e) {
@@ -75,7 +75,6 @@ if (!empty($_SESSION['user_id'])) {
     $_SESSION['campus']        = $activeUser['campus'];
     $_SESSION['role']          = $activeUser['role'];
     $_SESSION['student_id']    = $activeUser['student_id'];
-    $_SESSION['course']        = $activeUser['course'];
     $_SESSION['department']    = $activeUser['department'];
 
     // 4. Periodic Session ID Regeneration (every 15 minutes)

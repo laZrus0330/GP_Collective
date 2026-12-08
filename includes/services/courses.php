@@ -2,9 +2,8 @@
 /**
  * includes/services/courses.php
  * ─────────────────────────────────────────────────────────────────────────────
- * Undergraduate programs per campus, for the Course / Program dropdown at
- * registration. The list shown depends on the student's campus, and the
- * server only accepts a course offered at that campus.
+ * Undergraduate programs per campus. Registration uses the college names
+ * from this catalog as its department choices.
  *
  * Source: CSU admissions "Offered Programs" list (myadmission.carsu.edu.ph,
  * undergraduate, checked December 2026), grouped by college. Where that list
@@ -119,13 +118,8 @@ function get_campus_courses(): array
     ];
 }
 
-/** Is $course offered at $campus? (empty course = not chosen, allowed) */
-function is_campus_course(string $campus, string $course): bool
+/** @return array<string, string[]> campus => department choices */
+function get_campus_departments(): array
 {
-    foreach (get_campus_courses()[$campus] ?? [] as $programs) {
-        if (in_array($course, $programs, true)) {
-            return true;
-        }
-    }
-    return false;
+    return array_map('array_keys', get_campus_courses());
 }

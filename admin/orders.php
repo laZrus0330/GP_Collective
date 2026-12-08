@@ -33,7 +33,7 @@ if ($order_id > 0) {
                     u.student_id, u.full_name AS customer_name, u.email AS customer_email,
                     u.phone_encrypted, u.phone_iv, u.phone_tag,
                     u.role AS customer_role, u.campus AS customer_campus,
-                    u.course, u.department, u.status AS customer_status
+                    u.department, u.status AS customer_status
              FROM orders o
              JOIN users u ON o.user_id = u.id
              WHERE o.id = ?
@@ -229,7 +229,7 @@ if ($order_id > 0) {
                             </div>
                             <span class="stat-card__meta orders-stat-card-meta-margin-top-display">Department / Program</span>
                             <div class="orders-div-font-weight-font-size-2">
-                                <?= e($order['department'] ?? $order['course'] ?? 'General Campus') ?>
+                                <?= e($order['department'] ?? 'General Campus') ?>
                             </div>
                         </div>
 

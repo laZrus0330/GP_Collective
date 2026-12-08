@@ -12,7 +12,6 @@ declare(strict_types=1);
  *   $full_name     (string)
  *   $id_number     (string)  — student_id or employee_id
  *   $email         (string)
- *   $course        (string)
  *   $department    (string)
  *   $role          (string)  — 'student' or 'faculty_staff'
  *   $field_errors  (array)   — handbook §4.5–4.7 field → string[] (rendered under each field)
@@ -38,7 +37,6 @@ $error_message = '';
 $full_name     = '';
 $id_number     = '';
 $email         = '';
-$course        = '';
 $department    = '';
 $role          = 'student'; // default
 
@@ -79,8 +77,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $email_lower      = strtolower($email);
     $password         =      $_POST['password']         ?? '';
     $confirm_password =      $_POST['confirm_password'] ?? '';
-    $course           = trim($_POST['course']           ?? '');
-    $department       = trim($_POST['department']       ?? '');
+    $departmentInput  = $_POST['department'] ?? '';
+    $department       = is_string($departmentInput) ? trim($departmentInput) : '';
     $privacy_consent  = !empty($_POST['privacy_consent']);
 
     // ── Reads: handbook §4.1–4.9 fields ─────────────────────────────────────
@@ -115,8 +113,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $role = 'student';
     }
 
-    $course_value     = ($role === 'student' && !empty($course))          ? $course     : null;
-    $department_value = ($role === 'faculty_staff' && !empty($department)) ? $department : null;
+    $department_value = $department !== '' ? $department : null;
 
     if (empty($error_message)) {
         // ── STEP 0: Handbook validations (handbook §4.5–4.7) ───────────────
@@ -210,9 +207,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $campus = $campus_choice;
             }
         }
-        // Course is optional, but if chosen it must be offered at that campus.
-        if ($course !== '' && $campus !== null && !is_campus_course($campus, $course)) {
-            $field_errors['course'][] = "That course is not offered at the {$campus} Campus. Please choose one from the list.";
+        $campusDepartments = get_campus_departments()[$campus] ?? [];
+        if (!is_string($departmentInput) || ($department !== '' && !in_array($department, $campusDepartments, true))) {
+            $field_errors['department'][] = 'Please choose a department from the list for your campus.';
         }
         if ($password === '') {
             $field_errors['password'][] = 'Password is required.';
@@ -286,10 +283,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     }
 
                     $insertSql = "INSERT INTO users
-                                    (id_number, student_id, full_name, email, password, campus, role, course, department, status, privacy_consent_at, privacy_consent_ip, privacy_consent_version, dpa_consent, dpa_consent_timestamp, dpa_consent_ip,
+                                    (id_number, student_id, full_name, email, password, campus, role, department, status, privacy_consent_at, privacy_consent_ip, privacy_consent_version, dpa_consent, dpa_consent_timestamp, dpa_consent_ip,
                                      first_name, middle_name, family_name, name_ext, birthdate, age, purok, barangay, municipality, province, country, zip_code, year_level, username, phone_encrypted, phone_iv, phone_tag, phone_bindex)
                                  VALUES
-                                    (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, 1, ?, ?,
+                                    (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, 1, ?, ?,
                                      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
                     $pdo->beginTransaction();
@@ -302,7 +299,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         $hash,
                         $campus,
                         $role,
-                        $course_value,
                         $department_value,
                         $now,
                         $ip,

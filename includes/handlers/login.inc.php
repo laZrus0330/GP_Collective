@@ -90,7 +90,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
         // 7. Authenticate User Credentials
         else {
-            $sql = "SELECT id, student_id, full_name, email, password, campus, role, course, department, status
+            $sql = "SELECT id, student_id, full_name, email, password, campus, role, department, status
                     FROM users
                     WHERE email = ? OR student_id = ?
                     LIMIT 1";

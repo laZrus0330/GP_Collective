@@ -177,7 +177,7 @@ if ($user_id > 0) {
                     <div>
                         <span class="stat-card__meta u-block">Program / Department</span>
                         <span class="customers-span-font-weight-500">
-                            <?= e($customer['department'] ?? $customer['course'] ?? 'General Academic Unit') ?>
+                            <?= e($customer['department'] ?? 'General Academic Unit') ?>
                         </span>
                     </div>
 
@@ -287,14 +287,14 @@ if (!empty($filter_search)) {
     // Phone numbers are encrypted — use HMAC blind index for exact-match phone search.
     $norm_phone = normalize_phone($filter_search);
     if ($norm_phone !== false) {
-        $where_parts[] = '(u.full_name LIKE ? OR u.student_id LIKE ? OR u.email LIKE ? OR u.course LIKE ? OR u.department LIKE ? OR u.phone_bindex = ?)';
+        $where_parts[] = '(u.full_name LIKE ? OR u.student_id LIKE ? OR u.email LIKE ? OR u.department LIKE ? OR u.phone_bindex = ?)';
         $q = '%' . $filter_search . '%';
         $bidx = phone_blind_index($norm_phone);
-        $bind_values  = array_merge($bind_values, [$q, $q, $q, $q, $q, $bidx]);
+        $bind_values  = array_merge($bind_values, [$q, $q, $q, $q, $bidx]);
     } else {
-        $where_parts[] = '(u.full_name LIKE ? OR u.student_id LIKE ? OR u.email LIKE ? OR u.course LIKE ? OR u.department LIKE ?)';
+        $where_parts[] = '(u.full_name LIKE ? OR u.student_id LIKE ? OR u.email LIKE ? OR u.department LIKE ?)';
         $q = '%' . $filter_search . '%';
-        $bind_values  = array_merge($bind_values, [$q, $q, $q, $q, $q]);
+        $bind_values  = array_merge($bind_values, [$q, $q, $q, $q]);
     }
 }
 
@@ -498,7 +498,7 @@ require_once __DIR__ . '/includes/views/header.php';
 
                             <td>
                                 <span class="customers-span-font-size-0-85rem">
-                                    <?= e($u['department'] ?? $u['course'] ?? '—') ?>
+                                    <?= e($u['department'] ?? '—') ?>
                                 </span>
                             </td>
 

@@ -87,7 +87,7 @@ require __DIR__ . '/includes/views/head.php';
                     <li><strong>Your Student ID or Employee ID number</strong> — to confirm you are an enrolled or employed member of CSU.</li>
                     <li><strong>Your email address</strong> — your login identifier and where we send verification codes. A CSU address (@carsu.edu.ph or @csucc.edu.ph) also sets your campus.</li>
                     <li><strong>Your campus</strong> — detected automatically from your email domain, so inventory and pickup points match your campus.</li>
-                    <li><strong>Your course or department</strong> — students give their academic program; faculty and staff give their office — used to deliver college-specific merchandise.</li>
+                    <li><strong>Your academic department</strong> — optional at registration and used to deliver college-specific merchandise. Older accounts may have a program or office on file.</li>
                 </ul>
 
                 <h4>Account credential</h4>

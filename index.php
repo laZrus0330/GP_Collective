@@ -6,7 +6,6 @@ $is_logged_in = !empty($_SESSION['user_id']);
 $student_name = $_SESSION['full_name'] ?? 'Student';
 $student_email = $_SESSION['email'] ?? '';
 $student_campus = $_SESSION['campus'] ?? 'Main';
-$student_course = $_SESSION['course'] ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="en">

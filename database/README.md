@@ -65,6 +65,7 @@ Notable migrations:
 | `add_inactive_status_migration.sql` | Adds the `inactive` account status |
 | `it107_upgrade_migration.sql` | IT 107 dual-key/security upgrade |
 | `phone_tag_varchar_migration.sql` | Widens `users.phone_tag` to `VARCHAR(64)` |
+| `department_replaces_course.sql` | Moves each user's course into `users.department` (the college at their campus), then drops `users.course` |
 
 ## Demo accounts
 

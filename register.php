@@ -135,8 +135,8 @@ require __DIR__ . '/includes/views/head.php';
                                 <div class="form-group">
                                     <label class="form-label" for="reg-campus"><i data-lucide="map-pin"></i> Campus <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <select name="campus" id="reg-campus" class="form-control" data-validate="campus" data-label="Campus" data-msg-required="Please select your campus." required>
-                                            <option value="">-- Select your campus --</option>
+                                        <select name="campus" id="reg-campus" class="form-control registration-select" data-validate="campus" data-label="Campus" data-msg-required="Please select your campus." required>
+                                            <option value="">Select your campus</option>
                                             <option value="Main" <?= $campus_choice === 'Main' ? 'selected' : '' ?>>Main Campus (Ampayon, Butuan City)</option>
                                             <option value="Cabadbaran" <?= $campus_choice === 'Cabadbaran' ? 'selected' : '' ?>>Cabadbaran Campus</option>
                                         </select>
@@ -145,31 +145,24 @@ require __DIR__ . '/includes/views/head.php';
                                     <?php field_error('reg-campus', $field_errors['campus'] ?? []); ?>
                                 </div>
 
-                                <!-- Course -->
+                                <!-- Department -->
                                 <div class="form-group">
-                                    <label class="form-label" for="reg-course"><i data-lucide="book-open"></i> Course / Program <span class="register-span-color">optional</span></label>
+                                    <label class="form-label" for="reg-department"><i data-lucide="book-open"></i> Department <span class="register-span-color">optional</span></label>
                                     <div class="input-wrapper">
                                         <?php
-                                        $allCourses   = get_campus_courses();
-                                        $courseCampus = csu_campus_from_email($email) ?? (in_array($campus_choice, ['Main', 'Cabadbaran'], true) ? $campus_choice : null);
+                                        $departments = get_campus_departments();
+                                        $departmentCampus = csu_campus_from_email($email) ?? $campus_choice;
+                                        $campusDepartments = $departments[$departmentCampus] ?? [];
                                         ?>
-                                        <select name="course" id="reg-course" class="form-control" data-validate="course" data-label="Course"
-                                                data-courses="<?= e(json_encode($allCourses)) ?>">
-                                            <?php if ($courseCampus === null): ?>
-                                            <option value="">-- Select your campus first --</option>
-                                            <?php else: ?>
-                                            <option value="">-- Select your academic program --</option>
-                                            <?php foreach ($allCourses[$courseCampus] as $college => $programs): ?>
-                                            <optgroup label="<?= e($college) ?>">
-                                                <?php foreach ($programs as $program): ?>
-                                                <option value="<?= e($program) ?>" <?= ($role === 'student' && $course === $program) ? 'selected' : '' ?>><?= e($program) ?></option>
-                                                <?php endforeach; ?>
-                                            </optgroup>
+                                        <select name="department" id="reg-department" class="form-control registration-select" data-validate="department" data-label="Department"
+                                                data-departments="<?= e(json_encode($departments)) ?>">
+                                            <option value=""><?= $campusDepartments ? 'Select your department' : 'Select your campus first' ?></option>
+                                            <?php foreach ($campusDepartments as $name): ?>
+                                                <option value="<?= e($name) ?>" <?= $department === $name ? 'selected' : '' ?>><?= e($name) ?></option>
                                             <?php endforeach; ?>
-                                            <?php endif; ?>
                                         </select>
                                     </div>
-                                    <?php field_error('reg-course', $field_errors['course'] ?? []); ?>
+                                    <?php field_error('reg-department', $field_errors['department'] ?? []); ?>
                                 </div>
 
                                 <!-- Username -->
@@ -189,8 +182,8 @@ require __DIR__ . '/includes/views/head.php';
                                 <div class="form-group">
                                     <label class="form-label" for="reg-year-level"><i data-lucide="milestone"></i> Year Level <span class="u-text-required">*</span></label>
                                     <div class="input-wrapper">
-                                        <select name="year_level" id="reg-year-level" data-validate="required" data-msg-required="Please select your year level." class="form-control" required>
-                                            <option value="">-- Select your year level --</option>
+                                        <select name="year_level" id="reg-year-level" data-validate="required" data-msg-required="Please select your year level." class="form-control registration-select" required>
+                                            <option value="">Select your year level</option>
                                             <option value="1" <?php echo ($role==='student' && $year_level==='1') ? 'selected':''; ?>>1st Year</option>
                                             <option value="2" <?php echo ($role==='student' && $year_level==='2') ? 'selected':''; ?>>2nd Year</option>
                                             <option value="3" <?php echo ($role==='student' && $year_level==='3') ? 'selected':''; ?>>3rd Year</option>
@@ -277,10 +270,10 @@ require __DIR__ . '/includes/views/head.php';
                                         <?php foreach (['a','b','c'] as $slot): ?>
                                         <div class="form-group register-form-group-margin-top-2">
                                             <label class="form-label" for="reg-security-q-<?= $slot ?>"><i data-lucide="help-circle"></i> Question <?= strtoupper($slot) ?> <span class="u-text-required">*</span></label>
-                                            <select name="security_question_<?= $slot ?>" id="reg-security-q-<?= $slot ?>" class="form-control" required data-validate="question" data-label="Question" data-msg-required="Please choose a question.">
-                                                <option value="0">-- Select question --</option>
+                                            <select name="security_question_<?= $slot ?>" id="reg-security-q-<?= $slot ?>" class="form-control registration-select" required data-validate="question" data-label="Question" data-msg-required="Please choose a question.">
+                                                <option value="0">Select a security question</option>
                                                 <?php foreach ($bank as $idx => $q): ?>
-                                                <option value="<?= (int)$idx ?>" <?= ($sq[$slot] ?? 0) === (int)$idx ? 'selected' : '' ?>>[<?= $idx ?>] <?= htmlspecialchars($q) ?></option>
+                                                <option value="<?= (int)$idx ?>" <?= ($sq[$slot] ?? 0) === (int)$idx ? 'selected' : '' ?>><?= htmlspecialchars($q) ?></option>
                                                 <?php endforeach; ?>
                                             </select>
                                             <?php field_error("reg-security-q-{$slot}", $slot === 'a' ? ($field_errors['security_questions'] ?? []) : []); ?>
@@ -380,8 +373,21 @@ require __DIR__ . '/includes/views/head.php';
     </main>
 
 </div>
+<template id="registration-picker-template">
+    <div class="registration-picker">
+        <button type="button" class="form-control registration-picker__trigger" aria-expanded="false" aria-haspopup="listbox">
+            <span class="registration-picker__value"></span>
+        </button>
+        <div class="registration-picker__panel" hidden>
+            <input type="search" class="form-control registration-picker__search" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off">
+            <div class="registration-picker__options" role="listbox"></div>
+            <p class="registration-picker__empty" role="status" hidden>No matching options.</p>
+        </div>
+    </div>
+</template>
 <script src="assets/js/forms.js"></script>
 <script src="assets/js/script.js"></script>
+<script src="assets/js/registration-picker.js"></script>
 <script src="assets/js/address-suggest.js"></script>
 </body>
 </html>
