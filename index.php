@@ -839,6 +839,6 @@ require __DIR__ . '/includes/views/head.php';
     </div>
 </footer>
 
-<script src="assets/js/script.js"></script>
+<script src="<?= e(asset_url('assets/js/script.js')) ?>"></script>
 </body>
 </html>

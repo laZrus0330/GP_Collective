@@ -130,8 +130,8 @@ require __DIR__ . '/includes/views/head.php';
     </div>
 </main>
 
-<script src="assets/js/forms.js"></script>
-<script src="assets/js/script.js"></script>
+<script src="<?= e(asset_url('assets/js/forms.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/script.js')) ?>"></script>
 <script>
     lucide.createIcons();
 

@@ -78,6 +78,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $code   = trim($_POST['otp_code'] ?? '');
             $result = verify_otp($pdo, $email, $purpose, $code);
 
+            if (!$result['success'] && otp_just_verified($pdo, $email, $purpose)) {
+                // The same code posted twice: the first post already signed
+                // this browser in under a new session ID. Go on to the
+                // portal, where the admin guard checks that session.
+                unset($_SESSION['pending_admin_otp']);
+                header('Location: overview.php');
+                exit();
+            }
+
             if (!$result['success']) {
                 $error_message = $result['error'] ?? 'Incorrect authorization code.';
                 log_event($pdo, 'admin_otp_failed', 'admin', $adminId, $email, [

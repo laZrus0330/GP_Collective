@@ -120,7 +120,7 @@ require __DIR__ . '/../includes/views/head.php';
 
 </div>
 
-<script src="../assets/js/script.js"></script>
+<script src="<?= e(asset_url('../assets/js/script.js')) ?>"></script>
 </body>
 </html>
 

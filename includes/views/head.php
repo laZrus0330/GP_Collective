@@ -37,6 +37,6 @@ $fonts_url  = 'https://fonts.googleapis.com/css2?family=' . implode('&family=', 
     <link href="<?= e($fonts_url) ?>" rel="stylesheet">
     <script src="https://unpkg.com/lucide@1.76.0/dist/umd/lucide.min.js"></script>
 <?php foreach ($page_css as $css): ?>
-    <link rel="stylesheet" href="<?= e($css) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url($css)) ?>">
 <?php endforeach; ?>
 </head>

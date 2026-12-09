@@ -101,6 +101,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $code = trim($_POST['otp_code'] ?? '');
             $result = verify_otp($pdo, $email, $purpose, $code);
 
+            if (!$result['success'] && otp_just_verified($pdo, $email, $purpose)) {
+                // The same code posted twice: the first post already moved
+                // this browser on under a new session ID. Follow it there.
+                unset($_SESSION['pending_otp']);
+                header('Location: ' . ($purpose === 'password_reset' ? 'reset_password.php' : 'index.php'));
+                exit();
+            }
+
             if (!$result['success']) {
                 $error_message = $result['error'] ?? 'Incorrect verification code.';
                 log_event($pdo, 'otp_failed', 'user', $userId, $email, [

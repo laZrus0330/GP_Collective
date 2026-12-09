@@ -244,6 +244,23 @@ if (!function_exists('send_no_cache_headers')) {
     }
 }
 
+if (!function_exists('asset_url')) {
+    /**
+     * A page's link to one of our CSS/JS files, with the file's change time
+     * added (?v=...), so browsers fetch the new copy after every change
+     * instead of running a cached old one.
+     *
+     * @param string $path Path as the page links it, e.g. 'assets/js/script.js'
+     *                     or '../assets/js/script.js' from an admin page.
+     */
+    function asset_url(string $path): string
+    {
+        $file = dirname((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) . '/' . $path;
+        $time = is_file($file) ? filemtime($file) : false;
+        return $time ? $path . '?v=' . $time : $path;
+    }
+}
+
 // ============================================================================
 // 6. ROUTE GUARDS & ACCESS CONTROLS
 // ============================================================================

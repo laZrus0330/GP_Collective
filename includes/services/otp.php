@@ -121,6 +121,33 @@ function get_otp_seconds_left(PDO $pdo, string $email, string $purpose): int
  * @param string $purpose
  * @return bool
  */
+/**
+ * True when the latest code for this email and purpose was accepted within
+ * the last $seconds seconds. A second post of the same code (Enter pressed
+ * as the form auto-submits) finds no code left; this tells the handler the
+ * person is already through, so it moves them on instead of showing
+ * "No active verification code found".
+ */
+function otp_just_verified(PDO $pdo, string $email, string $purpose, int $seconds = 30): bool
+{
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT used_at, attempt_count, (used_at >= NOW() - INTERVAL ? SECOND) AS recent
+             FROM otps
+             WHERE email = ? AND purpose = ?
+             ORDER BY id DESC LIMIT 1'
+        );
+        $stmt->execute([$seconds, strtolower(trim($email)), $purpose]);
+        $row = $stmt->fetch();
+    } catch (PDOException $e) {
+        error_log('[GP Collective] otp_just_verified error: ' . $e->getMessage());
+        return false;
+    }
+    // A code locked by too many wrong tries also gets used_at; it is not a success.
+    return $row && $row['used_at'] !== null && (int) $row['recent'] === 1
+        && (int) $row['attempt_count'] < (int) OTP_MAX_ATTEMPTS;
+}
+
 function can_resend_otp(PDO $pdo, string $email, string $purpose): bool
 {
     return get_resend_cooldown_remaining($pdo, $email, $purpose) <= 0;
