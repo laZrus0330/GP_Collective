@@ -33,6 +33,8 @@ $email           = '';
 
 // Session-end notices (idle timeout, deactivation, global reset) arrive as
 // flash messages from includes/auth_guard.php, not as ?reason= flags.
+// Right after a session ended, this page holds the Back button.
+$lock_back_button = take_session_ended_mark();
 
 // Determine if CAPTCHA is triggered for this session or IP
 $show_captcha = is_captcha_required($pdo, 'user', '');

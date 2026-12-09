@@ -31,7 +31,7 @@ $page_stylesheet = 'assets/css/styles.css';
 $page_extra_css  = ['assets/css/login.css'];
 require __DIR__ . '/includes/views/head.php';
 ?>
-<body>
+<body<?= !empty($lock_back_button) ? ' data-lock-history' : '' ?>>
 <div class="auth-layout">
 
     <!-- ── Decorative brand panel (desktop) ── -->

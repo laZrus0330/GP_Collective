@@ -116,6 +116,8 @@ if (!function_exists('destroy_session')) {
      * Fully end the current session: clear its data, expire the session
      * cookie, destroy the server-side record, then start a fresh empty
      * session so a flash message can still reach the next page.
+     * The fresh session carries one mark, 'session_ended': the sign-in page
+     * shown next holds the Back button (see take_session_ended_mark()).
      */
     function destroy_session(): void
     {
@@ -127,6 +129,23 @@ if (!function_exists('destroy_session')) {
         }
         session_destroy();
         secure_session_start();
+        $_SESSION['session_ended'] = true;
+    }
+}
+
+if (!function_exists('take_session_ended_mark')) {
+    /**
+     * Whether this request comes right after a session ended (sign-out,
+     * idle timeout, revoked access). The mark is used once: the sign-in page
+     * that reads it holds the Back button (data-lock-history on <body>,
+     * handled in script.js), so Back does not lead to the signed-in pages.
+     */
+    function take_session_ended_mark(): bool
+    {
+        secure_session_start();
+        $ended = !empty($_SESSION['session_ended']);
+        unset($_SESSION['session_ended']);
+        return $ended;
     }
 }
 

@@ -570,6 +570,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// Right after a sign-out or an expired session, the sign-in page holds the
+// Back button (<body data-lock-history>): each Back press lands on this page
+// again instead of the pages of the account that just ended. The account is
+// already signed out on the server; this only keeps the history from
+// leading back. A second entry is added at the first click or key press,
+// because Chrome skips history entries a page adds before anyone touches it.
+(() => {
+    if (!document.body || !document.body.hasAttribute('data-lock-history')) return;
+    const hold = () => history.pushState({ lockHistory: true }, '', location.href);
+    hold();
+    const holdOnTouch = () => {
+        hold();
+        window.removeEventListener('pointerdown', holdOnTouch, true);
+        window.removeEventListener('keydown', holdOnTouch, true);
+    };
+    window.addEventListener('pointerdown', holdOnTouch, true);
+    window.addEventListener('keydown', holdOnTouch, true);
+    window.addEventListener('popstate', hold);
+})();
+
 // A form marked data-submit-once is posted once. These forms create an
 // account or sign someone in and email a code, which takes a few seconds; a
 // second click or Enter in that time posted the form again, and the browser

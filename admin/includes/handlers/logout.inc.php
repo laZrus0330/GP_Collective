@@ -44,6 +44,8 @@ unset(
 // 3. Destroy the whole session only if no customer session shares it
 if (empty($_SESSION['user_id'])) {
     destroy_session();
+} else {
+    $_SESSION['session_ended'] = true; // the admin sign-in page holds Back
 }
 
 flash_set('info', 'You are signed out.');

@@ -32,6 +32,8 @@ $username_val    = '';
 
 // Session-end notices (idle timeout, revoked access, global reset) arrive as
 // flash messages from admin/includes/auth_guard.php, not as ?reason= flags.
+// Right after a session ended, this page holds the Back button.
+$lock_back_button = take_session_ended_mark();
 
 // Check if CAPTCHA is required for admin login
 $show_captcha = is_captcha_required($pdo, 'admin', '');
