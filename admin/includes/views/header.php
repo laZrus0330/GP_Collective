@@ -37,6 +37,9 @@ $is_super_admin  = ($current_role === 'super_admin');
         // server signs the person out with its message (GET, so no form is resent).
         setTimeout(function () { window.location.replace(window.location.href.split('#')[0]); },
                    <?= (int) $GLOBALS['session_ends_in'] * 1000 + 1000 ?>);
+        // A page brought back by Back/Forward from the browser's memory is
+        // loaded again from the server, which sends a signed-out person to login.
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { window.location.reload(); } });
     </script>
 <?php endif; ?>
 </head>

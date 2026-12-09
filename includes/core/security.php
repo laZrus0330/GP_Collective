@@ -142,6 +142,13 @@ if (!function_exists('end_session_and_redirect')) {
      */
     function end_session_and_redirect(string $location, string $flashType, string $message): never
     {
+        // Every sign-out (button, timeout, time limit, revoked) tells the
+        // browser to drop its saved copies of the signed-in pages, so Back
+        // cannot bring them up again.
+        if (!headers_sent()) {
+            header('Clear-Site-Data: "cache", "storage"');
+        }
+        send_no_cache_headers();
         destroy_session();
         flash_set($flashType, $message);
         header('Location: ' . $location);
