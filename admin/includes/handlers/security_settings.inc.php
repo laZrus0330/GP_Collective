@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'update_settings') {
         // Session time limit: a number and a unit, saved in seconds
         $lifetimeFromPost = static function (string $prefix, string $default): string {
-            $units = ['seconds' => 1, 'minutes' => 60, 'hours' => 3600];
+            $units = ['seconds' => 1, 'minutes' => 60, 'hours' => 3600, 'days' => 86400];
             $unit  = whitelisted((string) ($_POST[$prefix . '_unit'] ?? 'hours'), array_keys($units), 'hours');
             $value = (int) ($_POST[$prefix . '_value'] ?? 0);
             $secs  = $value > 0 ? $value * $units[$unit] : (int) $default;

@@ -250,7 +250,7 @@ if (!function_exists('format_duration')) {
     {
         $seconds = max(0, $seconds);
         $parts   = [];
-        foreach (['hour' => 3600, 'minute' => 60, 'second' => 1] as $name => $size) {
+        foreach (['day' => 86400, 'hour' => 3600, 'minute' => 60, 'second' => 1] as $name => $size) {
             if ($seconds >= $size) {
                 $n        = intdiv($seconds, $size);
                 $seconds -= $n * $size;

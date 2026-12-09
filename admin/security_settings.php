@@ -33,7 +33,7 @@ $sessionGeneration = (int) get_security_setting($pdo, 'session_generation', '1')
 
 // Session time limit, stored in seconds; shown in the largest whole unit
 $lifetimeParts = static function (int $secs): array {
-    foreach (['hours' => 3600, 'minutes' => 60] as $unit => $size) {
+    foreach (['days' => 86400, 'hours' => 3600, 'minutes' => 60] as $unit => $size) {
         if ($secs >= $size && $secs % $size === 0) {
             return [intdiv($secs, $size), $unit];
         }
@@ -182,9 +182,9 @@ require_once __DIR__ . '/includes/views/header.php';
                     <div class="form-group u-mb-1">
                         <label class="form-label" for="<?= $field ?>_value"><?= e($label) ?></label>
                         <div class="u-inline-flex-gap6 u-w-full">
-                            <input type="number" name="<?= $field ?>_value" id="<?= $field ?>_value" class="form-control" min="1" max="86400" value="<?= (int) $amount ?>" required>
+                            <input type="number" name="<?= $field ?>_value" id="<?= $field ?>_value" class="form-control" min="1" max="2592000" value="<?= (int) $amount ?>" required>
                             <select name="<?= $field ?>_unit" class="form-select u-minw-140px" aria-label="<?= e($label) ?> unit">
-                                <?php foreach (['seconds' => 'Seconds', 'minutes' => 'Minutes', 'hours' => 'Hours'] as $u => $uLabel): ?>
+                                <?php foreach (['seconds' => 'Seconds', 'minutes' => 'Minutes', 'hours' => 'Hours', 'days' => 'Days'] as $u => $uLabel): ?>
                                     <option value="<?= $u ?>" <?= $unit === $u ? 'selected' : '' ?>><?= $uLabel ?></option>
                                 <?php endforeach; ?>
                             </select>
