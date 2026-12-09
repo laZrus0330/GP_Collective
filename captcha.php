@@ -29,8 +29,8 @@ for ($i = 0; $i < $length; $i++) {
 $_SESSION['captcha_code'] = $code;
 
 // ── 2. Render Image Using PHP GD (Native XAMPP) ──────────────────────────────
-$width  = 150;
-$height = 46;
+$width  = 200;
+$height = 60;
 
 if (extension_loaded('gd')) {
     $img = imagecreatetruecolor($width, $height);
@@ -44,10 +44,40 @@ if (extension_loaded('gd')) {
 
     // Fill background
     imagefill($img, 0, 0, $bg);
+
+    // Characters, with vertical jitter. GD's largest built-in font is only
+    // 9×15 px, so each character is drawn at that size on a small tile and
+    // copied in at twice the size (crisp, no blur). Drawn before the noise,
+    // so the noise also crosses the characters.
+    $font  = 5;
+    $scale = 2;
+    $tileW = imagefontwidth($font) + 1;   // +1 for the shadow offset
+    $tileH = imagefontheight($font) + 1;
+    $step  = 30;                          // distance between characters
+    $startX = intdiv($width - (($length - 1) * $step + $tileW * $scale), 2);
+
+    for ($i = 0; $i < $length; $i++) {
+        $tile = imagecreatetruecolor($tileW, $tileH);
+        $tileBg = imagecolorallocate($tile, 246, 248, 245);
+        imagefill($tile, 0, 0, $tileBg);
+        $charColor = ($i % 2 === 0)
+            ? imagecolorallocate($tile, 23, 107, 69)
+            : imagecolorallocate($tile, 11, 61, 46);
+
+        // Shadow for thickness, then the character
+        imagestring($tile, $font, 1, 1, $code[$i], imagecolorallocate($tile, 100, 115, 106));
+        imagestring($tile, $font, 0, 0, $code[$i], $charColor);
+
+        $x = $startX + ($i * $step);
+        $y = random_int(8, $height - $tileH * $scale - 8);
+        imagecopyresized($img, $tile, $x, $y, 0, 0, $tileW * $scale, $tileH * $scale, $tileW, $tileH);
+        imagedestroy($tile);
+    }
+
     imagerectangle($img, 0, 0, $width - 1, $height - 1, $border);
 
     // Random line noise
-    for ($i = 0; $i < 6; $i++) {
+    for ($i = 0; $i < 7; $i++) {
         $lineColor = ($i % 2 === 0) ? $emerald : $gold;
         imageline(
             $img,
@@ -60,26 +90,9 @@ if (extension_loaded('gd')) {
     }
 
     // Random pixel / dot noise
-    for ($i = 0; $i < 200; $i++) {
+    for ($i = 0; $i < 350; $i++) {
         $dotColor = ($i % 3 === 0) ? $emerald : (($i % 2 === 0) ? $gold : $slate);
         imagesetpixel($img, random_int(0, $width), random_int(0, $height), $dotColor);
-    }
-
-    // Render each character with vertical jitter
-    $font = 5; // Built-in Latin font size 5 (largest built-in bitmap font)
-    $charWidth = imagefontwidth($font);
-    $charHeight = imagefontheight($font);
-    $startX = 22;
-
-    for ($i = 0; $i < $length; $i++) {
-        $char = $code[$i];
-        $x = $startX + ($i * 24);
-        $y = random_int(12, 18);
-        $charColor = ($i % 2 === 0) ? $emerald : imagecolorallocate($img, 11, 61, 46);
-
-        // Draw shadow/thickness
-        imagestring($img, $font, $x + 1, $y + 1, $char, $slate);
-        imagestring($img, $font, $x, $y, $char, $charColor);
     }
 
     header('Content-Type: image/png');
@@ -100,7 +113,7 @@ for ($i = 0; $i < 5; $i++) {
 }
 
 // SVG text
-$svg .= '<text x="50%" y="60%" font-family="Courier New, monospace" font-size="24" font-weight="bold" fill="#09271D" letter-spacing="8" text-anchor="middle" dominant-baseline="middle">' . htmlspecialchars($code) . '</text>';
+$svg .= '<text x="50%" y="60%" font-family="Courier New, monospace" font-size="32" font-weight="bold" fill="#09271D" letter-spacing="10" text-anchor="middle" dominant-baseline="middle">' . htmlspecialchars($code) . '</text>';
 $svg .= '</svg>';
 
 echo $svg;

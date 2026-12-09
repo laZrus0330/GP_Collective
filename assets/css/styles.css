@@ -95,7 +95,7 @@ body {
 .u-row-center { display: flex !important; align-items: center !important; gap: 0.75rem !important; margin-bottom: 0.5rem !important; }
 .u-danger-soft { color: var(--color-danger, #b91c1c) !important; background: rgba(185, 28, 28, 0.1) !important; }
 .u-btn-compact { padding: 0.45rem 0.75rem !important; display: inline-flex !important; align-items: center !important; gap: 0.35rem !important; font-size: 0.8rem !important; }
-.captcha-img { height: 44px !important; width: 150px !important; border-radius: 6px !important; border: 1px solid var(--border-color, #DFE7E0) !important; background: #FAFBFA !important; display: block !important; }
+.captcha-img { height: 60px !important; width: 200px !important; border-radius: 6px !important; border: 1px solid var(--border-color, #DFE7E0) !important; background: #FAFBFA !important; display: block !important; }
 .captcha-input { font-family: monospace !important; letter-spacing: 2px !important; text-transform: uppercase !important; }
 
 .hidden {
