@@ -138,3 +138,123 @@ body.admin-body {
 .u-font-semibold {
     font-weight: 600;
 }
+
+/* Public and admin verification cards */
+.auth-layout .auth-wrapper.otp-wrapper {
+    max-width: 440px;
+}
+
+.auth-layout .otp-card {
+    padding: clamp(1.25rem, 5vw, 2rem);
+}
+
+.otp-card__header {
+    margin-bottom: 1.35rem;
+    text-align: center;
+}
+
+.otp-card__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 0.6rem;
+    border-radius: 50%;
+    background: #e8f1e6;
+    color: var(--green-dark);
+}
+
+.otp-card__description {
+    margin-top: 0.35rem;
+    color: var(--ui-muted);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.otp-card__form {
+    display: grid;
+    gap: 1rem;
+}
+
+.otp-input-field {
+    width: 100%;
+    min-height: 54px;
+    padding: 0.65rem 0.5rem 0.65rem 0.8rem;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--ui-canvas);
+    color: var(--text-primary);
+    font: 700 1.6rem/1.25 'Courier New', monospace;
+    letter-spacing: 0.3em;
+    text-align: center;
+}
+
+.otp-input-field::placeholder {
+    color: var(--ui-muted);
+}
+
+.otp-input-field:focus {
+    background: var(--white);
+    border-color: var(--green);
+}
+
+.otp-card__expiry {
+    display: block;
+    margin-top: 0.4rem;
+    color: var(--ui-muted);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.resend-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.65rem;
+    margin-top: 1rem;
+    color: var(--ui-muted);
+    font-size: 0.85rem;
+}
+
+.btn-link-resend {
+    min-height: 36px;
+    padding: 0.2rem 0;
+    border: 0;
+    background: none;
+    color: var(--green-dark);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.btn-link-resend:disabled {
+    color: var(--ui-muted);
+    cursor: default;
+    text-decoration: none;
+}
+
+.otp-card .auth-footer.otp-card__footer {
+    margin-top: 0.65rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--ui-line);
+}
+
+.dev-otp-pill {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #fcd34d;
+    border-radius: 6px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 0.8rem;
+}
+
+.dev-otp-pill code {
+    font-weight: 700;
+}

@@ -61,9 +61,8 @@ function email_layout(array $o): array
     }
 
     if (!empty($o['code'])) {
-        $spaced = implode('&nbsp;', str_split($e($o['code'])));
         $rows .= '<tr><td style="padding:8px 0 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F3E8;border:1px solid #E8DDBF;border-radius:10px;">'
-               . '<tr><td align="center" style="padding:22px 16px 6px;font-family:Consolas,\'Courier New\',monospace;font-size:36px;font-weight:700;letter-spacing:6px;color:' . $green . ';">' . $spaced . '</td></tr>'
+               . '<tr><td align="center" style="padding:22px 16px 6px;font-family:Consolas,\'Courier New\',monospace;font-size:36px;font-weight:700;letter-spacing:6px;color:' . $green . ';">' . $e($o['code']) . '</td></tr>'
                . '<tr><td align="center" style="' . $font . 'padding:0 16px 20px;font-size:13px;color:#6B5A2E;">' . $e($o['code_note'] ?? '') . '</td></tr>'
                . '</table></td></tr>';
         $text[] = 'Your code: ' . $o['code'];

@@ -507,9 +507,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // OTP input: digits only, submit the form once 6 digits are typed.
     document.querySelectorAll('[data-otp-autosubmit]').forEach((input) => {
-        input.addEventListener('input', () => {
+        const finishEntry = () => {
             input.value = input.value.replace(/\D/g, '');
             if (input.value.length === 6 && input.form) input.form.submit();
+        };
+        input.addEventListener('input', finishEntry);
+        input.addEventListener('paste', (event) => {
+            if (!event.clipboardData) return;
+
+            // Normalize copied codes before the browser applies maxlength.
+            const digits = event.clipboardData.getData('text/plain').replace(/[\s-]/g, '');
+            event.preventDefault();
+            if (!/^\d{1,6}$/.test(digits)) return;
+
+            if (digits.length === 6) {
+                input.value = digits;
+            } else {
+                const start = input.selectionStart ?? input.value.length;
+                const end = input.selectionEnd ?? start;
+                const available = 6 - (input.value.length - (end - start));
+                input.setRangeText(digits.slice(0, Math.max(0, available)), start, end, 'end');
+            }
+            finishEntry();
         });
     });
 

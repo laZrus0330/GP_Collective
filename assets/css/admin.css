@@ -2614,69 +2614,6 @@ a:hover {
             max-width: 420px;
             margin: 0 auto 24px;
         }
-/* ---- Admin 2FA verification styles (absorbed from admin/verify_otp.php embedded <style>) ---- */
-        .otp-input-field {
-            font-family: 'JetBrains Mono', 'Courier New', Courier, monospace;
-            font-size: 1.85rem;
-            font-weight: 700;
-            letter-spacing: 0.65rem;
-            text-align: center;
-            padding: 0.75rem 0.5rem;
-            border: 2px solid var(--border-color, #DFE7E0);
-            border-radius: 8px;
-            background: #FAFBFA;
-            color: var(--text-primary, #17231D);
-            width: 100%;
-            transition: all 0.2s ease;
-        }
-        .otp-input-field:focus {
-            outline: none;
-            border-color: var(--green-primary, #176B45);
-            background: #FFFFFF;
-            box-shadow: 0 0 0 3px rgba(23, 107, 69, 0.15);
-        }
-        .resend-box {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #F6F8F5;
-            padding: 0.75rem 1rem;
-            border-radius: 8px;
-            margin-top: 1.25rem;
-            font-size: 0.85rem;
-            border: 1px solid #DFE7E0;
-        }
-        .btn-link-resend {
-            background: none;
-            border: none;
-            color: var(--green-primary, #176B45);
-            font-weight: 600;
-            font-size: 0.85rem;
-            cursor: pointer;
-            padding: 0;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            text-decoration: underline;
-        }
-        .btn-link-resend:disabled {
-            color: #9CA3AF;
-            cursor: not-allowed;
-            text-decoration: none;
-        }
-        .dev-otp-pill {
-            background: #FEF3C7;
-            border: 1px solid #FCD34D;
-            color: #92400E;
-            padding: 0.5rem 0.75rem;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            margin-bottom: 1.25rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
 /* Layout and component styles used by page templates. */
 .activity-log-stat-card-value-color {
     color: var(--color-info);
@@ -3522,50 +3459,6 @@ a:hover {
 .security-settings-span-color-font-weight {
     color: var(--color-danger);
     font-weight: 700;
-}
-
-.verify-otp-auth-wrapper-max-width {
-    max-width: 460px;
-}
-
-.verify-otp-div-text-align-margin {
-    text-align: center;
-    margin: 0.75rem 0 1.5rem;
-}
-
-.verify-otp-subtitle-margin-top {
-    margin-top: 0.35rem;
-}
-
-.verify-otp-code-font-weight-font-size {
-    font-weight: 700;
-    font-size: 0.95rem;
-    background: #FFFFFF;
-    padding: 1px 6px;
-    border-radius: 4px;
-}
-
-.verify-otp-form-label-justify-content-margin-bottom {
-    justify-content: center;
-    margin-bottom: 0.6rem;
-}
-
-.verify-otp-otp-expiry-countdown-display-margin-top {
-    display: block;
-    margin-top: 0.2rem;
-    font-weight: 600;
-}
-
-.verify-otp-small-display-margin-top {
-    display: block;
-    margin-top: 0.4rem;
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-}
-
-.verify-otp-admin-resend-form-display-margin {
-    display: inline;
-    margin: 0;
 }
 
 .monitoring-empty-cell {

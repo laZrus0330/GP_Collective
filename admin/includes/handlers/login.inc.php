@@ -130,7 +130,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                             'purpose'         => 'admin_login',
                         ];
 
-                        flash_set('info', 'Enter the code to finish signing in.');
                         header('Location: verify_otp.php');
                         exit();
                     }

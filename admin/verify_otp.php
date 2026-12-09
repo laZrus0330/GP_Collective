@@ -25,23 +25,22 @@ require __DIR__ . '/../includes/views/head.php';
 
     <!-- Form panel -->
     <main class="auth-main">
-        <div class="auth-wrapper verify-otp-auth-wrapper-max-width">
+        <div class="auth-wrapper otp-wrapper">
 
             <div class="auth-logo">
                 <img src="../assets/logo/gp-logo.png" alt="GP Collective Logo">
             </div>
 
-            <div class="auth-card">
-                <span class="role-badge admin-login">
-                    <i data-lucide="shield-check" width="11" height="11"></i> Admin 2FA
-                </span>
-
-                <div class="verify-otp-div-text-align-margin">
-                    <h2>Authorize Session</h2>
-                    <p class="subtitle verify-otp-subtitle-margin-top">
+            <div class="auth-card otp-card">
+                <header class="otp-card__header">
+                    <div class="otp-card__icon" aria-hidden="true">
+                        <i data-lucide="shield-check" width="23" height="23"></i>
+                    </div>
+                    <h2>Verify your admin sign-in</h2>
+                    <p class="otp-card__description">
                         We sent a 6-digit code to <strong><?= e($maskedEmail) ?></strong>.
                     </p>
-                </div>
+                </header>
 
                 <!-- Flash Messages -->
                 <?php render_storefront_alerts(); ?>
@@ -54,17 +53,17 @@ require __DIR__ . '/../includes/views/head.php';
                 ?>
                     <div class="dev-otp-pill">
                         <i data-lucide="terminal" width="16" height="16"></i>
-                        <span><strong>Local Dev Mode:</strong> Outbox code: <code class="verify-otp-code-font-weight-font-size"><?= e($devOtp) ?></code></span>
+                        <span><strong>Local Dev Mode:</strong> Outbox code: <code><?= e($devOtp) ?></code></span>
                     </div>
                 <?php endif; ?>
 
-                <form action="verify_otp.php" method="POST" id="admin-otp-form" novalidate>
+                <form class="otp-card__form" action="verify_otp.php" method="POST" id="admin-otp-form" novalidate>
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="verify">
 
-                    <div class="form-group u-text-center">
-                        <label class="form-label verify-otp-form-label-justify-content-margin-bottom" for="admin-otp-code">
-                            <i data-lucide="key-round"></i> Enter 6-Digit Code
+                    <div>
+                        <label class="form-label" for="admin-otp-code">
+                            Verification code
                         </label>
                         <input
                             type="text"
@@ -77,23 +76,23 @@ require __DIR__ . '/../includes/views/head.php';
                             pattern="\d{6}"
                             inputmode="numeric"
                             autocomplete="one-time-code"
+                            aria-describedby="otp-expiry-countdown"
                             autofocus
                             required
                         >
-                        <small class="verify-otp-small-display-margin-top">
-                            Valid for <?= (int) OTP_TTL_MINUTES ?> minutes &bull; Single-use only
-                            <span class="verify-otp-otp-expiry-countdown-display-margin-top" id="otp-expiry-countdown" data-expires-in="<?= (int) $otpSecondsLeft ?>"></span>
+                        <small class="otp-card__expiry" id="otp-expiry-countdown" data-expires-in="<?= (int) $otpSecondsLeft ?>">
+                            The code is valid for <?= (int) OTP_TTL_MINUTES ?> minutes.
                         </small>
                     </div>
 
-                    <button type="submit" class="btn btn-green btn-block btn-submit-spacing u-mt-125">
-                        <i data-lucide="shield-check" width="16" height="16"></i> Authorize &amp; Enter Portal
+                    <button type="submit" class="btn btn-green btn-block">
+                        Verify code
                     </button>
                 </form>
 
                 <div class="resend-box">
                     <span>Didn't receive the code?</span>
-                    <form class="verify-otp-admin-resend-form-display-margin" action="verify_otp.php" method="POST" id="admin-resend-form">
+                    <form action="verify_otp.php" method="POST" id="admin-resend-form">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="resend">
                         <button
@@ -104,16 +103,15 @@ require __DIR__ . '/../includes/views/head.php';
                             class="btn-link-resend"
                             <?= $cooldownRemaining > 0 ? 'disabled' : '' ?>
                         >
-                            <i data-lucide="refresh-cw" width="13" height="13"></i>
                             <span id="admin-resend-text">
-                                <?= $cooldownRemaining > 0 ? "Resend in {$cooldownRemaining}s" : 'Resend Code' ?>
+                                <?= $cooldownRemaining > 0 ? "Resend in {$cooldownRemaining}s" : 'Resend code' ?>
                             </span>
                         </button>
                     </form>
                 </div>
 
-                <div class="auth-footer u-mt-15">
-                    Sign in with another account? <a href="verify_otp.php?cancel=1">Cancel &amp; return to login</a>
+                <div class="auth-footer otp-card__footer">
+                    <a href="verify_otp.php?cancel=1">Back to login</a>
                 </div>
 
             </div>
