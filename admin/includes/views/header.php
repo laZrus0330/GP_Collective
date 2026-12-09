@@ -214,7 +214,7 @@ $is_super_admin  = ($current_role === 'super_admin');
                     <span class="user-chip__name"><?= e($current_admin['username'] ?? '') ?></span>
                 </div>
 
-                <a href="../index.php" target="_blank" class="btn btn--outline btn--sm" title="Preview public campus store in new tab">
+                <a href="../index.php" target="_blank" class="btn btn--outline btn--sm" aria-label="Open storefront in a new tab">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M18 13v6a2 2 0 0 1-2-2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                         <polyline points="15 3 21 3 21 9"></polyline>
@@ -223,7 +223,7 @@ $is_super_admin  = ($current_role === 'super_admin');
                     <span>Storefront ↗</span>
                 </a>
 
-                <a href="logout.php" class="btn btn--outline btn--sm btn--logout" title="Log Out of Admin">
+                <a href="logout.php" class="btn btn--outline btn--sm btn--logout" aria-label="Sign out of admin">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                         <polyline points="16 17 21 12 16 7"></polyline>
