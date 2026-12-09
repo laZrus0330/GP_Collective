@@ -31,6 +31,14 @@ $is_super_admin  = ($current_role === 'super_admin');
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= e(asset_url('../assets/css/ui.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('../assets/css/admin.css')) ?>">
+<?php if (isset($GLOBALS['session_ends_in'])): ?>
+    <script>
+        // Session ends in <?= (int) $GLOBALS['session_ends_in'] ?> s: load the page again then, and the
+        // server signs the person out with its message (GET, so no form is resent).
+        setTimeout(function () { window.location.replace(window.location.href.split('#')[0]); },
+                   <?= (int) $GLOBALS['session_ends_in'] * 1000 + 1000 ?>);
+    </script>
+<?php endif; ?>
 </head>
 <body class="admin-body">
 <div class="admin-layout" id="admin-layout">

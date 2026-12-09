@@ -88,6 +88,11 @@ if ((time() - $lastAct) > $timeoutSec) {
 }
 $_SESSION['admin_last_activity'] = time();
 
+// Seconds until this session ends (time limit or idle timeout, whichever
+// comes first). views/header.php reloads the page then, so an open page
+// signs out on its own instead of waiting for the next click.
+$GLOBALS['session_ends_in'] = max(1, min($lifetimeSec - $sessionAge, $timeoutSec));
+
 // ── 6. Re-validate Admin Record Against Database on Every Request ────────────
 $current_admin = null;
 try {

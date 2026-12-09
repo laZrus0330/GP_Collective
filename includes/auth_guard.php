@@ -67,6 +67,11 @@ if (!empty($_SESSION['user_id'])) {
     }
     $_SESSION['last_activity'] = time();
 
+    // Seconds until this session ends (time limit or idle timeout, whichever
+    // comes first). includes/views/head.php reloads the page then, so an open
+    // page signs out on its own instead of waiting for the next click.
+    $GLOBALS['session_ends_in'] = max(1, min($lifetimeSec - $sessionAge, $timeoutSec));
+
     // 3. Re-validate User against DB (Deactivation / Suspension Check)
     $activeUser = null;
     try {
