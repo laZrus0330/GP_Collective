@@ -15,6 +15,10 @@ require_once __DIR__ . '/../config/security_config.php';
 
 secure_session_start();
 send_security_headers();
+// Signed-in pages are never stored by the browser, so Back after signing
+// out or a timeout asks the server again (and lands on the login page)
+// instead of showing the old page. Sent here, not left to php.ini.
+send_no_cache_headers();
 
 // If user is logged in, perform security validation
 if (!empty($_SESSION['user_id'])) {
