@@ -125,7 +125,6 @@ require_once __DIR__ . '/includes/views/header.php';
                     <h3 class="card__title">System Administrators</h3>
                     <p class="card__subtitle"><?= count($admins_list) ?> authorized campus store staff members</p>
                 </div>
-                <a href="activity_log.php" class="btn btn--outline btn--sm">View Audit Trail</a>
             </div>
 
             <div class="table-wrapper">

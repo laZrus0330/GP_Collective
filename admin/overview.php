@@ -483,7 +483,6 @@ require_once __DIR__ . '/includes/views/header.php';
         <div class="card">
             <div class="card__header">
                 <h3 class="card__title">Recent Activity</h3>
-                <a href="activity_log.php" class="btn btn--outline btn--sm">View Full Log</a>
             </div>
             <div class="card__body overview-card-body-padding-top">
                 <?php if (empty($recent_activities)): ?>
