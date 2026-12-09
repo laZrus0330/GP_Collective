@@ -1,101 +1,55 @@
 <?php
-/**
- * admin/api/dashboard_stats.php
- * ─────────────────────────────────────────────────────────────────────────────
- * JSON endpoint behind the monitoring dashboard (handbook §13.2/§13.3):
- * - Requires an admin session (returns nothing otherwise).
- * - Read-only: only SELECTs; logs ADMIN_VIEWED_DASHBOARD on success and
- *   ADMIN_ACCESS_DENIED for non-admins.
- */
 declare(strict_types=1);
 
+/**
+ * admin/api/dashboard_stats.php — JSON for the 60-second dashboard refresh
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Handbook §13.2 #5 / §13.4:
+ * - Admin session required: the guard answers 401 with no data otherwise,
+ *   and a non-super-admin is refused and logged (ADMIN_ACCESS_DENIED).
+ * - Read-only: only SELECTs, through includes/security_dashboard.php (the
+ *   same queries as the monitoring page, so the numbers match).
+ * - Values are sent as plain text; assets/js/dashboard.js escapes every one
+ *   before it goes into the page.
+ * - Reading the logs is logged (ADMIN_VIEWED_DASHBOARD), at most once every
+ *   10 minutes per session, so the refresh does not flood the log.
+ */
+
 require_once __DIR__ . '/../includes/auth_guard.php';
-require_once __DIR__ . '/../../includes/core/security.php';
+require_once __DIR__ . '/../includes/security_dashboard.php';
 
 // Only the admin role (super_admin) may call this endpoint (handbook §13.1)
 if (($current_admin['role'] ?? '') !== 'super_admin') {
     deny_admin_access($pdo, 'admin', (int) ($_SESSION['admin_id'] ?? 0), $_SESSION['admin_username'] ?? null, ['page' => 'dashboard_stats']);
 }
 
-$loggedView = false;
-
-function dashboard_json(array $data): void
-{
-    header('Content-Type: application/json; charset=UTF-8');
-    header('Cache-Control: no-store');
-    echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-}
+header('Content-Type: application/json; charset=UTF-8');
+header('Cache-Control: no-store');
 
 try {
-    // (No $now variable: all queries use SQL CURRENT_TIMESTAMP.)
-
-    // ── Today's summary cards (§13.2 #1) ────────────────────────────────
-    $cards = [];
-    $cards['logins_success_24h'] = (int) $pdo->query(
-        "SELECT COUNT(*) FROM security_events WHERE event_type = 'login_success' AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 24 HOUR)")->fetchColumn();
-    $cards['logins_failed_24h'] = (int) $pdo->query(
-        "SELECT COUNT(*) FROM security_events WHERE event_type IN ('login_failed','otp_failed') AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 24 HOUR)")->fetchColumn();
-    $cards['accounts_locked_now'] = (int) $pdo->query(
-        "SELECT COUNT(*) FROM security_events WHERE event_type IN ('LOCKOUT_TIER_1','LOCKOUT_TIER_2','LOCKOUT_TIER_3') AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 10 MINUTE)")->fetchColumn();
-    $cards['ips_blocked_now'] = (int) $pdo->query(
-        "SELECT COUNT(*) FROM ip_blocks WHERE expires_at > NOW()")->fetchColumn();
-    $cards['otps_sent_24h'] = (int) $pdo->query(
-        "SELECT COUNT(*) FROM security_events WHERE event_type = 'otp_issued' AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 24 HOUR)")->fetchColumn();
-    $cards['otps_failed_24h'] = (int) $pdo->query(
-        "SELECT COUNT(*) FROM security_events WHERE event_type = 'otp_failed' AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 24 HOUR)")->fetchColumn();
-    $cards['alert_emails_sent_24h'] = (int) $pdo->query(
-        "SELECT COUNT(*) FROM security_events WHERE event_type = 'ALERT_EMAIL_SENT' AND created_at >= (CURRENT_TIMESTAMP - INTERVAL 24 HOUR)")->fetchColumn();
-
-    // ── Top 5 IPs in 24h + blocked state (§13.2 #3) ─────────────────────
-    $topIps = [];
-    $ipRows = $pdo->query(
-        "SELECT ip_address, COUNT(*) AS fails FROM security_events
-         WHERE created_at >= (CURRENT_TIMESTAMP - INTERVAL 24 HOUR)
-         GROUP BY ip_address ORDER BY fails DESC, ip_address LIMIT 5")->fetchAll(PDO::FETCH_ASSOC);
-    foreach ($ipRows as $row) {
-        $chk = $pdo->prepare('SELECT id, expires_at FROM ip_blocks WHERE ip_address = ? AND expires_at > NOW() LIMIT 1');
-        $chk->execute([$row['ip_address']]);
-        $topIps[] = ['ip' => $row['ip_address'], 'fails_24h' => (int)$row['fails'], 'blocked' => (bool)$chk->fetch()];
-    }
-
-    // ── Flags from monitor (§13.2 #4) ────────────────────────────────────
-    $flags = [];
-    try {
-        $flags = $pdo->query("SELECT id, flag_type, target, severity, flagged_at, flag_date FROM security_flags ORDER BY flagged_at DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
-    } catch (PDOException $e) {
-        error_log('[GP Collective] security_flags query: ' . $e->getMessage());
-    }
-
-    // ── Recent events: latest 50, escaped on display (§13.2 #5) ─────────
-    $recent = $pdo->query(
-        "SELECT event_type, actor_type, actor_id, email, ip_address, user_agent, details, created_at
-         FROM security_events ORDER BY id DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
-    foreach ($recent as $k => $row) {
-        foreach (['email','ip_address','user_agent','details','created_at'] as $col) {
-            $recent[$k][$col] = is_string($row[$col] ?? null) ? htmlspecialchars((string)$row[$col], ENT_QUOTES, 'UTF-8') : (string)($row[$col] ?? '');
-        }
-    }
-
-    dashboard_json([
-        'cards'            => $cards,
-        'top_ips_24h'      => $topIps,
-        'flags'            => $flags,
-        'recent_events'    => $recent,
-        'generated_at'     => date('Y-m-d H:i:s'),
-    ]);
-    $loggedView = true;
-
-} catch (PDOException $e) {
+    $data = [
+        'cards'         => security_cards($pdo),
+        'top_ips'       => security_top_ips($pdo, 5),
+        'flags'         => array_map(static fn(array $f): array => [
+            'pattern'  => ucfirst(str_replace('_', ' ', (string) $f['flag_type'])),
+            'target'   => (string) ($f['target'] ?? ''),
+            'severity' => (string) ($f['severity'] ?? ''),
+            'found'    => (string) $f['found'],
+        ], security_flags_list($pdo, 50)),
+        'recent_events' => security_recent_events($pdo, 50),
+        'updated'       => date('g:i:s A'),
+    ];
+    echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR);
+} catch (Throwable $e) {
     error_log('[GP Collective] dashboard_stats error: ' . $e->getMessage());
-    exit('{"error":"Data unavailable"}');
-} finally {
-    // Log the view (§13.4) — the act of reading logs is itself logged.
-    if ($loggedView) {
-        try {
-            log_event($pdo, 'ADMIN_VIEWED_DASHBOARD', 'admin', (int)($_SESSION['admin_id'] ?? 0),
-                      $_SESSION['admin_username'] ?? null, ['remote' => true]);
-        } catch (PDOException $e) {
-            error_log('[GP Collective] ADMIN_VIEWED_DASHBOARD log: ' . $e->getMessage());
-        }
-    }
+    http_response_code(500);
+    echo '{"error":"Data unavailable"}';
+    exit();
+}
+
+$lastLogged = (int) ($_SESSION['dashboard_view_logged_at'] ?? 0);
+if (time() - $lastLogged >= 600) {
+    $_SESSION['dashboard_view_logged_at'] = time();
+    log_event($pdo, 'ADMIN_VIEWED_DASHBOARD', 'admin', (int) ($_SESSION['admin_id'] ?? 0),
+              $_SESSION['admin_username'] ?? null, ['page' => 'monitoring', 'auto_refresh' => true]);
 }

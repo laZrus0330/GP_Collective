@@ -456,7 +456,7 @@ function redirect(string $url): never
  *               username:string, date_from:string, date_to:string,
  *               where_sql:string, values:list<string>, filtered:bool}
  */
-function security_event_filters(array $get): array
+function security_event_filters(array $get, bool $loginOnly = false): array
 {
     $isDate = static fn(mixed $v): bool => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) === 1;
 
@@ -467,9 +467,33 @@ function security_event_filters(array $get): array
     $username  = trim((string) ($get['username'] ?? ''));
     $dateFrom  = $isDate($get['date_from'] ?? null) ? $get['date_from'] : '';
     $dateTo    = $isDate($get['date_to'] ?? null) ? $get['date_to'] : '';
+    $portal    = whitelisted(trim((string) ($get['portal'] ?? 'all')), ['all', 'user', 'admin'], 'all');
+    $ip        = trim((string) ($get['ip'] ?? ''));
+    // Result groups come from security_dashboard.php (loaded by the pages that use them)
+    $groups    = function_exists('security_event_groups') ? security_event_groups() : [];
+    $outcome   = whitelisted(trim((string) ($get['outcome'] ?? 'all')), array_merge(['all'], array_keys($groups)), 'all');
 
     $where  = ['1=1'];
     $values = [];
+
+    // Login Activity: only sign-in, code, sign-out and lockout events
+    if ($loginOnly && $groups) {
+        $types    = login_activity_types();
+        $where[]  = 'event_type IN (' . sql_placeholders(count($types)) . ')';
+        array_push($values, ...$types);
+    }
+    if ($outcome !== 'all') {
+        $where[]  = 'event_type IN (' . sql_placeholders(count($groups[$outcome])) . ')';
+        array_push($values, ...$groups[$outcome]);
+    }
+    if ($portal !== 'all') {
+        $where[]  = 'actor_type = ?';
+        $values[] = $portal;
+    }
+    if ($ip !== '') {
+        $where[]  = 'ip_address LIKE ?';
+        $values[] = '%' . $ip . '%';
+    }
 
     if ($severity !== 'all') {
         $where[]  = 'severity = ?';
@@ -505,9 +529,13 @@ function security_event_filters(array $get): array
         'username'   => $username,
         'date_from'  => $dateFrom,
         'date_to'    => $dateTo,
+        'portal'     => $portal,
+        'outcome'    => $outcome,
+        'ip'         => $ip,
         'where_sql'  => implode(' AND ', $where),
         'values'     => $values,
-        'filtered'   => count($where) > 1,
+        // The login-only scope is the page itself, not a filter the admin set
+        'filtered'   => count($where) > ($loginOnly && $groups ? 2 : 1),
     ];
 }
 
