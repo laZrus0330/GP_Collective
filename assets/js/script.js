@@ -505,11 +505,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 1000);
     });
 
-    // OTP input: digits only, submit the form once 6 digits are typed.
+    // OTP input: digits only, submit the form once 6 digits are typed or pasted.
+    // A code form is sent once: the auto-submit plus an Enter or a click
+    // would post the code twice, and the second post arrives with a session
+    // ID the first one already replaced, which signs the person out again.
     document.querySelectorAll('[data-otp-autosubmit]').forEach((input) => {
+        const form = input.form;
+        if (!form) return;
+        form.addEventListener('submit', (e) => {
+            if (form.dataset.submitting === '1') {
+                e.preventDefault();
+                return;
+            }
+            form.dataset.submitting = '1';
+            form.querySelectorAll('button[type="submit"]').forEach((b) => { b.disabled = true; });
+        });
         const finishEntry = () => {
             input.value = input.value.replace(/\D/g, '');
-            if (input.value.length === 6 && input.form) input.form.submit();
+            if (input.value.length === 6 && form.dataset.submitting !== '1') {
+                // requestSubmit() runs the submit handler above; submit() would skip it
+                if (form.requestSubmit) { form.requestSubmit(); } else { form.dataset.submitting = '1'; form.submit(); }
+            }
         };
         input.addEventListener('input', finishEntry);
         input.addEventListener('paste', (event) => {

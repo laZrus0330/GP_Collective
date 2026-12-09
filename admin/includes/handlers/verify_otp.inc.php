@@ -94,6 +94,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['admin_campus']    = $pending['admin_campus'];
                 $_SESSION['admin_role']      = $pending['admin_role'];
                 $_SESSION['admin_last_activity'] = time();
+                // The ID was just renewed above: the guard's periodic renewal
+                // starts counting from now instead of renewing again at once.
+                $_SESSION['last_regen'] = time();
                 // The admin guard compares this key (not the storefront's
                 // auth_session_generation) with the global session generation.
                 $_SESSION['admin_auth_session_generation'] = (int) get_security_setting($pdo, 'session_generation', '1');
