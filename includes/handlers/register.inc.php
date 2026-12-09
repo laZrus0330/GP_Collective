@@ -58,6 +58,58 @@ $year_level     = '';
 $campus_choice  = '';
 $field_errors   = []; // handbook §4.10: field-keyed errors rendered under their own inputs
 
+/**
+ * A key for one filled-in registration form: the same answers give the same
+ * key within this session. The CAPTCHA, CSRF token and honeypot change from
+ * post to post, so they are left out. Keyed with the session's CSRF token,
+ * so the password inside cannot be recovered from the key.
+ */
+function registration_submission_key(array $post): string
+{
+    unset($post['csrf_token'], $post['captcha'], $post['website']);
+    ksort($post);
+    return hash_hmac('sha256', (string) json_encode($post), csrf_token());
+}
+
+/**
+ * The same form posted again after it already created the account: a
+ * second click or Enter while the code email was still sending, or Back
+ * from the code page and Create Account once more. The account is this
+ * browser's own and still waits for its code, so go to the code page for it
+ * instead of rejecting the copy as "already registered". Returns when the
+ * form is not that one, or that account is no longer waiting.
+ */
+function resume_own_registration(PDO $pdo, string $submissionKey): void
+{
+    $own = $_SESSION['own_registration'] ?? null;
+    if (!is_array($own) || empty($own['id']) || empty($own['key'])
+        || !hash_equals((string) $own['key'], $submissionKey)) {
+        return;
+    }
+
+    $stmt = $pdo->prepare(
+        "SELECT id_number, email, " . user_name_sql() . " AS full_name
+         FROM users WHERE id_number = ? AND status = 'pending' LIMIT 1"
+    );
+    $stmt->execute([(string) $own['id']]);
+    $user = $stmt->fetch();
+    if (!$user) {
+        unset($_SESSION['own_registration']); // verified, replaced or cleared since
+        return;
+    }
+
+    $_SESSION['pending_otp'] = [
+        'email'     => $user['email'],
+        'purpose'   => 'registration',
+        'user_id'   => $user['id_number'],
+        'full_name' => $user['full_name'],
+    ];
+    log_event($pdo, 'registration_resubmitted', 'user', $user['id_number'], $user['email']);
+    flash_set('info', 'Your account is already created. Enter the code we sent to ' . mask_email($user['email']) . '.');
+    header('Location: verify_otp.php');
+    exit();
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     // ── 1. Honeypot Anti-Bot Filter ──────────────────────────────────────────
     if (!empty($_POST['website'])) {
@@ -114,6 +166,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 
     $department_value = $department !== '' ? $department : null;
+
+    // ── 3. The same form again, after it already created the account: go on
+    //    to that account's code page. Checked before the CAPTCHA, which the
+    //    first post used up. ─────────────────────────────────────────────────
+    $submission_key = registration_submission_key($_POST);
+    if (empty($error_message)) {
+        resume_own_registration($pdo, $submission_key);
+    }
 
     if (empty($error_message)) {
         // ── STEP 0: Handbook validations (handbook §4.5–4.7) ───────────────
@@ -234,22 +294,38 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
         if (empty($field_errors)) {
             try {
-                // ── STEP 7: Unverified accounts older than a day give way ────
-                //    Someone who registered but never entered the code (or
-                //    used another person's ID or email) must not block the
-                //    real owner forever. Only reached when the new
-                //    registration is otherwise valid.
+                // ── STEP 7: Unverified accounts that give way ────────────────
+                //    - older than a day: someone who registered but never
+                //      entered the code (or used another person's ID or
+                //      email) must not block the real owner forever;
+                //    - this browser's own unverified registration: going
+                //      Back to fix a typo and submitting again redoes it
+                //      instead of being refused as "already registered".
+                //    Only reached when the new registration is otherwise
+                //    valid (CAPTCHA included).
+                $ownPendingId = (string) ($_SESSION['own_registration']['id'] ?? '');
                 $staleStmt = $pdo->prepare(
                     "SELECT id_number FROM users
                      WHERE status = 'pending'
-                       AND created_at < (CURRENT_TIMESTAMP - INTERVAL ? HOUR)
+                       AND (created_at < (CURRENT_TIMESTAMP - INTERVAL ? HOUR) OR id_number = ?)
                        AND (id_number = ? OR email = ? OR username = ?)"
                 );
-                $staleStmt->execute([(int) PENDING_ACCOUNT_TTL_HOURS, $id_number, $email_lower, $username]);
+                $staleStmt->execute([(int) PENDING_ACCOUNT_TTL_HOURS, $ownPendingId, $id_number, $email_lower, $username]);
                 foreach ($staleStmt->fetchAll(PDO::FETCH_COLUMN) as $staleId) {
                     $del = $pdo->prepare("DELETE FROM users WHERE id_number = ? AND status = 'pending'");
                     $del->execute([$staleId]);
-                    if ($del->rowCount() > 0) {
+                    if ($del->rowCount() === 0) {
+                        continue;
+                    }
+                    if ($ownPendingId !== '' && (string) $staleId === $ownPendingId) {
+                        log_event($pdo, 'own_pending_registration_replaced', 'user', $staleId, null, [
+                            'replaced_by' => $id_number,
+                        ]);
+                        unset($_SESSION['own_registration']);
+                        if (($_SESSION['pending_otp']['user_id'] ?? null) === $staleId) {
+                            unset($_SESSION['pending_otp']);
+                        }
+                    } else {
                         log_event($pdo, 'stale_pending_account_removed', 'user', $staleId, null, [
                             'replaced_by' => $id_number,
                             'older_than_hours' => (int) PENDING_ACCOUNT_TTL_HOURS,
@@ -258,21 +334,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 }
 
                 // ── STEP 7a: ID uniqueness in users table ────────────────────
-                $idSql = "SELECT id_number FROM users WHERE id_number = ? LIMIT 1";
+                //    An account still waiting for its code says so, with the
+                //    way on: signing in to it sends a new code.
+                $idSql = "SELECT status FROM users WHERE id_number = ? LIMIT 1";
                 $stmt = $pdo->prepare($idSql);
                 $stmt->execute([$id_number]);
-                if ($stmt->fetch()) {
+                if ($taken = $stmt->fetch()) {
                     $label = ($role === 'student') ? 'Student ID' : 'Employee ID';
-                    $field_errors['id_number'][] = "This {$label} is already registered.";
+                    $field_errors['id_number'][] = ($taken['status'] === 'pending')
+                        ? "This {$label} has an account that is waiting for email verification. If it is yours, sign in to get a new code."
+                        : "This {$label} is already registered.";
                 }
 
                 // ── STEP 7b: Email uniqueness ────────────────────────────────
                 if (empty($field_errors)) {
-                    $emailSql = "SELECT id_number FROM users WHERE email = ? LIMIT 1";
+                    $emailSql = "SELECT status FROM users WHERE email = ? LIMIT 1";
                     $stmt = $pdo->prepare($emailSql);
                     $stmt->execute([$email_lower]);
-                    if ($stmt->fetch()) {
-                        $field_errors['email'][] = 'This email address is already registered.';
+                    if ($taken = $stmt->fetch()) {
+                        $field_errors['email'][] = ($taken['status'] === 'pending')
+                            ? 'This email address has an account that is waiting for verification. If it is yours, sign in to get a new code.'
+                            : 'This email address is already registered.';
                     }
                 }
 
@@ -384,6 +466,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         'purpose'   => 'registration',
                         'user_id'   => $newUserId,
                         'full_name' => $full_name,
+                    ];
+                    // Remember which unverified account this browser made,
+                    // and from which answers: the same form again resumes
+                    // it, a changed one replaces it (STEP 3 and STEP 7).
+                    $_SESSION['own_registration'] = [
+                        'id'  => $newUserId,
+                        'key' => $submission_key,
                     ];
 
                     header("Location: verify_otp.php");

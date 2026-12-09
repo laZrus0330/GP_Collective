@@ -35,7 +35,7 @@ require __DIR__ . '/includes/views/head.php';
 
                 <?php if (!$question_stage): ?>
                     <!-- Step 1: Identify -->
-                    <form action="forgot_password.php" method="POST" id="forgot-form" novalidate data-validate-form>
+                    <form action="forgot_password.php" method="POST" id="forgot-form" novalidate data-validate-form data-submit-once>
                         <?= csrf_field() ?>
                         <input type="hidden" name="step" value="identify">
                         <div class="u-hidden" aria-hidden="true">
@@ -73,7 +73,7 @@ require __DIR__ . '/includes/views/head.php';
                     <?php if (!empty($stageLock['locked'])) {
                         render_alert('warning', 'Too many incorrect answers. Please wait ' . (int) $stageLock['retry_after'] . ' second(s) before trying again.');
                     } ?>
-                    <form action="forgot_password.php?stage=questions" method="POST" id="forgot-answers" novalidate data-validate-form>
+                    <form action="forgot_password.php?stage=questions" method="POST" id="forgot-answers" novalidate data-validate-form data-submit-once>
                         <?= csrf_field() ?>
                         <input type="hidden" name="step" value="questions">
                         <div class="u-hidden" aria-hidden="true">

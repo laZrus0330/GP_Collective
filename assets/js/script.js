@@ -570,6 +570,51 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// A form marked data-submit-once is posted once. These forms create an
+// account or sign someone in and email a code, which takes a few seconds; a
+// second click or Enter in that time posted the form again, and the browser
+// showed the answer to the copy ("already registered") instead of the code
+// page. forms.js is loaded first, so its field checks have already run: a
+// submit they stopped does not lock the form.
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('form[data-submit-once]').forEach((form) => {
+        const buttons = () => form.querySelectorAll('button[type="submit"]');
+        const release = () => {
+            delete form.dataset.submitting;
+            form.removeAttribute('aria-busy');
+            buttons().forEach((b) => {
+                if (b.dataset.lockedBySubmit !== '1') return; // leave other locks alone
+                delete b.dataset.lockedBySubmit;
+                b.disabled = false;
+                if (b.dataset.idleHtml !== undefined) b.innerHTML = b.dataset.idleHtml;
+            });
+        };
+        form.addEventListener('submit', (e) => {
+            if (e.defaultPrevented) return;
+            if (form.dataset.submitting === '1') {
+                e.preventDefault();
+                return;
+            }
+            form.dataset.submitting = '1';
+            form.setAttribute('aria-busy', 'true');
+            buttons().forEach((b) => {
+                if (b.disabled) return;
+                b.dataset.lockedBySubmit = '1';
+                b.disabled = true;
+                if (b.dataset.busyText) {
+                    b.dataset.idleHtml = b.innerHTML;
+                    b.textContent = b.dataset.busyText;
+                }
+            });
+        });
+        // Back from the next page can restore this one from the browser's
+        // cache with the button still locked: unlock it.
+        window.addEventListener('pageshow', (e) => {
+            if (e.persisted) release();
+        });
+    });
+});
+
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Initialize Lucide Icons globally
     if (window.lucide) {

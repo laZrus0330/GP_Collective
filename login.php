@@ -65,7 +65,7 @@ require __DIR__ . '/includes/views/head.php';
 
                 <?php render_alert('danger', $error_message ?? ''); ?>
 
-                <form action="login.php" method="POST" id="login-form" novalidate data-validate-form>
+                <form action="login.php" method="POST" id="login-form" novalidate data-validate-form data-submit-once>
                     <?= csrf_field() ?>
                     <!-- Honeypot -->
                     <div class="u-hidden" aria-hidden="true">
@@ -119,7 +119,7 @@ require __DIR__ . '/includes/views/head.php';
                          data-retry-after="<?= $lockoutWait ?>">
                         <i data-lucide="shield-alert"></i> <span id="lockout-timer-text"></span>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block login-submit" id="login-submit">
+                    <button type="submit" class="btn btn-primary btn-block login-submit" id="login-submit" data-busy-text="Signing in…">
                         Sign In
                     </button>
                 </form>

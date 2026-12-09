@@ -22,8 +22,10 @@
 | Student ID | Required | `Student ID is required.` | `register.inc.php`, `forms.js` |
 | Student ID | Invalid format | `Student ID must follow the format 0000-0000 or 000-00000.` | `register.inc.php`, `forms.js` |
 | Student ID | Already registered | `This Student ID is already registered.` | `register.inc.php` |
+| Student ID | Held by an account still waiting for its code | `This Student ID has an account that is waiting for email verification. If it is yours, sign in to get a new code.` | `register.inc.php` |
 | Employee ID (faculty/staff, not offered yet) | Invalid format | `Employee ID may contain letters, digits and hyphens only (3–20 characters).` | `register.inc.php` |
 | Employee ID | Already registered | `This Employee ID is already registered.` | `register.inc.php` |
+| Employee ID | Held by an account still waiting for its code | `This Employee ID has an account that is waiting for email verification. If it is yours, sign in to get a new code.` | `register.inc.php` |
 | Birthdate | Required | `Birthdate is required.` | `validators.php:validate_birthdate()`, `forms.js` |
 | Birthdate | Format | `Birthdate must be in YYYY-MM-DD format.` | `validators.php:validate_birthdate()`, `forms.js` |
 | Birthdate | Future date | `Birthdate cannot be in the future.` | `validators.php:validate_birthdate()`, `forms.js` |
@@ -32,6 +34,7 @@
 | Email | Invalid format | `Please enter a valid email address.` | `register.inc.php`, admin handlers, `forms.js` |
 | Campus | Required when the email is not a CSU address | `Please select your campus.` | `register.inc.php` |
 | Email | Already registered | `This email address is already registered.` | `register.inc.php` |
+| Email | Held by an account still waiting for its code | `This email address has an account that is waiting for verification. If it is yours, sign in to get a new code.` | `register.inc.php` |
 | Username | Required | `Username is required.` | `validators.php:validate_username()`, `forms.js` |
 | Username | Invalid chars/start | `Username must contain letters and numbers only, starting with a letter.` | `validators.php:validate_username()`, `forms.js` |
 | Username | Length 6–20 | `Username must be between 6 and 20 characters.` | `validators.php:validate_username()`, `forms.js` |

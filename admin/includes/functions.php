@@ -573,6 +573,9 @@ function event_label(string $code): string
         'session_expired'                 => 'Session timed out',
         'session_revoked'                 => 'Session ended by the system',
         'user_registered_pending_otp'     => 'Registered, waiting for code',
+        'registration_resubmitted'        => 'Registration sent again, sent to code page',
+        'own_pending_registration_replaced' => 'Unverified registration redone',
+        'stale_pending_account_removed'   => 'Old unverified account cleared',
     ];
     $key = strtolower(trim($code));
     if (isset($labels[$key])) {

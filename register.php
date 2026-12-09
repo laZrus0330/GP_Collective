@@ -40,7 +40,7 @@ require __DIR__ . '/includes/views/head.php';
                 <?php render_alert('danger', $error_message ?? ''); ?>
 
 
-                <form action="register.php" method="POST" id="register-form" novalidate data-validate-form>
+                <form action="register.php" method="POST" id="register-form" novalidate data-validate-form data-submit-once>
                     <?= csrf_field() ?>
                     <!-- Honeypot for spam bots -->
                     <div class="u-hidden" aria-hidden="true">
@@ -360,7 +360,7 @@ require __DIR__ . '/includes/views/head.php';
                         <?php field_error('reg-privacy-consent', $field_errors['privacy_consent'] ?? []); ?>
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-block" id="reg-submit-btn">
+                    <button type="submit" class="btn btn-primary btn-block" id="reg-submit-btn" data-busy-text="Creating your account…">
                         Create Account
                     </button>
                 </form>
