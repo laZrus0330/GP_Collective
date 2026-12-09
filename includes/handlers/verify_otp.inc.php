@@ -145,6 +145,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             unset($_SESSION['pending_otp']);
 
+                            // Activation signs them in, so it counts as a
+                            // log-in: last_login and the dashboard's count.
+                            $lastLogStmt = $pdo->prepare("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id_number = ?");
+                            $lastLogStmt->execute([$user['id_number']]);
+                            log_event($pdo, 'login_success', 'user', $user['id_number'], $user['email'], ['via' => 'registration']);
+
                             flash_set('success', 'Your account is verified. Welcome to GP Collective.');
                             header('Location: index.php');
                             exit();
