@@ -1,79 +1,89 @@
 /**
- * assets/js/dashboard.js
+ * assets/js/dashboard.js — 60-second refresh of Security Monitoring
  * ─────────────────────────────────────────────────────────────────────────────
- * Handelbook §13.2 #5: 60-second auto-refresh of the monitoring dashboard via
- * the admin JSON endpoint. The endpoint re-checks the admin session on every
- * request, so refresh while logged out returns nothing.
+ * Handbook §13.2 #5. Fetches admin/api/dashboard_stats.php (which re-checks
+ * the admin session every time) and updates the cards, top IPs, flags and,
+ * on the unfiltered first page only, the latest 50 events. Every value is
+ * escaped before it goes into the page. Loaded only by admin/monitoring.php.
  */
 (function () {
-    const $statsGrid = document.querySelector('#dash-stats-grid');
-    const $flagsGrid = document.querySelector('#dash-flags-grid');
-    const $topIpsGrid = document.querySelector('#dash-top-ips-grid');
-    const $recentEvents = document.querySelector('#dash-recent-events');
-    if (!$statsGrid && !$flagsGrid && !$topIpsGrid && !$recentEvents) return;
+    'use strict';
+
+    const statsGrid = document.getElementById('dash-stats-grid');
+    if (!statsGrid) return;
+
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+    const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+
+    // Only known badge classes reach the page
+    const BADGES = ['badge--success', 'badge--danger', 'badge--warning', 'badge--neutral'];
+    const badge = (cls) => (BADGES.includes(cls) ? cls : 'badge--neutral');
+    const severityBadge = (s) => (s === 'critical' ? 'badge--danger' : s === 'warning' ? 'badge--warning' : 'badge--neutral');
+
+    const setBody = (sectionId, html) => {
+        const tbody = document.querySelector('#' + sectionId + ' tbody');
+        if (tbody) tbody.innerHTML = html;
+    };
 
     const render = (d) => {
-        const esc = (v) => { try { return (v == null ? '' : v).toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); } catch { return ''; } };
+        // Cards
+        Object.entries(d.cards || {}).forEach(([key, val]) => {
+            const el = document.getElementById('dash-' + key);
+            if (!el) return;
+            el.textContent = fmt(val);
+            const over = Number(el.dataset.dangerOver ?? -1);
+            el.classList.toggle('metric-danger', over >= 0 && Number(val) > over);
+        });
 
-        if ($statsGrid && d.cards) {
-            const c = d.cards;
-            const set = (id, val, desc) => {
-                const el = document.getElementById('dash-' + id);
-                if (el) {
-                    el.textContent = val;
-                    if (id === 'logins_failed') {
-                        el.classList.toggle('metric-danger', val > 10);
-                    }
-                    if (id === 'accounts_locked') {
-                        el.classList.toggle('metric-danger', val > 0);
-                    }
-                }
-                const dd = document.getElementById('dash-' + id + '-desc');
-                if (dd && desc) dd.textContent = desc;
-            };
-            set('logins_success', c.logins_success_24h, 'Legitimate student & admin sessions');
-            set('logins_failed', c.logins_failed_24h, 'Password or OTP challenge mismatches');
-            set('ips_blocked', c.ips_blocked_now, 'IPs blocked by firewall rule');
-            set('otps_sent', c.otps_sent_24h, 'One-time passwords issued');
-            set('otps_failed', c.otps_failed_24h, 'OTP entries rejected');
-            set('alert_emails', c.alert_emails_sent_24h, 'Owners warned about attacks');
-            set('accounts_locked', c.accounts_locked_now);
+        // Top IPs (4 columns, as on the page)
+        if (Array.isArray(d.top_ips)) {
+            setBody('dash-top-ips-grid', d.top_ips.length
+                ? d.top_ips.map((r) =>
+                    '<tr><td><a href="login_activity.php?ip=' + encodeURIComponent(r.ip) + '"><code>' + esc(r.ip) + '</code></a></td>' +
+                    '<td><span class="badge ' + (r.fails > 5 ? 'badge--danger' : 'badge--warning') + '">' + esc(r.fails) + '</span></td>' +
+                    '<td>' + esc(r.accounts) + '</td>' +
+                    '<td>' + (r.blocked ? '<span class="badge badge--danger">Blocked</span>' : '<span class="badge badge--neutral">Not blocked</span>') + '</td></tr>'
+                ).join('')
+                : '<tr><td class="monitoring-empty-cell" colspan="4">No failed sign-ins in the last 24 hours.</td></tr>');
         }
 
-        if ($topIpsGrid && Array.isArray(d.top_ips_24h)) {
-            const tbody = $topIpsGrid.querySelector('tbody') || $topIpsGrid;
-            const rows = d.top_ips_24h.map(r =>
-                '<tr><td><code>' + esc(r.ip) + '</code></td><td>' + esc(r.fails_24h) + '</td><td>' +
-                (r.blocked ? '<span class="badge badge--danger">Blocked</span>' : '<span class="badge badge--neutral">—</span>') +
-                '</td></tr>').join('');
-            if (tbody) tbody.innerHTML = rows || '<tr><td class="monitoring-empty-cell" colspan="3">No failures recorded.</td></tr>';
+        // Flags (4 columns)
+        if (Array.isArray(d.flags)) {
+            setBody('dash-flags-grid', d.flags.length
+                ? d.flags.map((f) =>
+                    '<tr><td>' + esc(f.pattern) + '</td><td><strong>' + esc(f.target) + '</strong></td>' +
+                    '<td><span class="badge ' + severityBadge(f.severity) + '">' + esc(f.severity || '—') + '</span></td>' +
+                    '<td class="monitoring-td-font-size-color-2">' + esc(f.found) + '</td></tr>'
+                ).join('')
+                : '<tr><td class="monitoring-empty-cell" colspan="4">No suspicious activity flagged.</td></tr>');
         }
 
-        if ($flagsGrid && Array.isArray(d.flags)) {
-            const tbody = $flagsGrid.querySelector('tbody') || $flagsGrid;
-            const rows = d.flags.map(f =>
-                '<tr><td>' + esc(f.flag_type) + '</td><td><strong>' + esc(f.target) + '</strong></td>' +
-                '<td><span class="badge badge--' + esc(f.severity) + '">' + esc(f.severity) + '</span></td></tr>').join('');
-            if (tbody) tbody.innerHTML = rows || '<tr><td class="monitoring-empty-cell" colspan="3">No flags written yet.</td></tr>';
+        // Latest events: only when the admin is looking at the unfiltered first page
+        const events = document.getElementById('dash-recent-events');
+        if (events && events.dataset.live === '1' && Array.isArray(d.recent_events) && d.recent_events.length) {
+            setBody('dash-recent-events', d.recent_events.map((ev) =>
+                '<tr><td class="monitoring-td-white-space-font-size">' + esc(ev.time) + '</td>' +
+                '<td><span class="badge ' + badge(ev.badge) + '">' + esc(ev.severity.charAt(0).toUpperCase() + ev.severity.slice(1)) + '</span></td>' +
+                '<td title="' + esc(ev.type) + '">' + esc(ev.event) + '</td>' +
+                '<td><span class="u-font-semibold">' + esc(ev.account) + '</span>' +
+                '<span class="monitoring-span-font-size-color">' + esc(ev.actor) + '</span></td>' +
+                '<td><code class="activity-log-table-code-font-size">' + esc(ev.ip) + '</code></td>' +
+                '<td class="monitoring-event-details" title="' + esc(ev.details) + '">' + esc(ev.details) + '</td></tr>'
+            ).join(''));
         }
 
-        if ($recentEvents && Array.isArray(d.recent_events)) {
-            const tbody = $recentEvents.querySelector('tbody') || $recentEvents;
-            const rows = d.recent_events.slice(0, 50).map(ev =>
-                '<tr><td class="monitoring-event-time">' + esc(ev.created_at) + '</td>' +
-                '<td><span class="badge badge--' + esc(ev.severity || 'info') + '">' + esc(ev.severity || 'info') + '</span></td>' +
-                '<td>' + esc(ev.event_type) + '</td><td><strong>' + esc(ev.email || ev.actor_id || '') + '</strong></td>' +
-                '<td><code>' + esc(ev.ip_address) + '</code></td><td class="monitoring-event-details">' + esc(ev.details || '') + '</td></tr>').join('');
-            if (tbody) tbody.innerHTML = rows || '<tr><td class="monitoring-empty-cell" colspan="6">No events.</td></tr>';
-        }
+        const updated = document.getElementById('dash-updated');
+        if (updated && d.updated) updated.textContent = 'Updated ' + d.updated;
     };
 
     const load = () => {
-        fetch('api/dashboard_stats.php')
-            .then(r => r.json())
-            .then(d => { if (!d || d.error) return; render(d); })
+        fetch('api/dashboard_stats.php', { credentials: 'same-origin', cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => { if (d && !d.error) render(d); })
             .catch(() => {});
     };
-    load();
-    setInterval(load, 60000); // handbook §13.2 #5 — refresh every 60 s
+
+    setInterval(load, 60000); // the page already shows fresh numbers on load
 })();

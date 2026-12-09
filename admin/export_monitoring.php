@@ -9,12 +9,15 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/includes/auth_guard.php';
+require_once __DIR__ . '/includes/security_dashboard.php';
 
 // Same gate as monitoring.php (handbook §13.1)
 require_role('super_admin');
 
-// ── Same filters as monitoring.php ───────────────────────────────────────────
-$filters = security_event_filters($_GET);
+// ── Same filters as monitoring.php, or login_activity.php with scope=login ──
+$loginScope = ($_GET['scope'] ?? '') === 'login';
+$backPage   = $loginScope ? 'login_activity.php' : 'monitoring.php';
+$filters    = security_event_filters($_GET, $loginScope);
 
 // Run the query before sending any headers, so a database error can go back
 // to the page with a message instead of downloading an empty file.
@@ -31,13 +34,13 @@ try {
     error_log('[GP Collective] CSV export query error: ' . $e->getMessage());
     flash_set('error', "We couldn't export the security events. Please try again.");
     $back = $_GET;
-    unset($back['page']);
-    header('Location: monitoring.php' . ($back ? '?' . http_build_query($back) : ''));
+    unset($back['page'], $back['scope']);
+    header('Location: ' . $backPage . ($back ? '?' . http_build_query($back) : ''));
     exit();
 }
 
 // ── Stream the CSV ───────────────────────────────────────────────────────────
-$filename = 'gp_collective_security_events_' . date('Y-m-d_His') . '.csv';
+$filename = 'gp_collective_' . ($loginScope ? 'login_activity_' : 'security_events_') . date('Y-m-d_His') . '.csv';
 
 header('Content-Type: text/csv; charset=UTF-8');
 header('Content-Disposition: attachment; filename="' . $filename . '"');

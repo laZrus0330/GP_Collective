@@ -125,63 +125,47 @@ try {
 }
 
 // Compute campus percentages for progress visualization
-$total_campus_orders = max(1, $campus_summary['Main']['orders'] + $campus_summary['Cabadbaran']['orders']);
-$main_pct            = round(($campus_summary['Main']['orders'] / $total_campus_orders) * 100);
-$cab_pct             = 100 - $main_pct;
+$total_campus_orders = $campus_summary['Main']['orders'] + $campus_summary['Cabadbaran']['orders'];
+$main_pct = $total_campus_orders > 0 ? (int) round($campus_summary['Main']['orders'] * 100 / $total_campus_orders) : 0;
+$cab_pct  = $total_campus_orders > 0 ? 100 - $main_pct : 0;
 
 require_once __DIR__ . '/includes/views/header.php';
 ?>
 
-<!-- ── Welcome Hero Banner with Functional Quick Action Buttons ── -->
-<div class="overview-welcome">
+<div class="admin-overview">
+<section class="overview-welcome" aria-labelledby="overview-heading">
     <div>
-        <h2 class="overview-welcome__title">Welcome back, <?= e($current_admin['full_name'] ?? 'Admin') ?></h2>
-        <p class="overview-welcome__desc">
-            Campus Store command center for Caraga State University &bull; Scope: 
-            <strong>CSU <?= e($current_admin['campus'] ?? 'Main') ?></strong>
-        </p>
+        <h2 class="overview-welcome__title" id="overview-heading">Store overview</h2>
+        <p class="overview-welcome__desc">Orders, inventory, and campus pickup at a glance.</p>
     </div>
     <div class="overview-welcome__meta">
-        <a href="products.php?action=create" class="btn btn--gold btn--sm">
+        <a href="products.php?action=create" class="btn btn--primary">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
-            <span>+ Add Merchandise</span>
+            <span>Add merchandise</span>
         </a>
 
-        <a href="orders.php" class="btn btn--welcome-outline btn--sm">
+        <a href="orders.php" class="btn btn--outline">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="9" cy="21" r="1"></circle>
                 <circle cx="20" cy="21" r="1"></circle>
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
             </svg>
-            <span>View Orders</span>
+            <span>View orders</span>
         </a>
 
-        <a href="../index.php" target="_blank" class="btn btn--welcome-outline btn--sm" title="Open Student Storefront in New Tab">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                <polyline points="15 3 21 3 21 9"></polyline>
-                <line x1="10" y1="14" x2="21" y2="3"></line>
-            </svg>
-            <span>Storefront ↗</span>
-        </a>
     </div>
-</div>
+</section>
 
 <!-- ── Key Performance Indicators (Interactive Clickable KPI Cards) ── -->
-<div class="stats-grid">
+<section class="stats-grid overview-metrics" aria-label="Store metrics">
     <!-- Revenue Card -->
     <a href="orders.php?status=completed" class="stat-card stat-card--revenue" title="Click to view all fulfilled orders">
         <div class="stat-card__header">
-            <span class="stat-card__title">Completed Revenue</span>
-            <div class="stat-card__icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="12" y1="1" x2="12" y2="23"></line>
-                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                </svg>
-            </div>
+            <span class="stat-card__title">Completed revenue</span>
+            <div class="stat-card__icon" aria-hidden="true">₱</div>
         </div>
         <div class="stat-card__value"><?= format_currency($total_revenue) ?></div>
         <div class="stat-card__meta">
@@ -248,7 +232,7 @@ require_once __DIR__ . '/includes/views/header.php';
             <?php endif; ?>
         </div>
     </a>
-</div>
+</section>
 
 <!-- ── Main Grid Layout ── -->
 <div class="overview-grid">
@@ -260,16 +244,16 @@ require_once __DIR__ . '/includes/views/header.php';
         <div class="card">
             <div class="card__header">
                 <div>
-                    <h3 class="card__title">Recent Purchase Orders</h3>
+                    <h3 class="card__title" id="overview-orders-title">Recent orders</h3>
                     <p class="card__subtitle">Latest campus pickup transactions</p>
                 </div>
-                <div class="overview-div-display-gap">
+                <div class="overview-card-actions">
                     <a href="orders.php?status=pending" class="btn btn--outline btn--sm">Pending (<?= $status_counts['pending'] ?>)</a>
                     <a href="orders.php" class="btn btn--secondary btn--sm">View All Orders</a>
                 </div>
             </div>
 
-            <div class="table-wrapper">
+            <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="overview-orders-title">
                 <table class="table">
                     <thead>
                         <tr>
@@ -355,16 +339,15 @@ require_once __DIR__ . '/includes/views/header.php';
         <div class="card">
             <div class="card__header">
                 <div>
-                    <h3 class="card__title">Low Stock Inventory Alerts</h3>
+                    <h3 class="card__title" id="overview-stock-title">Low-stock inventory</h3>
                     <p class="card__subtitle">Items at or below restocking threshold</p>
                 </div>
-                <div class="overview-div-display-gap">
-                    <a href="products.php?action=create" class="btn btn--primary btn--sm">+ Add Product</a>
-                    <a href="products.php" class="btn btn--secondary btn--sm">Manage Catalog</a>
+                <div class="overview-card-actions">
+                    <a href="products.php?filter=low_stock" class="btn btn--secondary btn--sm">View low stock</a>
                 </div>
             </div>
 
-            <div class="table-wrapper">
+            <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="overview-stock-title">
                 <table class="table">
                     <thead>
                         <tr>
@@ -437,7 +420,7 @@ require_once __DIR__ . '/includes/views/header.php';
         <!-- Campus Distribution Card with Direct Filter Links -->
         <div class="card">
             <div class="card__header">
-                <h3 class="card__title">Campus Distribution</h3>
+                <h3 class="card__title">Orders by campus</h3>
             </div>
             <div class="card__body">
                 <!-- CSU Main Campus -->
@@ -447,9 +430,9 @@ require_once __DIR__ . '/includes/views/header.php';
                         <span><?= $campus_summary['Main']['orders'] ?> orders (<?= $main_pct ?>%)</span>
                     </div>
                     <progress class="campus-progress campus-progress--main" value="<?= (float) $main_pct ?>" max="100" aria-label="Main campus share"></progress>
-                    <div class="overview-div-display-justify-content">
+                    <div class="overview-campus-summary">
                         <span class="stat-card__meta">Revenue: <strong><?= format_currency($campus_summary['Main']['revenue']) ?></strong></span>
-                        <a href="orders.php?campus=Main" class="btn btn--outline btn--sm overview-btn-padding-font-size">Filter Main &rarr;</a>
+                        <a href="orders.php?campus=Main" class="btn btn--outline btn--sm overview-btn-padding-font-size" aria-label="View Main Campus orders">View orders &rarr;</a>
                     </div>
                 </div>
 
@@ -460,9 +443,9 @@ require_once __DIR__ . '/includes/views/header.php';
                         <span><?= $campus_summary['Cabadbaran']['orders'] ?> orders (<?= $cab_pct ?>%)</span>
                     </div>
                     <progress class="campus-progress campus-progress--cabadbaran" value="<?= (float) $cab_pct ?>" max="100" aria-label="Cabadbaran campus share"></progress>
-                    <div class="overview-div-display-justify-content">
+                    <div class="overview-campus-summary">
                         <span class="stat-card__meta">Revenue: <strong><?= format_currency($campus_summary['Cabadbaran']['revenue']) ?></strong></span>
-                        <a href="orders.php?campus=Cabadbaran" class="btn btn--outline btn--sm overview-btn-padding-font-size">Filter Cab &rarr;</a>
+                        <a href="orders.php?campus=Cabadbaran" class="btn btn--outline btn--sm overview-btn-padding-font-size" aria-label="View Cabadbaran Campus orders">View orders &rarr;</a>
                     </div>
                 </div>
             </div>
@@ -471,7 +454,7 @@ require_once __DIR__ . '/includes/views/header.php';
         <!-- Order Status Pipeline Card with Clickable Navigation -->
         <div class="card">
             <div class="card__header">
-                <h3 class="card__title">Order Status Pipeline</h3>
+                <h3 class="card__title">Order status</h3>
                 <a href="orders.php" class="btn btn--outline btn--sm">All (<?= $total_orders ?>)</a>
             </div>
             <div class="card__body">
@@ -500,7 +483,6 @@ require_once __DIR__ . '/includes/views/header.php';
         <div class="card">
             <div class="card__header">
                 <h3 class="card__title">Recent Activity</h3>
-                <a href="activity_log.php" class="btn btn--outline btn--sm">View Full Log</a>
             </div>
             <div class="card__body overview-card-body-padding-top">
                 <?php if (empty($recent_activities)): ?>
@@ -534,6 +516,7 @@ require_once __DIR__ . '/includes/views/header.php';
     </div><!-- /.overview-grid__side -->
 
 </div><!-- /.overview-grid -->
+</div><!-- /.admin-overview -->
 
 <?php
 require_once __DIR__ . '/includes/views/footer.php';

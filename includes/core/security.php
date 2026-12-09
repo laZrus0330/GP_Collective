@@ -161,6 +161,13 @@ if (!function_exists('end_session_and_redirect')) {
      */
     function end_session_and_redirect(string $location, string $flashType, string $message): never
     {
+        // Every sign-out (button, timeout, time limit, revoked) tells the
+        // browser to drop its saved copies of the signed-in pages, so Back
+        // cannot bring them up again.
+        if (!headers_sent()) {
+            header('Clear-Site-Data: "cache", "storage"');
+        }
+        send_no_cache_headers();
         destroy_session();
         flash_set($flashType, $message);
         header('Location: ' . $location);
@@ -260,6 +267,23 @@ if (!function_exists('send_no_cache_headers')) {
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         header('Pragma: no-cache');
         header('Expires: 0');
+    }
+}
+
+if (!function_exists('format_duration')) {
+    /** "10 seconds", "4 hours", "1 hour 30 minutes" from a number of seconds. */
+    function format_duration(int $seconds): string
+    {
+        $seconds = max(0, $seconds);
+        $parts   = [];
+        foreach (['day' => 86400, 'hour' => 3600, 'minute' => 60, 'second' => 1] as $name => $size) {
+            if ($seconds >= $size) {
+                $n        = intdiv($seconds, $size);
+                $seconds -= $n * $size;
+                $parts[]  = $n . ' ' . $name . ($n === 1 ? '' : 's');
+            }
+        }
+        return $parts ? implode(' ', $parts) : '0 seconds';
     }
 }
 

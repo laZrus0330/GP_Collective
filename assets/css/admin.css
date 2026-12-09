@@ -1093,35 +1093,6 @@ a:hover {
 }
 
 
-:where(.admin-body) .btn--gold,
-:where(.admin-body) .overview-welcome .btn--gold {
-    background-color: var(--color-gold-accent);
-    color: var(--color-forest-green) !important;
-    border-color: var(--color-gold-accent);
-    font-weight: 700;
-}
-
-:where(.admin-body) .btn--gold:hover,
-:where(.admin-body) .overview-welcome .btn--gold:hover {
-    background-color: var(--color-gold-hover);
-    border-color: var(--color-gold-hover);
-    color: var(--color-forest-green) !important;
-}
-
-:where(.admin-body) .btn--welcome-outline,
-:where(.admin-body) .overview-welcome .btn--welcome-outline {
-    background-color: rgba(255, 255, 255, 0.1);
-    color: #ffffff !important;
-    border-color: rgba(255, 255, 255, 0.3);
-}
-
-:where(.admin-body) .btn--welcome-outline:hover,
-:where(.admin-body) .overview-welcome .btn--welcome-outline:hover {
-    background-color: rgba(255, 255, 255, 0.2);
-    border-color: rgba(255, 255, 255, 0.5);
-    color: #ffffff !important;
-}
-
 :where(.admin-body) .btn--secondary {
     background-color: var(--color-bg-body);
     color: var(--color-text-main);
@@ -1301,36 +1272,34 @@ a:hover {
 
 /* ── 16. Overview Dashboard Components ────────────────────────────────────── */
 .overview-welcome {
-    background: linear-gradient(135deg, var(--color-forest-green) 0%, var(--color-dark-green) 100%);
-    color: #ffffff;
-    border-radius: var(--radius-lg);
-    padding: 24px 28px;
-    margin-bottom: 24px;
+    background: linear-gradient(110deg, var(--color-bg-surface), #eef5ea);
+    color: var(--color-text-main);
+    border: 1px solid var(--ui-line);
+    border-inline-start: 4px solid var(--color-gold-accent);
+    border-radius: var(--ui-radius);
+    padding: clamp(1rem, 3vw, 1.75rem);
+    margin-bottom: 1.25rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: var(--shadow-sm);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: var(--ui-shadow);
     flex-wrap: wrap;
     gap: 16px;
 }
 
 .overview-welcome__title {
-    font-size: 1.3rem;
-    font-weight: 700;
-    color: #ffffff;
-    margin-bottom: 4px;
-    letter-spacing: -0.01em;
+    font-family: var(--font-heading);
+    font-size: clamp(1.55rem, 2.5vw, 2.15rem);
+    font-weight: 800;
+    color: var(--color-forest-green);
+    margin-bottom: 0.25rem;
+    letter-spacing: -0.035em;
 }
 
 .overview-welcome__desc {
-    font-size: 0.88rem;
-    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.9rem;
+    color: var(--ui-muted);
     line-height: 1.5;
-}
-
-.overview-welcome__desc strong {
-    color: #ffffff;
 }
 
 .overview-welcome__meta {
@@ -1340,10 +1309,37 @@ a:hover {
     flex-wrap: wrap;
 }
 
+.overview-metrics {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.25rem;
+}
+
+.overview-metrics .stat-card {
+    min-width: 0;
+    padding: 1rem;
+}
+
+.overview-metrics .stat-card__value {
+    font-size: clamp(1.4rem, 2vw, 1.95rem);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.overview-metrics .stat-card__icon {
+    flex-shrink: 0;
+}
+
+.overview-metrics .stat-card--revenue .stat-card__icon {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
 .overview-grid {
     display: grid;
-    grid-template-columns: 1fr 380px;
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 30%);
+    gap: 1.25rem;
     align-items: start;
 }
 
@@ -1351,7 +1347,22 @@ a:hover {
 .overview-grid__side {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    min-width: 0;
+    gap: 1.25rem;
+}
+
+.admin-overview .card__header {
+    flex-wrap: wrap;
+    gap: 0.65rem 1rem;
+}
+
+.admin-overview .table-wrapper:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: -3px;
+}
+
+.admin-overview .activity-feed__title {
+    overflow-wrap: anywhere;
 }
 
 /* Campus Comparison Progress Bars */
@@ -1378,6 +1389,8 @@ a:hover {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.7rem;
     font-size: 0.86rem;
     font-weight: 600;
     margin-bottom: 8px;
@@ -1526,7 +1539,7 @@ a:hover {
 
 @media (max-width: 1200px) {
     .overview-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -1567,6 +1580,36 @@ a:hover {
 
     .admin-footer {
         padding: 16px;
+    }
+}
+
+@media (max-width: 640px) {
+    .admin-topbar__badges,
+    .admin-topbar__user-chip,
+    .admin-topbar__right .btn > span {
+        display: none;
+    }
+
+    .admin-topbar__right {
+        gap: 0.4rem;
+    }
+
+    .admin-topbar__right .btn {
+        min-width: 36px;
+        min-height: 36px;
+        padding: 0.4rem;
+    }
+
+    .admin-topbar__left {
+        min-width: 0;
+    }
+
+    .admin-topbar__title {
+        overflow-wrap: anywhere;
+    }
+
+    .overview-welcome__meta > .btn {
+        flex: 1 1 auto;
     }
 }
 
@@ -3149,8 +3192,9 @@ a:hover {
     min-width: 130px;
 }
 
-.overview-div-display-gap {
+.overview-card-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
@@ -3175,10 +3219,12 @@ a:hover {
     font-weight: 600;
 }
 
-.overview-div-display-justify-content {
+.overview-campus-summary {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.6rem;
 }
 
 .overview-btn-padding-font-size {

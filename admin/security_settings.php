@@ -31,6 +31,18 @@ $timeoutUsers      = (int) get_security_setting($pdo, 'session_timeout_users');
 $timeoutAdmins     = (int) get_security_setting($pdo, 'session_timeout_admins');
 $sessionGeneration = (int) get_security_setting($pdo, 'session_generation', '1');
 
+// Session time limit, stored in seconds; shown in the largest whole unit
+$lifetimeParts = static function (int $secs): array {
+    foreach (['days' => 86400, 'hours' => 3600, 'minutes' => 60] as $unit => $size) {
+        if ($secs >= $size && $secs % $size === 0) {
+            return [intdiv($secs, $size), $unit];
+        }
+    }
+    return [$secs, 'seconds'];
+};
+$lifetimeUsers  = (int) get_security_setting($pdo, 'session_lifetime_users');
+$lifetimeAdmins = (int) get_security_setting($pdo, 'session_lifetime_admins');
+
 // Fetch Currently Active Lockouts
 $activeLockouts = get_active_lockouts($pdo);
 
@@ -144,7 +156,7 @@ require_once __DIR__ . '/includes/views/header.php';
                         <circle cx="12" cy="12" r="10"></circle>
                         <polyline points="12 6 12 12 16 14"></polyline>
                     </svg>
-                    Session Inactivity &amp; Reset
+                    Session Timeouts &amp; Reset
                 </h2>
                 <span class="card__subtitle">Server-side session management</span>
             </div>
@@ -161,6 +173,25 @@ require_once __DIR__ . '/includes/views/header.php';
                     <input type="number" name="session_timeout_admins" id="session_timeout_admins" class="form-control" min="5" max="1440" value="<?= $timeoutAdmins ?>" required>
                     <span class="form-hint">Minutes of inactivity before an admin is logged out (Default: <?= (int) DEFAULT_SESSION_TIMEOUT_ADMINS ?> min).</span>
                 </div>
+
+                <?php foreach ([
+                    'session_lifetime_users'  => ['Storefront Session Time Limit', $lifetimeUsers, 'a student/faculty', DEFAULT_SESSION_LIFETIME_USERS],
+                    'session_lifetime_admins' => ['Admin Portal Session Time Limit', $lifetimeAdmins, 'an admin', DEFAULT_SESSION_LIFETIME_ADMINS],
+                ] as $field => [$label, $secs, $who, $default]): ?>
+                    <?php [$amount, $unit] = $lifetimeParts($secs); ?>
+                    <div class="form-group u-mb-1">
+                        <label class="form-label" for="<?= $field ?>_value"><?= e($label) ?></label>
+                        <div class="u-inline-flex-gap6 u-w-full">
+                            <input type="number" name="<?= $field ?>_value" id="<?= $field ?>_value" class="form-control" min="1" max="2592000" value="<?= (int) $amount ?>" required>
+                            <select name="<?= $field ?>_unit" class="form-select u-minw-140px" aria-label="<?= e($label) ?> unit">
+                                <?php foreach (['seconds' => 'Seconds', 'minutes' => 'Minutes', 'hours' => 'Hours', 'days' => 'Days'] as $u => $uLabel): ?>
+                                    <option value="<?= $u ?>" <?= $unit === $u ? 'selected' : '' ?>><?= $uLabel ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <span class="form-hint">How long <?= e($who) ?> stays signed in after signing in, even while active (<?= e(format_duration(SESSION_LIFETIME_MIN_SECONDS)) ?> to <?= e(format_duration(SESSION_LIFETIME_MAX_SECONDS)) ?>; default <?= e(format_duration((int) $default)) ?>). Now: <strong><?= e(format_duration($secs)) ?></strong>.</span>
+                    </div>
+                <?php endforeach; ?>
 
                 <div class="security-settings-div-border-top-padding-top">
                     <span class="security-settings-span-font-size-color">

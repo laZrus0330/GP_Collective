@@ -586,7 +586,7 @@ CREATE TABLE `security_settings` (
 
 LOCK TABLES `security_settings` WRITE;
 /*!40000 ALTER TABLE `security_settings` DISABLE KEYS */;
-INSERT INTO `security_settings` VALUES ('captcha_threshold_admins','2','2026-10-31 14:37:34',NULL),('captcha_threshold_users','2','2026-10-31 14:37:34',NULL),('session_generation','1','2026-10-31 14:37:34',NULL),('session_timeout_admins','15','2026-10-31 14:37:34',NULL),('session_timeout_users','15','2026-11-24 14:34:35',NULL);
+INSERT INTO `security_settings` VALUES ('captcha_threshold_admins','2','2026-10-31 14:37:34',NULL),('captcha_threshold_users','2','2026-10-31 14:37:34',NULL),('session_generation','1','2026-10-31 14:37:34',NULL),('session_lifetime_admins','14400','2026-12-09 12:00:00',NULL),('session_lifetime_users','2592000','2026-12-09 12:00:00',NULL),('session_timeout_admins','15','2026-10-31 14:37:34',NULL),('session_timeout_users','15','2026-11-24 14:34:35',NULL);
 /*!40000 ALTER TABLE `security_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 

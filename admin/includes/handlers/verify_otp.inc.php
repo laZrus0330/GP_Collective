@@ -103,6 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['admin_campus']    = $pending['admin_campus'];
                 $_SESSION['admin_role']      = $pending['admin_role'];
                 $_SESSION['admin_last_activity'] = time();
+                $_SESSION['admin_auth_started_at'] = time();   // for the session time limit
                 // The ID was just renewed above: the guard's periodic renewal
                 // starts counting from now instead of renewing again at once.
                 $_SESSION['last_regen'] = time();

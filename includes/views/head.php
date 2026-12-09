@@ -36,6 +36,17 @@ $fonts_url  = 'https://fonts.googleapis.com/css2?family=' . implode('&family=', 
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="<?= e($fonts_url) ?>" rel="stylesheet">
     <script src="https://unpkg.com/lucide@1.76.0/dist/umd/lucide.min.js"></script>
+<?php if (isset($GLOBALS['session_ends_in'])): ?>
+    <script>
+        // Session ends in <?= (int) $GLOBALS['session_ends_in'] ?> s: load the page again then, and the
+        // server signs the person out with its message (GET, so no form is resent).
+        setTimeout(function () { window.location.replace(window.location.href.split('#')[0]); },
+                   <?= (int) $GLOBALS['session_ends_in'] * 1000 + 1000 ?>);
+        // A page brought back by Back/Forward from the browser's memory is
+        // loaded again from the server, which sends a signed-out person to login.
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { window.location.reload(); } });
+    </script>
+<?php endif; ?>
 <?php foreach ($page_css as $css): ?>
     <link rel="stylesheet" href="<?= e(asset_url($css)) ?>">
 <?php endforeach; ?>
