@@ -190,6 +190,20 @@ if (!defined('DEFAULT_SESSION_TIMEOUT_USERS')) {
 if (!defined('DEFAULT_SESSION_TIMEOUT_ADMINS')) {
     define('DEFAULT_SESSION_TIMEOUT_ADMINS', '15'); // minutes
 }
+// Session time limit: signed out this many SECONDS after signing in, even
+// while active (the idle timeout above only counts inactivity).
+if (!defined('DEFAULT_SESSION_LIFETIME_USERS')) {
+    define('DEFAULT_SESSION_LIFETIME_USERS', '28800');  // 8 hours
+}
+if (!defined('DEFAULT_SESSION_LIFETIME_ADMINS')) {
+    define('DEFAULT_SESSION_LIFETIME_ADMINS', '14400'); // 4 hours
+}
+if (!defined('SESSION_LIFETIME_MIN_SECONDS')) {
+    define('SESSION_LIFETIME_MIN_SECONDS', 10);         // shortest allowed (demos)
+}
+if (!defined('SESSION_LIFETIME_MAX_SECONDS')) {
+    define('SESSION_LIFETIME_MAX_SECONDS', 86400);      // 24 hours
+}
 if (!defined('DEFAULT_SESSION_GENERATION')) {
     define('DEFAULT_SESSION_GENERATION', '1');
 }

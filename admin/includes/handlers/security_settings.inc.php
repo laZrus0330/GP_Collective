@@ -17,6 +17,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // ── 1. UPDATE SECURITY SETTINGS ──────────────────────────────────────────
     if ($action === 'update_settings') {
+        // Session time limit: a number and a unit, saved in seconds
+        $lifetimeFromPost = static function (string $prefix, string $default): string {
+            $units = ['seconds' => 1, 'minutes' => 60, 'hours' => 3600];
+            $unit  = whitelisted((string) ($_POST[$prefix . '_unit'] ?? 'hours'), array_keys($units), 'hours');
+            $value = (int) ($_POST[$prefix . '_value'] ?? 0);
+            $secs  = $value > 0 ? $value * $units[$unit] : (int) $default;
+            return (string) max(SESSION_LIFETIME_MIN_SECONDS, min(SESSION_LIFETIME_MAX_SECONDS, $secs));
+        };
+
         $keysToUpdate = [
             // The lockout ladder and IP block are fixed (adviser values), so only
             // settings that the code actually reads are saved here.
@@ -25,6 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             'session_timeout_users'        => (string) max(5, min(1440, (int)($_POST['session_timeout_users'] ?? DEFAULT_SESSION_TIMEOUT_USERS))),
             'session_timeout_admins'       => (string) max(5, min(1440, (int)($_POST['session_timeout_admins'] ?? DEFAULT_SESSION_TIMEOUT_ADMINS))),
+
+            'session_lifetime_users'       => $lifetimeFromPost('session_lifetime_users', DEFAULT_SESSION_LIFETIME_USERS),
+            'session_lifetime_admins'      => $lifetimeFromPost('session_lifetime_admins', DEFAULT_SESSION_LIFETIME_ADMINS),
         ];
 
         foreach ($keysToUpdate as $key => $val) {

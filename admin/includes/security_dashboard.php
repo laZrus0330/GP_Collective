@@ -31,7 +31,7 @@ function security_event_groups(): array
         'code_sent'   => ['otp_issued', 'login_otp_issued', 'admin_otp_issued',
                           'otp_resend', 'admin_otp_resend'],
         'code_failed' => ['otp_failed', 'admin_otp_failed'],
-        'signed_out'  => ['logout', 'session_expired', 'session_revoked', 'global_session_invalidated'],
+        'signed_out'  => ['logout', 'session_expired', 'session_lifetime_expired', 'session_revoked', 'global_session_invalidated'],
         'lockout'     => ['LOCKOUT_TIER_1', 'LOCKOUT_TIER_2', 'LOCKOUT_TIER_3', 'IP_BLOCKED',
                           'account_locked_manual', 'account_unlocked_manual'],
     ];

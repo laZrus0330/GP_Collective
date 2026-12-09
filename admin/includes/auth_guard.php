@@ -59,7 +59,21 @@ if ($adminGen !== $currentGen) {
     end_session_and_redirect('login.php', 'warning', 'Your administrative session was ended by a global security reset. Please sign in again.');
 }
 
-// ── 5. Check Dynamic Idle Timeout ───────────────────────────────────────────
+// ── 5a. Session time limit: counted from sign-in, even while active ─────────
+$lifetimeSec = max(SESSION_LIFETIME_MIN_SECONDS, (int) get_security_setting($pdo, 'session_lifetime_admins'));
+if (empty($_SESSION['admin_auth_started_at'])) {
+    $_SESSION['admin_auth_started_at'] = time();   // signed in before this limit existed
+}
+$sessionAge = time() - (int) $_SESSION['admin_auth_started_at'];
+if ($sessionAge >= $lifetimeSec) {
+    log_event($pdo, 'session_lifetime_expired', 'admin', $adminSessionId, $_SESSION['admin_username'] ?? null, [
+        'session_seconds' => $sessionAge,
+        'limit'           => $lifetimeSec,
+    ]);
+    end_session_and_redirect('login.php', 'warning', 'Your admin session ended after ' . format_duration($lifetimeSec) . '. Please sign in again.');
+}
+
+// ── 5b. Check Dynamic Idle Timeout ──────────────────────────────────────────
 $timeoutMin = (int) get_security_setting($pdo, 'session_timeout_admins');
 $timeoutSec = max(300, $timeoutMin * 60);
 $lastAct    = (int) ($_SESSION['admin_last_activity'] ?? time());

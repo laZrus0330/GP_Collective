@@ -599,6 +599,7 @@ function event_label(string $code): string
         'privacy_consent_granted'         => 'Privacy notice accepted',
         'security_settings_updated'       => 'Security settings changed',
         'session_expired'                 => 'Session timed out',
+        'session_lifetime_expired'        => 'Session time limit reached',
         'session_revoked'                 => 'Session ended by the system',
         'user_registered_pending_otp'     => 'Registered, waiting for code',
     ];

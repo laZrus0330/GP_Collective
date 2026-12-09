@@ -244,6 +244,23 @@ if (!function_exists('send_no_cache_headers')) {
     }
 }
 
+if (!function_exists('format_duration')) {
+    /** "10 seconds", "4 hours", "1 hour 30 minutes" from a number of seconds. */
+    function format_duration(int $seconds): string
+    {
+        $seconds = max(0, $seconds);
+        $parts   = [];
+        foreach (['hour' => 3600, 'minute' => 60, 'second' => 1] as $name => $size) {
+            if ($seconds >= $size) {
+                $n        = intdiv($seconds, $size);
+                $seconds -= $n * $size;
+                $parts[]  = $n . ' ' . $name . ($n === 1 ? '' : 's');
+            }
+        }
+        return $parts ? implode(' ', $parts) : '0 seconds';
+    }
+}
+
 if (!function_exists('asset_url')) {
     /**
      * A page's link to one of our CSS/JS files, with the file's change time

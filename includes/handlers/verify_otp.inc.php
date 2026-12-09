@@ -148,6 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_SESSION['role']          = $user['role'];
                             $_SESSION['department']    = $user['department'];
                             $_SESSION['last_activity'] = time();
+                            $_SESSION['auth_started_at'] = time();   // for the session time limit
                             $_SESSION['last_regen']    = time();
                             $_SESSION['auth_session_generation'] = (int) get_security_setting($pdo, 'session_generation', '1');
 
@@ -195,6 +196,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_SESSION['role']                    = $user['role'];
                             $_SESSION['department']              = $user['department'];
                             $_SESSION['last_activity']           = time();
+                            $_SESSION['auth_started_at']         = time();   // for the session time limit
                             $_SESSION['last_regen']              = time();   // ID renewed just above
                             $_SESSION['auth_session_generation'] = (int) get_security_setting($pdo, 'session_generation', '1');
 

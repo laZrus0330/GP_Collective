@@ -33,7 +33,21 @@ if (!empty($_SESSION['user_id'])) {
         end_session_and_redirect('login.php', 'warning', 'Your session was ended by a system security update. Please sign in again.');
     }
 
-    // 2. Check Dynamic Idle Timeout
+    // 2a. Session time limit: counted from sign-in, even while active
+    $lifetimeSec = max(SESSION_LIFETIME_MIN_SECONDS, (int) get_security_setting($pdo, 'session_lifetime_users'));
+    if (empty($_SESSION['auth_started_at'])) {
+        $_SESSION['auth_started_at'] = time();   // signed in before this limit existed
+    }
+    $sessionAge = time() - (int) $_SESSION['auth_started_at'];
+    if ($sessionAge >= $lifetimeSec) {
+        log_event($pdo, 'session_lifetime_expired', 'user', $userId, $_SESSION['email'] ?? null, [
+            'session_seconds' => $sessionAge,
+            'limit'           => $lifetimeSec,
+        ]);
+        end_session_and_redirect('login.php', 'warning', 'Your session ended after ' . format_duration($lifetimeSec) . '. Please sign in again.');
+    }
+
+    // 2b. Check Dynamic Idle Timeout
     $timeoutMin = (int) get_security_setting($pdo, 'session_timeout_users');
     $timeoutSec = max(300, $timeoutMin * 60);
     $lastAct    = (int) ($_SESSION['last_activity'] ?? time());
